@@ -2,6 +2,6 @@
 
 ---
 
-García Sánchez, Hugo
-Benavides Rubia, Marco
+García Sánchez, Hugo \
+Benavides Rubia, Marco \
 Grimal Torres, Óscar
