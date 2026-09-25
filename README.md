@@ -1,5 +1,7 @@
 # Backstage
 
+![Hero Image](./docs/img/hero.png)
+
 ---
 
 García Sánchez, Hugo \
