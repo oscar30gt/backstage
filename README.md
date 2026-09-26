@@ -1,6 +1,6 @@
 # Backstage
 
-![Hero Image](./docs/img/hero.png)
+![Hero Image](./docs/assets/hero.png)
 
 ---
 
