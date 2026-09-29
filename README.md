@@ -8,8 +8,12 @@ Backstage is a social platform for concert and tour discovery. Artists publish s
 
 This project was (and is being) developed for the Information Systems course at the University of Zaragoza.
 
+## Project Structure
+
+For now, as no implementation has been made, pages and navigation mockups can be found inside the `docs/` directory.
+
 ---
 
-García Sánchez, Hugo \
-Benavides Rubia, Marco \
-Grimal Torres, Óscar
+Hugo García Sánchez \
+Marco Benavides Rubia \
+Óscar Grimal Torres
