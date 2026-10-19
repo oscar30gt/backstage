@@ -10,5 +10,5 @@ BEGIN
 END $$;
 
 -- Children first; CASCADE also removes whatever depends on each table
-DROP TABLE IF EXISTS wanna_go, been, post_mentions, likes, comments, concerts,
-                     venues, posts, following, settings, artists, users CASCADE;
+DROP TABLE IF EXISTS wanna_go, been, reports, post_mentions, likes, comments, concerts,
+                     venues, posts, following, moderation, settings, artists, users CASCADE;

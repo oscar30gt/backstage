@@ -1,0 +1,15 @@
+{
+	// Only used for type checking (pnpm check): Node runs the .ts files directly
+	"compilerOptions": {
+		"target": "esnext",
+		"module": "nodenext",
+		"strict": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		// Node can only strip types, so no enums, namespaces or parameter properties
+		"erasableSyntaxOnly": true,
+		"verbatimModuleSyntax": true,
+		"types": ["node"]
+	},
+	"include": ["src", "tests", "vitest.config.ts"]
+}

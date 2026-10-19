@@ -5,14 +5,11 @@
 --   backstage_tests  Already works on sisinf_tests by default.
 --   postgres         Add this line before the script in the SQL Editor:
 --                      SET search_path TO sisinf_dev, extensions;
---                    or with psql:
---                      psql ... -c "SET search_path TO sisinf_dev, extensions" -f ddl.sql
 --
 -- It only creates tables: if they already exist, it fails without touching anything.
--- To start again from scratch, run drop.sql first (meant for sisinf_tests).
 
--- Stop if no backstage schema was chosen: otherwise the tables would end up
--- in another schema (usually public) without any warning
+-- Stop if no backstage schema was chosen: otherwise the 
+-- tables would end up in another schema without any warning
 DO $$
 BEGIN
     IF current_schema() NOT IN ('sisinf_app', 'sisinf_dev', 'sisinf_tests') THEN
@@ -25,17 +22,12 @@ END $$;
 -- ---------------------------------------------------------------------------
 
 -- All app users, including artists.
--- A user may log in with a password, Google or Spotify, so all three are optional,
--- but each external account can only be linked to one user.
+-- Authentication is handled via Supabase Auth, which generates a unique auth_id for each user.
 CREATE TABLE users (
     username    text PRIMARY KEY,
     name        text NOT NULL,
     profile_pic text,
-    is_admin    boolean NOT NULL DEFAULT false,
-    mail        text UNIQUE,
-    pw_hash     text,
-    google_id   text UNIQUE,
-    spotify_id  text UNIQUE
+    auth_id     uuid NOT NULL UNIQUE
 );
 
 -- User settings, exactly one row per user (1:1).
@@ -44,8 +36,14 @@ CREATE TABLE settings (
     -- Extra configuration columns can be added here in the future
 );
 
--- Artists are users with an artist profile (1:1 specialization of users).
--- genres is a list of free-text tags; an empty list means "no genres".
+-- Moderation flags, set by admins only. Users without a row are normal users.
+CREATE TABLE moderation (
+    username text PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
+    is_admin boolean NOT NULL DEFAULT false,
+    banned   boolean NOT NULL DEFAULT false
+);
+
+-- Artists are users with an artist profile (specialization of base users).
 CREATE TABLE artists (
     username  text PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
     biography text,
@@ -59,11 +57,11 @@ CREATE TABLE following (
     followed text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
     date     timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (follower, followed),
-    -- An artist cannot follow themselves
+    -- Users cannot follow themselves (artist profiles are also users)
     CHECK (follower <> followed)
 );
 
--- ---------------------------------------------------------------------------
+-- --------------------------------------------------------------------------
 -- Posts, venues and concerts
 -- ---------------------------------------------------------------------------
 
@@ -81,8 +79,8 @@ CREATE TABLE posts (
     owner            text NOT NULL REFERENCES artists(username) ON DELETE CASCADE
 );
 
--- Places where concerts take place. coordinates is a WGS84 point (SRID 4326),
--- stored as geography so distances are computed in meters.
+-- Places where concerts take place. Coordinates are stored as a
+-- geography point so distances are computed in meters.
 CREATE TABLE venues (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name        text NOT NULL,
@@ -133,6 +131,25 @@ CREATE TABLE post_mentions (
     PRIMARY KEY (post, mentioned)
 );
 
+-- Reports of users, posts, comments or concerts.
+-- A report can target exactly one of these four entities. 
+CREATE TABLE reports (
+    id       bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reporter text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    account  text   REFERENCES users(username) ON DELETE CASCADE,
+    post     bigint REFERENCES posts(id)       ON DELETE CASCADE,
+    comment  bigint REFERENCES comments(id)    ON DELETE CASCADE,
+    concert  bigint REFERENCES concerts(id)    ON DELETE CASCADE,
+    reason   text,
+    date     timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Exactly one target per report
+    CHECK (num_nonnulls(account, post, comment, concert) = 1),
+    -- Users cannot report themselves
+    CHECK (reporter <> account),
+    -- The same user cannot report the same thing twice
+    UNIQUE NULLS NOT DISTINCT (reporter, account, post, comment, concert)
+);
+
 -- ---------------------------------------------------------------------------
 -- Concert attendance
 -- ---------------------------------------------------------------------------
@@ -161,6 +178,7 @@ CREATE TABLE wanna_go (
 -- only helps lookups by its first column, so the second column of each N:M table
 -- gets its own index. The rest support foreign key joins and frequent filters.
 
+CREATE INDEX idx_users_auth_id           ON users(auth_id);             -- findByAuthId
 CREATE INDEX idx_posts_owner             ON posts(owner);               -- findByOwner, findByArtist
 CREATE INDEX idx_posts_genre             ON posts(genre);               -- findByGenre
 CREATE INDEX idx_concerts_post           ON concerts(post);             -- findByPost, findSingle, findTours
@@ -170,6 +188,10 @@ CREATE INDEX idx_comments_post           ON comments(post);             -- comme
 CREATE INDEX idx_comments_parent         ON comments(parent);           -- replies to a comment
 CREATE INDEX idx_likes_liked             ON likes(liked);               -- likes of a post, countByPost
 CREATE INDEX idx_post_mentions_mentioned ON post_mentions(mentioned);   -- findByArtist, findByMentioned
+CREATE INDEX idx_reports_account         ON reports(account);
+CREATE INDEX idx_reports_post            ON reports(post);
+CREATE INDEX idx_reports_comment         ON reports(comment);
+CREATE INDEX idx_reports_concert         ON reports(concert);
 CREATE INDEX idx_been_concert            ON been(concert);              -- attendees of a concert
 CREATE INDEX idx_wanna_go_concert        ON wanna_go(concert);          -- interested users of a concert
 CREATE INDEX idx_following_followed      ON following(followed);        -- followers of an artist
