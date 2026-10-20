@@ -1,47 +1,35 @@
-// Preamble (vitest globalSetup): rebuilds the local test database before the tests run.
-// It connects as postgres (see vitest.config.ts) and runs everything in one transaction.
-// 01_roles.sql and 02_schemas.sql are Supabase specific: a local equivalent is used instead.
+// Preamble, imported first by every test file. Connected as backstage_tests (.tests.env),
+// it rebuilds the tables of sisinf_tests before the file's tests and drops them after.
+// Roles and schemas (database/src/init) must already exist.
 
 import { readFileSync } from "node:fs";
+import { afterAll, beforeAll } from "vitest";
 import { Database } from "../../src/database.ts";
-import { RLS_ROLE, SCHEMA, SEARCH_PATH } from "./constants.ts";
+import { SCHEMA, TESTS_ROLE } from "./constants.ts";
 
-/** Reads one of the original setup scripts */
-const script = (name: string): string =>
-    readFileSync(new URL(`../../../database/src/setup/${name}`, import.meta.url), "utf8");
+/** Reads one of the database scripts, by its path inside database/src */
+const sqlScript = (path: string): string =>
+    readFileSync(new URL(`../../../database/src/${path}`, import.meta.url), "utf8");
 
-export default async function preamble(): Promise<void> {
-    await Database.asAnonymous(async db => {
-        // Drop every table
-        await db.exec(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
+beforeAll(() => Database.asAnonymous(async db => {
+    // The role and schema come from the connection: check them, never change them
+    const { role, schema } = (await db.queryOne<{ role: string; schema: string | null }>(
+        "SELECT current_user AS role, current_schema() AS schema"
+    ))!;
+    if (role !== TESTS_ROLE || schema !== SCHEMA) {
+        throw new Error(`Tests must connect as ${TESTS_ROLE} on ${SCHEMA}, not as ${role} on ${schema} (see .tests.env)`);
+    }
 
-        // Role the tests act as: no superuser, cannot bypass RLS. Roles are global, so create it once.
-        await db.exec(`
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${RLS_ROLE}') THEN
-                    CREATE ROLE ${RLS_ROLE} NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT;
-                END IF;
-            END $$`);
+    // A previous run may have left tables behind
+    await db.exec(sqlScript("drop.sql"));
+    await db.exec(sqlScript("tables/ddl.sql"));
+    await db.exec(sqlScript("tables/policies.sql"));
+}));
 
-        // Schema, and PostGIS in "extensions" as in Supabase
-        await db.exec(`CREATE SCHEMA ${SCHEMA}`);
-        await db.exec(`CREATE SCHEMA IF NOT EXISTS extensions`);
-        await db.exec(`CREATE EXTENSION IF NOT EXISTS postgis SCHEMA extensions`);
-        await db.exec(`SET LOCAL search_path TO ${SEARCH_PATH}`);
-
-        // Original scripts, untouched
-        await db.exec(script("03_ddl.sql"));
-        await db.exec(script("04_policies.sql"));
-
-        // The role can only read and write rows, like backstage_app
-        await db.exec(`
-            GRANT USAGE ON SCHEMA ${SCHEMA}, extensions TO ${RLS_ROLE};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${SCHEMA} TO ${RLS_ROLE};
-            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${SCHEMA} TO ${RLS_ROLE};`);
-
-        // Loaded as postgres, which bypasses RLS
-        await db.exec(script("05_seed.sql"));
-    });
-
-    await Database.end();
-}
+afterAll(async () => {
+    try {
+        await Database.asAnonymous(db => db.exec(sqlScript("drop.sql")));
+    } finally {
+        await Database.end();
+    }
+});

@@ -1,22 +1,21 @@
-// Helpers to run code against the test database.
-// Connections act as RLS_ROLE (see vitest.config.ts), so policies apply.
+// Helpers to run the tests through the app's Database class.
+// Every sequence is rolled back, so tests start on empty tables and never change the database.
 
-import { afterAll } from "vitest";
 import { Database } from "../../src/database.ts";
-
-// The app pool keeps its connections open: close them after each test file
-afterAll(() => Database.end());
 
 const ROLLBACK = new Error("rollback");
 
 /**
- * Like Database.asUser, but always rolls the transaction back, so tests never
- * change the seed data and are independent of each other.
+ * Runs `work` as a sequence of requests in one transaction, always rolled back.
+ * It starts on behalf of `initialUser` (null = anonymous); switchUser changes it.
+ * @returns what `work` returns
  */
-export async function asUser<T>(userId: string | null, work: (db: Database) => Promise<T>): Promise<T> {
+export async function sequence<T>(work: (db: Database) => Promise<T>, initialUser: string | null = null): Promise<T> {
     let result!: T;
-    await Database.asUser(userId, async db => {
+    await Database.asUser(initialUser, async db => {
         result = await work(db);
+        // If work throws instead, the rollback already restores RLS
+        await setRLS(db, true);
         throw ROLLBACK;
     }).catch(e => {
         if (e !== ROLLBACK) throw e;
@@ -24,19 +23,22 @@ export async function asUser<T>(userId: string | null, work: (db: Database) => P
     return result;
 }
 
-/** Like asUser, as an anonymous user */
-export const asAnonymous = <T>(work: (db: Database) => Promise<T>): Promise<T> => asUser(null, work);
-
-/** Like asAnonymous, as postgres, which bypasses RLS. Only to inspect the database. */
-export const asPostgres = <T>(work: (db: Database) => Promise<T>): Promise<T> =>
-    asAnonymous(async db => {
-        await db.exec("SET LOCAL ROLE postgres");
-        return work(db);
-    });
-
-/** Changes the user of the current transaction, to try something as another user */
+/** Changes the user of the current transaction, as if another user made the next requests */
 export async function switchUser(db: Database, userId: string | null): Promise<void> {
     await db.query("SELECT set_config('app.user_id', $1, true)", [userId ?? ""]);
+}
+
+/**
+ * Forces RLS on every table (true), or stops forcing it (false): backstage_tests owns
+ * the tables, so it then skips the policies. Turn it off only to create the rows a
+ * test starts from, and back on before testing anything.
+ */
+export async function setRLS(db: Database, enabled: boolean): Promise<void> {
+    await db.exec(`DO $$ DECLARE t record; BEGIN
+        FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = current_schema() LOOP
+            EXECUTE format('ALTER TABLE %I ${enabled ? "" : "NO "}FORCE ROW LEVEL SECURITY', t.tablename);
+        END LOOP;
+        END $$`);
 }
 
 /** Error thrown when a new or changed row does not pass a policy's WITH CHECK */

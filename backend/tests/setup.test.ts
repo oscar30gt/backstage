@@ -1,44 +1,56 @@
 // Area 1: everything compiles.
-// The preamble already ran every setup script (it fails if one of them does).
-// These tests check that the scripts built what they should, and that the
-// TypeScript code (src and tests) type-checks.
+// The preamble already ran the table scripts (it fails if one of them does).
+// These tests inspect what the scripts built, and check that the TypeScript code
+// (src and tests) type-checks. There is no DAO for this, so they use plain SQL.
 
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
-import { asPostgres } from "./utils/db.ts";
-import { SCHEMA } from "./utils/constants.ts";
+import { sequence, setRLS } from "./utils/db.ts";
+import { SCHEMA, TESTS_ROLE } from "./utils/constants.ts";
 
-/** Every table of 03_ddl.sql, with its expected number of seed rows (05_seed.sql) */
-const SEED_ROWS: Record<string, number> = {
-    users: 3,
-    settings: 3,
-    moderation: 1,
-    artists: 2,
-    following: 2,
-    venues: 2,
-    posts: 2,
-    concerts: 3,
-    post_mentions: 1,
-    likes: 2,
-    comments: 2,
-    reports: 0,
-    been: 1,
-    wanna_go: 2,
-};
-const TABLES = Object.keys(SEED_ROWS).sort();
+/** Every table of ddl.sql */
+const TABLES = [
+    "artists", "been", "comments", "concerts", "following", "likes", "moderation",
+    "post_mentions", "posts", "reports", "settings", "users", "venues", "wanna_go",
+];
 
-/** Runs a query as postgres (bypassing RLS) and returns its rows */
-const query = (sql: string, params: unknown[] = []) => asPostgres(db => db.query(sql, params));
+/** Runs a query and returns its rows */
+const query = (sql: string, params: unknown[] = []) => sequence(db => db.query(sql, params));
 
-/** Runs a `SELECT count(*)::int AS n ...` query as postgres and returns n */
+/** Runs a `SELECT count(*)::int AS n ...` query and returns n */
 const count = async (sql: string, params: unknown[] = []): Promise<number> => (await query(sql, params))[0].n;
 
-describe("03_ddl.sql", () => {
+describe("init/roles.sql and init/schemas.sql", () => {
 
-    it("creates every table", async () => {
-        const rows = await query(`SELECT tablename FROM pg_tables WHERE schemaname = $1 ORDER BY tablename`, [SCHEMA]);
-        expect(rows.map(r => r.tablename)).toEqual(TABLES);
+    it("give a tests role that cannot bypass RLS", async () => {
+        expect(await query(
+            `SELECT current_user AS name, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`
+        )).toEqual([{ name: TESTS_ROLE, rolsuper: false, rolbypassrls: false }]);
+    });
+
+    it("keep the tests role out of the other schemas", async () => {
+        await expect(query(`SELECT * FROM sisinf_dev.users`))
+            .rejects.toThrow(/permission denied for schema sisinf_dev/);
+    });
+});
+
+describe("tables/ddl.sql", () => {
+
+    it("creates every table, owned by the tests role", async () => {
+        const rows = await query(`SELECT tablename, tableowner FROM pg_tables WHERE schemaname = $1 ORDER BY tablename`, [SCHEMA]);
+        expect(rows).toEqual(TABLES.map(t => ({ tablename: t, tableowner: TESTS_ROLE })));
+    });
+
+    it("leaves the tables empty", async () => {
+        // With RLS on, private rows (settings, reports) would not be counted
+        await sequence(async db => {
+            await setRLS(db, false);
+            for (const table of TABLES) {
+                expect((await db.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n, table).toBe(0);
+            }
+        });
     });
 
     it("keeps is_admin and banned out of users, in moderation", async () => {
@@ -65,7 +77,7 @@ describe("03_ddl.sql", () => {
     });
 });
 
-describe("04_policies.sql", () => {
+describe("tables/policies.sql", () => {
 
     it("enables and forces RLS on every table", async () => {
         const rows = await query(
@@ -90,13 +102,6 @@ describe("04_policies.sql", () => {
              WHERE n.nspname = $1 ORDER BY p.proname`, [SCHEMA]
         );
         expect(rows.map(r => r.proname)).toEqual(["app_is_admin", "app_owns_post", "app_uid", "app_user"]);
-    });
-});
-
-describe("05_seed.sql", () => {
-
-    it.each(TABLES)("loads the seed rows of %s", async table => {
-        expect(await count(`SELECT count(*)::int AS n FROM ${table}`)).toBe(SEED_ROWS[table]);
     });
 });
 

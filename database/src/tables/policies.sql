@@ -1,4 +1,4 @@
--- Row level security policies for the tables created by 03_ddl.sql.
+-- Row level security policies for the tables created by ddl.sql.
 -- Run it as the owner of the tables after they are created.
 --
 -- Who is the user: the backend runs every request in a transaction that
@@ -7,13 +7,16 @@
 -- Without it, the request is anonymous: it can only read.
 --
 -- Policies are been designed to prevent users from changing data that
--- does not belong to them. Admins can bypass some of these restrictions
+-- does not belong to them. Admin users can bypass some of these restrictions
 -- as they need to moderate the application's content.
+--
+-- RLS has no effect on the postgres role.
 
+-- Security guard to prevent accidental execution on a non-backstage schema (public, extensions, etc.).
 DO $$
 BEGIN
     IF current_schema() NOT IN ('sisinf_app', 'sisinf_dev', 'sisinf_tests') THEN
-        RAISE EXCEPTION 'Choose a sisinf schema first (current schema: %)', current_schema();
+        RAISE EXCEPTION 'policies.sql: This script only works for sisinf schemas (current schema: %)', current_schema();
     END IF;
 END $$;
 

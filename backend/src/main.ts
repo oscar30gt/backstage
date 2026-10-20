@@ -4,10 +4,11 @@
 //
 // This script acesses as a certain user and tries to modify its name.
 // It will fail if the logged user is not the owner of the account.
+//
+// works with the data from seed.sql
 
 import { Database } from "./database.ts";
 
-const OSCAR  = "00000000-0000-0000-0000-000000000001";
 const HUGO  = "00000000-0000-0000-0000-000000000002";
 const MARCO = "00000000-0000-0000-0000-000000000003"; 
 

@@ -14,11 +14,11 @@ _Backstage_ uses a PostgreSQL database hosted on Supabase. The database is struc
 
 ### Schemas and Roles
 
-| Schema         | Role              | Can do                       |
-|----------------|-------------------|------------------------------|
-| `sisinf_app`   | `backstage_app`   | Production. Rows only.       |
-| `sisinf_dev`   | `backstage_dev`   | Development. Rows only.      |
-| `sisinf_tests` | `backstage_tests` | Tests. Anything.             |
+| Schema         | Role              | Tables Owner      | Can do                  |
+| -------------- | ----------------- | ----------------- | ----------------------- |
+| `sisinf_app`   | `backstage_app`   | `postgres`        | Production. Rows only.  |
+| `sisinf_dev`   | `backstage_dev`   | `postgres`        | Development. Rows only. |
+| `sisinf_tests` | `backstage_tests` | `backstage_tests` | Tests. Anything.        |
 
 `postgres` owns the schemas and is the only one that changes the structure of `app` and `dev`.
 
@@ -26,21 +26,30 @@ _Backstage_ uses a PostgreSQL database hosted on Supabase. The database is struc
 
 Requires PostGIS enabled in the `extensions` schema (Supabase: Database > Extensions).
 
-In the SQL Editor, as `postgres`:
+Run once, as `postgres`:
 
-1. Run `01_roles.sql`.
-2. Set the passwords (separate query, never saved):
-   `ALTER ROLE backstage_app PASSWORD '...';` (same for `backstage_dev` and `backstage_tests`).
-3. Run `02_schemas.sql`.
-4. Create the tables:
-   - `sisinf_app`: `SET search_path TO sisinf_app, extensions;` + `03_ddl.sql`
-   - `sisinf_dev`: `SET search_path TO sisinf_dev, extensions;` + `03_ddl.sql`
-   - `sisinf_tests`: `SET search_path TO sisinf_tests, extensions;` + `03_ddl.sql`
+1. Run `init/roles.sql`.
+2. Set the passwords (if needed): `ALTER ROLE <role> PASSWORD '...';`.
+3. Run `init/schemas.sql`.
 
-> Tests is a sandbox where tables are meant to be dropped once the tests are done. 
+### For App and Dev
 
+`postgres` owns the tables; `backstage_app` and `backstage_dev` can only read and write rows.
+
+1. Stay as `postgres` and choose the schema: `SET search_path TO <schema>, extensions;`.
+2. Run `tables/ddl.sql`, then `tables/policies.sql`.
+3. Optionally, run `seed.sql` on the dev schema to test that everything works.
+
+### For Tests
+
+`backstage_tests` owns the tables. RLS is forced, so the policies apply to it too.
+
+1. Switch to it: `SET ROLE backstage_tests`, then, `SET search_path TO sisinf_tests, extensions;`. This will not be needed when connecting as `backstage_tests`.
+2. Run `tables/ddl.sql`, then `tables/policies.sql`.
+3. Optionally, run `seed.sql` as `postgres`, since it needs to bypass RLS. If you used `SET ROLE`, go back with `RESET ROLE;` (the `search_path` is kept).
+   
 ## Starting again
 
-`drop.sql` drops every table. Separated from the main setup scripts for security reasons. 
-Can be run on `sisinf_tests` or `sisinf_dev` (never production) by `postgres`.
-Then run `03_ddl.sql` and `04_seed.sql` again.
+`drop.sql` drops every entity in the current schema. Only runs on `sisinf_tests`, as `backstage_tests`.
+
+It is recommended to drop everything before any tests session.

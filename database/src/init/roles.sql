@@ -1,4 +1,4 @@
--- Database roles (users) of the application. Run once, as postgres, before schemas.sql.
+-- Database roles (users) of the application. Run once, as postgres.
 --
 -- There are three schemas with the same tables, and each role works on one of them:
 --
@@ -9,10 +9,7 @@
 --   backstage_tests  Tests (sisinf_tests). Owns its schema, so it can do anything inside it:
 --                    the usual workflow is to drop everything, build a scenario and test.
 --
--- postgres (the Supabase admin) is the only one that changes the structure of
--- sisinf_app and sisinf_dev.
---
--- Roles are created without a password, so nobody can log in until one is set.
+-- Roles are created without a password, so nobody can log in externally until one is set.
 -- Passwords are set by hand and never saved in the repository:
 --   ALTER ROLE backstage_app PASSWORD '...';
 
@@ -25,5 +22,5 @@ ALTER ROLE backstage_app   SET search_path = sisinf_app,   extensions, public;
 ALTER ROLE backstage_dev   SET search_path = sisinf_dev,   extensions, public;
 ALTER ROLE backstage_tests SET search_path = sisinf_tests, extensions, public;
 
--- Lets postgres act as any backstage role in the SQL editor via SET ROLE <role>
+-- Lets postgres act as any backstage role via SET ROLE <role> without passwords.
 GRANT backstage_app, backstage_dev, backstage_tests TO postgres;

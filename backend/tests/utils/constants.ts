@@ -1,23 +1,20 @@
-// Values shared by the vitest config, the preamble and the tests.
+// Values shared by the preamble and the tests.
 
-/** Schema the tests run on. The setup scripts only accept the sisinf_* schemas. */
+/** Schema the tests run on */
 export const SCHEMA = "sisinf_tests";
 
-/** search_path of every connection: PostGIS lives in "extensions", as in Supabase */
-export const SEARCH_PATH = `${SCHEMA},extensions,public`;
-
 /**
- * Role the tests act as. It is not a superuser and cannot bypass RLS, so the
- * policies apply to it. It can only read and write rows, like backstage_app.
+ * Role the tests connect as (.tests.env). It owns the tables, but is not a superuser
+ * and RLS is forced (policies.sql), so the policies apply to it.
  */
-export const RLS_ROLE = "backstage_rls";
+export const TESTS_ROLE = "backstage_tests";
 
-// Supabase Auth ids of the seed users (05_seed.sql)
+// Supabase Auth ids of the users the tests create
 
 /** oscar: a fan, and the only admin */
 export const OSCAR = "00000000-0000-0000-0000-000000000001";
 
-/** hugo: an artist, owner of both seed posts */
+/** hugo: an artist, owner of both posts */
 export const HUGO = "00000000-0000-0000-0000-000000000002";
 
 /** marco: an artist without posts, mentioned in "Gira de otoño" */
