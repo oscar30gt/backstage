@@ -57,12 +57,20 @@ const visible = (includeBanned: boolean): string =>
  * Reads hide banned users and their content, unless includeBanned is true.
  * Lists are sorted by date, oldest first.
  */
-export class CommentDAO {
 
-    private constructor() { }
+export interface CommentDAO {
+    findById(db: Database, id: number, includeBanned?: boolean): Promise<CommentVO | null>;
+    findByPost(db: Database, post: number, includeBanned?: boolean): Promise<CommentVO[]>;
+    findReplies(db: Database, parent: number, includeBanned?: boolean): Promise<CommentVO[]>;
+    insert(db: Database, vo: Omit<CommentVO, "id" | "date"> & { date?: Date }): Promise<number>;
+    updateContent(db: Database, id: number, content: string): Promise<boolean>;
+    delete(db: Database, id: number): Promise<boolean>;
+}
+
+class PgCommentDAO implements CommentDAO {
 
     /** Finds a comment given its id, or null if there is none */
-    static async findById(db: Database, id: number, includeBanned = false): Promise<CommentVO | null> {
+    async findById(db: Database, id: number, includeBanned = false): Promise<CommentVO | null> {
         return db.queryOne<CommentVO>(
             `SELECT ${COLS} FROM comments WHERE id = $1 AND ${visible(includeBanned)}`,
             [id]
@@ -70,7 +78,7 @@ export class CommentDAO {
     }
 
     /** Lists the comments of a post, replies included */
-    static async findByPost(db: Database, post: number, includeBanned = false): Promise<CommentVO[]> {
+    async findByPost(db: Database, post: number, includeBanned = false): Promise<CommentVO[]> {
         return db.query<CommentVO>(
             `SELECT ${COLS} FROM comments WHERE post = $1 AND ${visible(includeBanned)} ORDER BY date`,
             [post]
@@ -78,7 +86,7 @@ export class CommentDAO {
     }
 
     /** Lists the direct replies to a comment */
-    static async findReplies(db: Database, parent: number, includeBanned = false): Promise<CommentVO[]> {
+    async findReplies(db: Database, parent: number, includeBanned = false): Promise<CommentVO[]> {
         return db.query<CommentVO>(
             `SELECT ${COLS} FROM comments WHERE parent = $1 AND ${visible(includeBanned)} ORDER BY date`,
             [parent]
@@ -90,7 +98,7 @@ export class CommentDAO {
      * date defaults to the current time.
      * @returns the id of the new comment
      */
-    static async insert(db: Database, vo: Omit<CommentVO, "id" | "date"> & { date?: Date }): Promise<number> {
+    async insert(db: Database, vo: Omit<CommentVO, "id" | "date"> & { date?: Date }): Promise<number> {
         const row = await db.queryOne<{ id: number }>(
             `INSERT INTO comments (author, post, date, content, parent)
              VALUES ($1, $2, COALESCE($3::timestamptz, CURRENT_TIMESTAMP), $4, $5) RETURNING id`,
@@ -103,7 +111,7 @@ export class CommentDAO {
      * Changes the text of a comment.
      * @returns whether the comment exists
      */
-    static async updateContent(db: Database, id: number, content: string): Promise<boolean> {
+    async updateContent(db: Database, id: number, content: string): Promise<boolean> {
         return await db.exec(`UPDATE comments SET content = $2 WHERE id = $1`, [id, content]) > 0;
     }
 
@@ -111,7 +119,9 @@ export class CommentDAO {
      * Deletes a comment given its id, along with its replies.
      * @returns whether the comment existed
      */
-    static async delete(db: Database, id: number): Promise<boolean> {
+    async delete(db: Database, id: number): Promise<boolean> {
         return await db.exec(`DELETE FROM comments WHERE id = $1`, [id]) > 0;
     }
 }
+
+export const CommentDAO: CommentDAO = new PgCommentDAO();

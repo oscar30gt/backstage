@@ -44,12 +44,19 @@ const visible = (includeBanned: boolean): string =>
  * Utility class: every method is static and runs on the given connection.
  * Reads hide banned users and their content, unless includeBanned is true.
  */
-export class WannaGoDAO {
 
-    private constructor() { }
+export interface WannaGoDAO {
+    findByUser(db: Database, who: string, includeBanned?: boolean): Promise<WannaGoVO[]>;
+    findByConcert(db: Database, concert: number, includeBanned?: boolean): Promise<WannaGoVO[]>;
+    exists(db: Database, who: string, concert: number, includeBanned?: boolean): Promise<boolean>;
+    insert(db: Database, vo: Omit<WannaGoVO, "date"> & { date?: Date }): Promise<void>;
+    delete(db: Database, who: string, concert: number): Promise<boolean>;
+}
+
+class PgWannaGoDAO implements WannaGoDAO {
 
     /** Lists the concerts a user wants to go to, most recent first */
-    static async findByUser(db: Database, who: string, includeBanned = false): Promise<WannaGoVO[]> {
+    async findByUser(db: Database, who: string, includeBanned = false): Promise<WannaGoVO[]> {
         return db.query<WannaGoVO>(
             `SELECT ${COLS} FROM wanna_go WHERE who = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [who]
@@ -57,7 +64,7 @@ export class WannaGoDAO {
     }
 
     /** Lists the users who want to go to a concert, most recent first */
-    static async findByConcert(db: Database, concert: number, includeBanned = false): Promise<WannaGoVO[]> {
+    async findByConcert(db: Database, concert: number, includeBanned = false): Promise<WannaGoVO[]> {
         return db.query<WannaGoVO>(
             `SELECT ${COLS} FROM wanna_go WHERE concert = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [concert]
@@ -65,7 +72,7 @@ export class WannaGoDAO {
     }
 
     /** Checks whether a user wants to go to a concert */
-    static async exists(db: Database, who: string, concert: number, includeBanned = false): Promise<boolean> {
+    async exists(db: Database, who: string, concert: number, includeBanned = false): Promise<boolean> {
         const row = await db.queryOne<{ exists: boolean }>(
             `SELECT EXISTS (SELECT 1 FROM wanna_go
                             WHERE who = $1 AND concert = $2 AND ${visible(includeBanned)}) AS exists`,
@@ -75,7 +82,7 @@ export class WannaGoDAO {
     }
 
     /** Marks a concert as wanted by a user. date defaults to the current time. */
-    static async insert(db: Database, vo: Omit<WannaGoVO, "date"> & { date?: Date }): Promise<void> {
+    async insert(db: Database, vo: Omit<WannaGoVO, "date"> & { date?: Date }): Promise<void> {
         await db.exec(
             `INSERT INTO wanna_go (who, concert, date)
              VALUES ($1, $2, COALESCE($3::timestamptz, CURRENT_TIMESTAMP))`,
@@ -87,7 +94,9 @@ export class WannaGoDAO {
      * Unmarks a concert as wanted by a user.
      * @returns whether it was marked
      */
-    static async delete(db: Database, who: string, concert: number): Promise<boolean> {
+    async delete(db: Database, who: string, concert: number): Promise<boolean> {
         return await db.exec(`DELETE FROM wanna_go WHERE who = $1 AND concert = $2`, [who, concert]) > 0;
     }
 }
+
+export const WannaGoDAO: WannaGoDAO = new PgWannaGoDAO();

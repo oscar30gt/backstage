@@ -67,12 +67,23 @@ const visible = (includeBanned: boolean): string =>
  * Reads hide banned users and their content, unless includeBanned is true.
  * Lists are sorted by date, most recent first.
  */
-export class ReportDAO {
 
-    private constructor() { }
+export interface ReportDAO {
+    findById(db: Database, id: number, includeBanned?: boolean): Promise<ReportVO | null>;
+    findAll(db: Database, includeBanned?: boolean): Promise<ReportVO[]>;
+    findByReporter(db: Database, reporter: string, includeBanned?: boolean): Promise<ReportVO[]>;
+    findByAccount(db: Database, account: string, includeBanned?: boolean): Promise<ReportVO[]>;
+    findByPost(db: Database, post: number, includeBanned?: boolean): Promise<ReportVO[]>;
+    findByComment(db: Database, comment: number, includeBanned?: boolean): Promise<ReportVO[]>;
+    findByConcert(db: Database, concert: number, includeBanned?: boolean): Promise<ReportVO[]>;
+    insert(db: Database, vo: Omit<ReportVO, "id" | "date"> & { date?: Date }): Promise<number>;
+    delete(db: Database, id: number): Promise<boolean>;
+}
+
+class PgReportDAO implements ReportDAO {
 
     /** Finds a report given its id */
-    static async findById(db: Database, id: number, includeBanned = false): Promise<ReportVO | null> {
+    async findById(db: Database, id: number, includeBanned = false): Promise<ReportVO | null> {
         return db.queryOne<ReportVO>(
             `SELECT ${COLS} FROM reports WHERE id = $1 AND ${visible(includeBanned)}`,
             [id]
@@ -80,12 +91,12 @@ export class ReportDAO {
     }
 
     /** Lists all reports */
-    static async findAll(db: Database, includeBanned = false): Promise<ReportVO[]> {
+    async findAll(db: Database, includeBanned = false): Promise<ReportVO[]> {
         return db.query<ReportVO>(`SELECT ${COLS} FROM reports WHERE ${visible(includeBanned)} ORDER BY date DESC`);
     }
 
     /** Lists the reports made by a user */
-    static async findByReporter(db: Database, reporter: string, includeBanned = false): Promise<ReportVO[]> {
+    async findByReporter(db: Database, reporter: string, includeBanned = false): Promise<ReportVO[]> {
         return db.query<ReportVO>(
             `SELECT ${COLS} FROM reports WHERE reporter = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [reporter]
@@ -93,7 +104,7 @@ export class ReportDAO {
     }
 
     /** Lists the reports of a user */
-    static async findByAccount(db: Database, account: string, includeBanned = false): Promise<ReportVO[]> {
+    async findByAccount(db: Database, account: string, includeBanned = false): Promise<ReportVO[]> {
         return db.query<ReportVO>(
             `SELECT ${COLS} FROM reports WHERE account = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [account]
@@ -101,7 +112,7 @@ export class ReportDAO {
     }
 
     /** Lists the reports of a post */
-    static async findByPost(db: Database, post: number, includeBanned = false): Promise<ReportVO[]> {
+    async findByPost(db: Database, post: number, includeBanned = false): Promise<ReportVO[]> {
         return db.query<ReportVO>(
             `SELECT ${COLS} FROM reports WHERE post = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [post]
@@ -109,7 +120,7 @@ export class ReportDAO {
     }
 
     /** Lists the reports of a comment */
-    static async findByComment(db: Database, comment: number, includeBanned = false): Promise<ReportVO[]> {
+    async findByComment(db: Database, comment: number, includeBanned = false): Promise<ReportVO[]> {
         return db.query<ReportVO>(
             `SELECT ${COLS} FROM reports WHERE comment = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [comment]
@@ -117,7 +128,7 @@ export class ReportDAO {
     }
 
     /** Lists the reports of a concert */
-    static async findByConcert(db: Database, concert: number, includeBanned = false): Promise<ReportVO[]> {
+    async findByConcert(db: Database, concert: number, includeBanned = false): Promise<ReportVO[]> {
         return db.query<ReportVO>(
             `SELECT ${COLS} FROM reports WHERE concert = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
             [concert]
@@ -130,7 +141,7 @@ export class ReportDAO {
      * date defaults to the current time.
      * @returns the id of the new report
      */
-    static async insert(db: Database, vo: Omit<ReportVO, "id" | "date"> & { date?: Date }): Promise<number> {
+    async insert(db: Database, vo: Omit<ReportVO, "id" | "date"> & { date?: Date }): Promise<number> {
         const row = await db.queryOne<{ id: number }>(
             `INSERT INTO reports (reporter, account, post, comment, concert, reason, date)
              VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::timestamptz, CURRENT_TIMESTAMP)) RETURNING id`,
@@ -143,7 +154,9 @@ export class ReportDAO {
      * Deletes a report given its id.
      * @returns whether the report existed
      */
-    static async delete(db: Database, id: number): Promise<boolean> {
+    async delete(db: Database, id: number): Promise<boolean> {
         return await db.exec(`DELETE FROM reports WHERE id = $1`, [id]) > 0;
     }
 }
+
+export const ReportDAO: ReportDAO = new PgReportDAO();

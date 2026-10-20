@@ -40,32 +40,45 @@ const COLS = `username, is_admin AS "isAdmin", banned`;
  * Utility class: every method is static and runs on the given connection.
  * Lists are sorted by username.
  */
-export class ModerationDAO {
 
-    private constructor() { }
+export interface ModerationDAO {
+    findByUsername(db: Database, username: string): Promise<ModerationVO | null>;
+    findAll(db: Database): Promise<ModerationVO[]>;
+    findAdmins(db: Database): Promise<ModerationVO[]>;
+    findBanned(db: Database): Promise<ModerationVO[]>;
+    isAdmin(db: Database, username: string): Promise<boolean>;
+    isBanned(db: Database, username: string): Promise<boolean>;
+    insert(db: Database, vo: ModerationVO): Promise<void>;
+    update(db: Database, vo: ModerationVO): Promise<boolean>;
+    setAdmin(db: Database, username: string, isAdmin: boolean): Promise<void>;
+    setBanned(db: Database, username: string, banned: boolean): Promise<void>;
+    delete(db: Database, username: string): Promise<boolean>;
+}
+
+class PgModerationDAO implements ModerationDAO {
 
     /** Finds the moderation flags of a user, or null if the user has none (normal user) */
-    static async findByUsername(db: Database, username: string): Promise<ModerationVO | null> {
+    async findByUsername(db: Database, username: string): Promise<ModerationVO | null> {
         return db.queryOne<ModerationVO>(`SELECT ${COLS} FROM moderation WHERE username = $1`, [username]);
     }
 
     /** Lists all moderation rows */
-    static async findAll(db: Database): Promise<ModerationVO[]> {
+    async findAll(db: Database): Promise<ModerationVO[]> {
         return db.query<ModerationVO>(`SELECT ${COLS} FROM moderation ORDER BY username`);
     }
 
     /** Lists the admins */
-    static async findAdmins(db: Database): Promise<ModerationVO[]> {
+    async findAdmins(db: Database): Promise<ModerationVO[]> {
         return db.query<ModerationVO>(`SELECT ${COLS} FROM moderation WHERE is_admin ORDER BY username`);
     }
 
     /** Lists the banned users */
-    static async findBanned(db: Database): Promise<ModerationVO[]> {
+    async findBanned(db: Database): Promise<ModerationVO[]> {
         return db.query<ModerationVO>(`SELECT ${COLS} FROM moderation WHERE banned ORDER BY username`);
     }
 
     /** Checks whether a user is an admin */
-    static async isAdmin(db: Database, username: string): Promise<boolean> {
+    async isAdmin(db: Database, username: string): Promise<boolean> {
         const row = await db.queryOne<{ exists: boolean }>(
             `SELECT EXISTS (SELECT 1 FROM moderation WHERE username = $1 AND is_admin) AS exists`,
             [username]
@@ -74,7 +87,7 @@ export class ModerationDAO {
     }
 
     /** Checks whether a user is banned */
-    static async isBanned(db: Database, username: string): Promise<boolean> {
+    async isBanned(db: Database, username: string): Promise<boolean> {
         const row = await db.queryOne<{ exists: boolean }>(
             `SELECT EXISTS (SELECT 1 FROM moderation WHERE username = $1 AND banned) AS exists`,
             [username]
@@ -83,7 +96,7 @@ export class ModerationDAO {
     }
 
     /** Inserts the moderation flags of a user. The user must already exist. Admins only. */
-    static async insert(db: Database, vo: ModerationVO): Promise<void> {
+    async insert(db: Database, vo: ModerationVO): Promise<void> {
         await db.exec(
             `INSERT INTO moderation (username, is_admin, banned) VALUES ($1, $2, $3)`,
             [vo.username, vo.isAdmin, vo.banned]
@@ -94,7 +107,7 @@ export class ModerationDAO {
      * Updates the moderation flags of a user, identified by its username. Admins only.
      * @returns whether the user had a moderation row
      */
-    static async update(db: Database, vo: ModerationVO): Promise<boolean> {
+    async update(db: Database, vo: ModerationVO): Promise<boolean> {
         const count = await db.exec(
             `UPDATE moderation SET is_admin = $2, banned = $3 WHERE username = $1`,
             [vo.username, vo.isAdmin, vo.banned]
@@ -103,7 +116,7 @@ export class ModerationDAO {
     }
 
     /** Makes a user admin or not, creating its moderation row if needed. Admins only. */
-    static async setAdmin(db: Database, username: string, isAdmin: boolean): Promise<void> {
+    async setAdmin(db: Database, username: string, isAdmin: boolean): Promise<void> {
         await db.exec(
             `INSERT INTO moderation (username, is_admin) VALUES ($1, $2)
              ON CONFLICT (username) DO UPDATE SET is_admin = EXCLUDED.is_admin`,
@@ -112,7 +125,7 @@ export class ModerationDAO {
     }
 
     /** Bans or unbans a user, creating its moderation row if needed. Admins only. */
-    static async setBanned(db: Database, username: string, banned: boolean): Promise<void> {
+    async setBanned(db: Database, username: string, banned: boolean): Promise<void> {
         await db.exec(
             `INSERT INTO moderation (username, banned) VALUES ($1, $2)
              ON CONFLICT (username) DO UPDATE SET banned = EXCLUDED.banned`,
@@ -124,7 +137,7 @@ export class ModerationDAO {
      * Deletes the moderation flags of a user, making it a normal user. Admins only.
      * @returns whether the user had a moderation row
      */
-    static async delete(db: Database, username: string): Promise<boolean> {
+    async delete(db: Database, username: string): Promise<boolean> {
         return await db.exec(`DELETE FROM moderation WHERE username = $1`, [username]) > 0;
     }
 }
@@ -162,3 +175,5 @@ export const commentNotBanned = (column: string): string =>
  */
 export const hideBanned = (includeBanned: boolean, ...conditions: string[]): string =>
     includeBanned ? "TRUE" : conditions.join(" AND ");
+
+export const ModerationDAO: ModerationDAO = new PgModerationDAO();

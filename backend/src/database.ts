@@ -1,4 +1,28 @@
-import { Pool, types as pgTypes, type PoolClient, type QueryResultRow } from "pg";
+import { DatabaseError, Pool, types as pgTypes, type PoolClient, type QueryResultRow } from "pg";
+
+export class DAOError extends Error {
+    readonly code: string | undefined;
+    readonly constraint: string | undefined;
+
+    constructor(message: string, options: { cause: unknown; code?: string; constraint?: string }) {
+        super(message, { cause: options.cause });
+        this.name = "DAOError";
+        this.code = options.code;
+        this.constraint = options.constraint;
+    }
+}
+
+function toDAOError(e: unknown): never {
+    if (e instanceof DatabaseError) {
+        throw new DAOError(e.message, {
+            cause: e,
+            code: e.code,
+            constraint: e.constraint,
+        });
+    }
+
+    throw e;
+}
 
 // Return bigint (int8) values as numbers instead of strings, as the VOs expect.
 // Identity ids and COUNT(*) results never get past Number.MAX_SAFE_INTEGER.
@@ -52,7 +76,7 @@ export class Database {
         const client = await pool.connect();
 
         try {
-            await client.query("BEGIN");
+            await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
 
             // Set current user for row-level security policies.
             // User is forgotten at COMMIT/ROLLBACK, before the connection is reused.
@@ -86,7 +110,12 @@ export class Database {
      * @returns the resulting rows
      */
     async query<T extends QueryResultRow = QueryResultRow>(sql: string, params: unknown[] = []): Promise<T[]> {
-        return (await this.#client.query<T>(sql, params)).rows;
+        try {
+            return (await this.#client.query<T>(sql, params)).rows;
+        }
+        catch (e) {
+            toDAOError(e);
+        }
     }
 
     /** 
@@ -106,6 +135,11 @@ export class Database {
      * @returns the number of affected rows
      */
     async exec(sql: string, params: unknown[] = []): Promise<number> {
-        return (await this.#client.query(sql, params)).rowCount ?? 0;
+        try {
+            return (await this.#client.query(sql, params)).rowCount ?? 0;
+        }
+        catch (e) {
+            toDAOError(e);
+        }
     }
 }

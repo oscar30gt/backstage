@@ -9,7 +9,7 @@ import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
 import { sequence, setRLS } from "./utils/db.ts";
 import { HUGO, MARCO, NEWCOMER } from "./utils/constants.ts";
-import { Database } from "../src/database.ts";
+import { DAOError, Database } from "../src/database.ts";
 import { ArtistDAO } from "../src/tables/artists.ts";
 import { BeenDAO } from "../src/tables/been.ts";
 import { CommentDAO } from "../src/tables/comments.ts";
@@ -61,7 +61,16 @@ function expectViolation(code: string, work: (db: Database, ids: { postId: numbe
 describe("foreign keys", () => {
 
     it("rejects a post of an artist that does not exist", async () => {
-        await expectViolation(FOREIGN_KEY_VIOLATION, db => PostDAO.insert(db, { ...post, owner: "nobody" }));
+        const error = await sequence(async db => {
+            await scenario(db);
+            await PostDAO.insert(db, { ...post, owner: "nobody" });
+        }).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(DAOError);
+        expect(error).toMatchObject({
+            code: FOREIGN_KEY_VIOLATION,
+            cause: expect.anything(),
+        });
     });
 
     it("rejects a post of a user that is not an artist", async () => {

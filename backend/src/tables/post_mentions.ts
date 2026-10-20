@@ -40,12 +40,18 @@ const visible = (includeBanned: boolean): string =>
  * Utility class: every method is static and runs on the given connection.
  * Reads hide banned users and their content, unless includeBanned is true.
  */
-export class PostMentionDAO {
 
-    private constructor() { }
+export interface PostMentionDAO {
+    findByPost(db: Database, post: number, includeBanned?: boolean): Promise<PostMentionVO[]>;
+    findByMentioned(db: Database, mentioned: string, includeBanned?: boolean): Promise<PostMentionVO[]>;
+    insert(db: Database, vo: PostMentionVO): Promise<void>;
+    delete(db: Database, post: number, mentioned: string): Promise<boolean>;
+}
+
+class PgPostMentionDAO implements PostMentionDAO {
 
     /** Lists the artists mentioned in a post, sorted by username */
-    static async findByPost(db: Database, post: number, includeBanned = false): Promise<PostMentionVO[]> {
+    async findByPost(db: Database, post: number, includeBanned = false): Promise<PostMentionVO[]> {
         return db.query<PostMentionVO>(
             `SELECT ${COLS} FROM post_mentions WHERE post = $1 AND ${visible(includeBanned)} ORDER BY mentioned`,
             [post]
@@ -53,7 +59,7 @@ export class PostMentionDAO {
     }
 
     /** Lists the posts that mention an artist, newest first */
-    static async findByMentioned(db: Database, mentioned: string, includeBanned = false): Promise<PostMentionVO[]> {
+    async findByMentioned(db: Database, mentioned: string, includeBanned = false): Promise<PostMentionVO[]> {
         return db.query<PostMentionVO>(
             `SELECT ${COLS} FROM post_mentions WHERE mentioned = $1 AND ${visible(includeBanned)} ORDER BY post DESC`,
             [mentioned]
@@ -61,7 +67,7 @@ export class PostMentionDAO {
     }
 
     /** Mentions an artist in a post */
-    static async insert(db: Database, vo: PostMentionVO): Promise<void> {
+    async insert(db: Database, vo: PostMentionVO): Promise<void> {
         await db.exec(`INSERT INTO post_mentions (post, mentioned) VALUES ($1, $2)`, [vo.post, vo.mentioned]);
     }
 
@@ -69,10 +75,12 @@ export class PostMentionDAO {
      * Removes the mention of an artist from a post.
      * @returns whether the artist was mentioned
      */
-    static async delete(db: Database, post: number, mentioned: string): Promise<boolean> {
+    async delete(db: Database, post: number, mentioned: string): Promise<boolean> {
         return await db.exec(
             `DELETE FROM post_mentions WHERE post = $1 AND mentioned = $2`,
             [post, mentioned]
         ) > 0;
     }
 }
+
+export const PostMentionDAO: PostMentionDAO = new PgPostMentionDAO();

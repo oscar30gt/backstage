@@ -30,17 +30,22 @@ const COLS = "owner";
  * Data Access Object (DAO) for the "settings" table.
  * Utility class: every method is static and runs on the given connection.
  */
-export class SettingsDAO {
 
-    private constructor() { }
+export interface SettingsDAO {
+    findByOwner(db: Database, owner: string): Promise<SettingsVO | null>;
+    insert(db: Database, vo: SettingsVO): Promise<void>;
+    delete(db: Database, owner: string): Promise<boolean>;
+}
+
+class PgSettingsDAO implements SettingsDAO {
 
     /** Finds the settings of a user, or null if there are none */
-    static async findByOwner(db: Database, owner: string): Promise<SettingsVO | null> {
+    async findByOwner(db: Database, owner: string): Promise<SettingsVO | null> {
         return db.queryOne<SettingsVO>(`SELECT ${COLS} FROM settings WHERE owner = $1`, [owner]);
     }
 
     /** Inserts the settings of a user */
-    static async insert(db: Database, vo: SettingsVO): Promise<void> {
+    async insert(db: Database, vo: SettingsVO): Promise<void> {
         await db.exec(`INSERT INTO settings (owner) VALUES ($1)`, [vo.owner]);
     }
 
@@ -48,7 +53,9 @@ export class SettingsDAO {
      * Deletes the settings of a user.
      * @returns whether the settings existed
      */
-    static async delete(db: Database, owner: string): Promise<boolean> {
+    async delete(db: Database, owner: string): Promise<boolean> {
         return await db.exec(`DELETE FROM settings WHERE owner = $1`, [owner]) > 0;
     }
 }
+
+export const SettingsDAO: SettingsDAO = new PgSettingsDAO();

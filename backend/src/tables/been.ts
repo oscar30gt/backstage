@@ -44,12 +44,19 @@ const visible = (includeBanned: boolean): string =>
  * Utility class: every method is static and runs on the given connection.
  * Reads hide banned users and their content, unless includeBanned is true.
  */
-export class BeenDAO {
 
-    private constructor() { }
+export interface BeenDAO {
+    findByUser(db: Database, who: string, includeBanned?: boolean): Promise<BeenVO[]>;
+    findByConcert(db: Database, concert: number, includeBanned?: boolean): Promise<BeenVO[]>;
+    insert(db: Database, vo: BeenVO): Promise<void>;
+    updateRating(db: Database, who: string, concert: number, rating: number | null): Promise<boolean>;
+    delete(db: Database, who: string, concert: number): Promise<boolean>;
+}
+
+class PgBeenDAO implements BeenDAO {
 
     /** Lists the concerts a user has been to, sorted by concert id */
-    static async findByUser(db: Database, who: string, includeBanned = false): Promise<BeenVO[]> {
+    async findByUser(db: Database, who: string, includeBanned = false): Promise<BeenVO[]> {
         return db.query<BeenVO>(
             `SELECT ${COLS} FROM been WHERE who = $1 AND ${visible(includeBanned)} ORDER BY concert`,
             [who]
@@ -57,7 +64,7 @@ export class BeenDAO {
     }
 
     /** Lists the users who have been to a concert, sorted by username */
-    static async findByConcert(db: Database, concert: number, includeBanned = false): Promise<BeenVO[]> {
+    async findByConcert(db: Database, concert: number, includeBanned = false): Promise<BeenVO[]> {
         return db.query<BeenVO>(
             `SELECT ${COLS} FROM been WHERE concert = $1 AND ${visible(includeBanned)} ORDER BY who`,
             [concert]
@@ -65,7 +72,7 @@ export class BeenDAO {
     }
 
     /** Marks a concert as attended by a user */
-    static async insert(db: Database, vo: BeenVO): Promise<void> {
+    async insert(db: Database, vo: BeenVO): Promise<void> {
         await db.exec(
             `INSERT INTO been (who, concert, rating) VALUES ($1, $2, $3)`,
             [vo.who, vo.concert, vo.rating]
@@ -77,7 +84,7 @@ export class BeenDAO {
      * @param rating from 0 to 5, or null to remove it
      * @returns whether the user has been to the concert
      */
-    static async updateRating(db: Database, who: string, concert: number, rating: number | null): Promise<boolean> {
+    async updateRating(db: Database, who: string, concert: number, rating: number | null): Promise<boolean> {
         return await db.exec(
             `UPDATE been SET rating = $3 WHERE who = $1 AND concert = $2`,
             [who, concert, rating]
@@ -88,7 +95,9 @@ export class BeenDAO {
      * Unmarks a concert as attended by a user.
      * @returns whether it was marked
      */
-    static async delete(db: Database, who: string, concert: number): Promise<boolean> {
+    async delete(db: Database, who: string, concert: number): Promise<boolean> {
         return await db.exec(`DELETE FROM been WHERE who = $1 AND concert = $2`, [who, concert]) > 0;
     }
 }
+
+export const BeenDAO: BeenDAO = new PgBeenDAO();
