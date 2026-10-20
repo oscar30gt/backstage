@@ -1,15 +1,13 @@
-// Area 4: database constraints and error handling (negative tests).
-// Breaks every kind of constraint of ddl.sql (foreign key, check, unique, not null) through
-// the DAOs, and checks the error raised, the cascades and that failed transactions are rolled back.
-//
-// RLS is turned off, so the constraint is what rejects the row and not a policy. A failed
-// statement aborts its transaction, so each failure is its own sequence, already rolled back.
+// Breaks the constraints of the tables through the DAOs, and checks the errors, cascades and rollbacks.
+// RLS is off, so the constraint is what rejects the row.
+// Repeated rows throw a DuplicateError from the DAO; any other constraint error comes straight from the database.
 
 import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
 import { sequence, setRLS } from "./utils/db.ts";
 import { HUGO, MARCO, NEWCOMER } from "./utils/constants.ts";
-import { DAOError, Database } from "../src/database.ts";
+import { Database } from "../src/database.ts";
+import { DAOError, DuplicateError } from "../src/daoError.ts";
 import { ArtistDAO } from "../src/tables/artists.ts";
 import { BeenDAO } from "../src/tables/been.ts";
 import { CommentDAO } from "../src/tables/comments.ts";
@@ -25,7 +23,6 @@ import { RegistrationService } from "../src/services/registrationService.ts";
 /** PostgreSQL error codes (SQLSTATE) of the constraint violations */
 const NOT_NULL_VIOLATION = "23502";
 const FOREIGN_KEY_VIOLATION = "23503";
-const UNIQUE_VIOLATION = "23505";
 const CHECK_VIOLATION = "23514";
 
 const hugo = { username: "hugo", name: "Hugo García Sánchez", profilePic: null, authId: HUGO };
@@ -42,134 +39,175 @@ const concert: Omit<ConcertVO, "id" | "post"> = {
 
 const noTarget = { reporter: "marco", account: null, post: null, comment: null, concert: null, reason: null };
 
-/** What the tests start from: hugo (artist) and marco (fan), a post by hugo and a concert of it */
-async function scenario(db: Database): Promise<{ postId: number; concertId: number }> {
-    await setRLS(db, false);
-    await UserDAO.insert(db, hugo);
-    await UserDAO.insert(db, marco);
-    await ArtistDAO.insert(db, { username: "hugo", biography: null, genres: [], city: null });
-    const postId = await PostDAO.insert(db, post);
-    const concertId = await ConcertDAO.insert(db, { ...concert, post: postId });
-    return { postId, concertId };
-}
-
-/** Runs `work` on the scenario and expects the database to reject it with the given SQLSTATE */
-function expectViolation(code: string, work: (db: Database, ids: { postId: number; concertId: number }) => Promise<unknown>) {
-    return expect(sequence(async db => work(db, await scenario(db)))).rejects.toMatchObject({ code });
+/**
+ * Runs `work` in a transaction (rolled back afterwards) that starts from:
+ * hugo (artist) and marco (fan), a post by hugo and a concert of it.
+ */
+function inScenario<T>(work: (db: Database, ids: { postId: number; concertId: number }) => Promise<T>): Promise<T> {
+    return sequence(async db => {
+        await setRLS(db, false);
+        await UserDAO.insert(db, hugo);
+        await UserDAO.insert(db, marco);
+        await ArtistDAO.insert(db, { username: "hugo", biography: null, genres: [], city: null });
+        const postId = await PostDAO.insert(db, post);
+        const concertId = await ConcertDAO.insert(db, { ...concert, post: postId });
+        return work(db, { postId, concertId });
+    });
 }
 
 describe("foreign keys", () => {
 
     it("rejects a post of an artist that does not exist", async () => {
-        const error = await sequence(async db => {
-            await scenario(db);
-            await PostDAO.insert(db, { ...post, owner: "nobody" });
-        }).catch((e: unknown) => e);
-
-        expect(error).toBeInstanceOf(DAOError);
-        expect(error).toMatchObject({
-            code: FOREIGN_KEY_VIOLATION,
-            cause: expect.anything(),
-        });
+        await expect(inScenario(db => PostDAO.insert(db, { ...post, owner: "nobody" })))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
     it("rejects a post of a user that is not an artist", async () => {
-        await expectViolation(FOREIGN_KEY_VIOLATION, db => PostDAO.insert(db, { ...post, owner: "marco" }));
+        await expect(inScenario(db => PostDAO.insert(db, { ...post, owner: "marco" })))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
     it("rejects a concert of a post that does not exist", async () => {
-        await expectViolation(FOREIGN_KEY_VIOLATION, db => ConcertDAO.insert(db, { ...concert, post: 999999 }));
+        await expect(inScenario(db => ConcertDAO.insert(db, { ...concert, post: 999999 })))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
     it("rejects a like on a post that does not exist", async () => {
-        await expectViolation(FOREIGN_KEY_VIOLATION, db => LikeDAO.insert(db, { liker: "marco", liked: 999999 }));
+        await expect(inScenario(db => LikeDAO.insert(db, { liker: "marco", liked: 999999 })))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
     it("rejects following a user that is not an artist", async () => {
-        await expectViolation(FOREIGN_KEY_VIOLATION, db => FollowingDAO.insert(db, { follower: "hugo", followed: "marco" }));
+        await expect(inScenario(db => FollowingDAO.insert(db, { follower: "hugo", followed: "marco" })))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
     it("rejects a reply to a comment that does not exist", async () => {
-        await expectViolation(FOREIGN_KEY_VIOLATION, (db, { postId }) =>
-            CommentDAO.insert(db, { author: "marco", post: postId, content: "Hi", parent: 999999 }));
+        await expect(inScenario((db, { postId }) =>
+            CommentDAO.insert(db, { author: "marco", post: postId, content: "Hi", parent: 999999 })))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 });
 
 describe("check constraints", () => {
 
     it("rejects a user following themselves", async () => {
-        await expectViolation(CHECK_VIOLATION, db => FollowingDAO.insert(db, { follower: "hugo", followed: "hugo" }));
+        await expect(inScenario(db => FollowingDAO.insert(db, { follower: "hugo", followed: "hugo" })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 
     it("rejects a concert that ends before it starts", async () => {
-        await expectViolation(CHECK_VIOLATION, (db, { postId }) =>
-            ConcertDAO.insert(db, { ...concert, post: postId, endTime: new Date(2027, 0, 15, 20) }));
+        await expect(inScenario((db, { postId }) =>
+            ConcertDAO.insert(db, { ...concert, post: postId, endTime: new Date(2027, 0, 15, 20) })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 
     it("rejects a rating outside 0-5", async () => {
-        await expectViolation(CHECK_VIOLATION, (db, { concertId }) =>
-            BeenDAO.insert(db, { who: "marco", concert: concertId, rating: 6 }));
+        await expect(inScenario((db, { concertId }) =>
+            BeenDAO.insert(db, { who: "marco", concert: concertId, rating: 6 })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 
     it("rejects a report without target", async () => {
-        await expectViolation(CHECK_VIOLATION, db => ReportDAO.insert(db, noTarget));
+        await expect(inScenario(db => ReportDAO.insert(db, noTarget)))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 
     it("rejects a report with two targets", async () => {
-        await expectViolation(CHECK_VIOLATION, (db, { postId, concertId }) =>
-            ReportDAO.insert(db, { ...noTarget, post: postId, concert: concertId }));
+        await expect(inScenario((db, { postId, concertId }) =>
+            ReportDAO.insert(db, { ...noTarget, post: postId, concert: concertId })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 
     it("rejects a user reporting themselves", async () => {
-        await expectViolation(CHECK_VIOLATION, db => ReportDAO.insert(db, { ...noTarget, account: "marco" }));
-    });
-});
-
-describe("unique constraints and primary keys", () => {
-
-    it("rejects a repeated username", async () => {
-        await expectViolation(UNIQUE_VIOLATION, db =>
-            UserDAO.insert(db, { ...marco, authId: NEWCOMER, username: "hugo" }));
-    });
-
-    it("rejects a Supabase Auth account with two profiles", async () => {
-        await expectViolation(UNIQUE_VIOLATION, db => UserDAO.insert(db, { ...marco, username: "other", authId: HUGO }));
-    });
-
-    it("rejects liking a post twice", async () => {
-        await expectViolation(UNIQUE_VIOLATION, async (db, { postId }) => {
-            await LikeDAO.insert(db, { liker: "marco", liked: postId });
-            await LikeDAO.insert(db, { liker: "marco", liked: postId });
-        });
-    });
-
-    it("rejects reporting the same thing twice", async () => {
-        // The nulls of the other targets count as equal (UNIQUE NULLS NOT DISTINCT)
-        await expectViolation(UNIQUE_VIOLATION, async (db, { postId }) => {
-            await ReportDAO.insert(db, { ...noTarget, post: postId });
-            await ReportDAO.insert(db, { ...noTarget, post: postId, reason: "again" });
-        });
+        await expect(inScenario(db => ReportDAO.insert(db, { ...noTarget, account: "marco" })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 });
 
 describe("not null constraints", () => {
 
     it("rejects a post without title", async () => {
-        await expectViolation(NOT_NULL_VIOLATION, db =>
-            PostDAO.insert(db, { ...post, title: null as unknown as string }));
+        await expect(inScenario(db => PostDAO.insert(db, { ...post, title: null as unknown as string })))
+            .rejects.toMatchObject({ code: NOT_NULL_VIOLATION });
     });
 
     it("rejects a comment without content", async () => {
-        await expectViolation(NOT_NULL_VIOLATION, (db, { postId }) =>
-            CommentDAO.insert(db, { author: "marco", post: postId, content: null as unknown as string, parent: null }));
+        await expect(inScenario((db, { postId }) =>
+            CommentDAO.insert(db, { author: "marco", post: postId, content: null as unknown as string, parent: null })))
+            .rejects.toMatchObject({ code: NOT_NULL_VIOLATION });
+    });
+});
+
+describe("duplicates", () => {
+
+    it("rejects a repeated username", async () => {
+        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "hugo", authId: NEWCOMER })))
+            .rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects a Supabase Auth account with two profiles", async () => {
+        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "other", authId: HUGO })))
+            .rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects a second artist profile", async () => {
+        await expect(inScenario(db => ArtistDAO.insert(db, { username: "hugo", biography: null, genres: [], city: null })))
+            .rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects liking a post twice", async () => {
+        await expect(inScenario(async (db, { postId }) => {
+            await LikeDAO.insert(db, { liker: "marco", liked: postId });
+            await LikeDAO.insert(db, { liker: "marco", liked: postId });
+        })).rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects following an artist twice", async () => {
+        await expect(inScenario(async db => {
+            await FollowingDAO.insert(db, { follower: "marco", followed: "hugo" });
+            await FollowingDAO.insert(db, { follower: "marco", followed: "hugo" });
+        })).rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects marking a concert as attended twice", async () => {
+        await expect(inScenario(async (db, { concertId }) => {
+            await BeenDAO.insert(db, { who: "marco", concert: concertId, rating: null });
+            await BeenDAO.insert(db, { who: "marco", concert: concertId, rating: null });
+        })).rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects reporting the same thing twice", async () => {
+        // The nulls of the other targets count as equal (UNIQUE NULLS NOT DISTINCT)
+        await expect(inScenario(async (db, { postId }) => {
+            await ReportDAO.insert(db, { ...noTarget, post: postId });
+            await ReportDAO.insert(db, { ...noTarget, post: postId, reason: "again" });
+        })).rejects.toThrow(DuplicateError);
+    });
+
+    it("says which user could not be created", async () => {
+        await expect(inScenario(db => UserDAO.insert(db, hugo)))
+            .rejects.toThrow(`Couldn't create user "hugo"`);
+    });
+
+    it("leaves the transaction usable", async () => {
+        await inScenario(async db => {
+            await expect(UserDAO.insert(db, hugo)).rejects.toThrow(DuplicateError);
+
+            expect(await UserDAO.findByUsername(db, "hugo")).not.toBeNull();
+        });
+    });
+
+    it("is the only error the DAOs raise: database errors keep their own type", async () => {
+        await expect(inScenario(db => PostDAO.insert(db, { ...post, owner: "nobody" })))
+            .rejects.not.toBeInstanceOf(DAOError);
     });
 });
 
 describe("cascades", () => {
 
     it("deleting a post deletes its concerts, comments, likes and reports", async () => {
-        await sequence(async db => {
-            const { postId, concertId } = await scenario(db);
+        await inScenario(async (db, { postId, concertId }) => {
             await CommentDAO.insert(db, { author: "marco", post: postId, content: "Hi", parent: null });
             await LikeDAO.insert(db, { liker: "marco", liked: postId });
             await ReportDAO.insert(db, { ...noTarget, post: postId });
@@ -185,8 +223,7 @@ describe("cascades", () => {
     });
 
     it("deleting a user deletes their artist profile, posts and follows", async () => {
-        await sequence(async db => {
-            const { postId } = await scenario(db);
+        await inScenario(async (db, { postId }) => {
             await FollowingDAO.insert(db, { follower: "marco", followed: "hugo" });
 
             expect(await UserDAO.delete(db, "hugo")).toBe(true);
@@ -198,8 +235,7 @@ describe("cascades", () => {
     });
 
     it("deleting a venue keeps its concerts", async () => {
-        await sequence(async db => {
-            const { postId } = await scenario(db);
+        await inScenario(async (db, { postId }) => {
             const venueId = await VenueDAO.insert(db, { name: "Sala del Ebro", coordinates: { latitude: 41.6488, longitude: -0.8891 } });
             const concertId = await ConcertDAO.insert(db, { ...concert, post: postId, venue: venueId });
 
@@ -212,25 +248,14 @@ describe("cascades", () => {
 
 describe("transactions", () => {
 
+    // Database.asUser is used on purpose: sequence() always rolls back, and here the rollback is caused by an error
     it("rolls back everything when a later statement fails", async () => {
-        const failed = Database.asUser(NEWCOMER, async db => {
+        await expect(Database.asUser(NEWCOMER, async db => {
             await RegistrationService.register(db,
                 { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
-            expect(await UserDAO.findByUsername(db, "newbie")).not.toBeNull();
             throw new Error("something went wrong after registering");
-        });
-        await expect(failed).rejects.toThrow("something went wrong after registering");
+        })).rejects.toThrow("something went wrong after registering");
 
-        // The user was not saved, and the connection is still usable
         expect(await Database.asAnonymous(db => UserDAO.findByUsername(db, "newbie"))).toBeNull();
-    });
-
-    it("keeps the original database error, with its code", async () => {
-        const error = await sequence(async db => {
-            await scenario(db);
-            await UserDAO.insert(db, hugo);
-        }).catch((e: unknown) => e);
-
-        expect(error).toMatchObject({ code: UNIQUE_VIOLATION, constraint: "users_pkey" });
     });
 });

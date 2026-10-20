@@ -1,7 +1,5 @@
-// Area 1: everything compiles.
-// The preamble already ran the table scripts (it fails if one of them does).
-// These tests inspect what the scripts built, and check that the TypeScript code
-// (src and tests) type-checks. There is no DAO for this, so they use plain SQL.
+// Checks what the table scripts built, and that the TypeScript compiles.
+// Plain SQL, since there is no DAO for this.
 
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

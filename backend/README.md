@@ -5,7 +5,9 @@ _Backstage_'s backend is written in _TypeScript_ on _Node.js_ and follows a DAO/
 ## Structure
 
 - `src/database.ts` contains the `Database` class: the connection pool and the transactions run on behalf of a user (`Database.asUser()`) or an anonymous visitor (`Database.asAnonymous()`).
-- `src/tables/` contains one file per table, with its VO and DAO.
+- `src/tables/` contains one file per table, with its VO, the DAO interface and the exported DAO instance. The PostgreSQL implementations are in `src/tables/impl/postgres/`.
+- `src/daoError.ts` contains `DAOError` and `DuplicateError`, raised by the DAOs when asked to create a row that already exists.
+- `src/utils/` contains the SQL helpers shared by the DAO implementations.
 - `src/services/` contains the operations that involve several tables.
 - `src/main.ts` is an example script that uses the pool. It works with the data from `database/src/seed.sql`.
 - `tests/` contains the _Vitest_ tests: database setup, constraints, queries and row level security.

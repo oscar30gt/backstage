@@ -1,4 +1,5 @@
 import type { Database } from "../database.ts";
+import { PgSettingsDAO } from "./impl/postgres/settings.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -20,42 +21,31 @@ export interface SettingsVO {
 }
 
 
-// ------- Data Access Object (DAO) class -----------------------------------------------
+// ------- Data Access Object (DAO) ----------------------------------------------------
 
-
-/** Columns of the "settings" table */
-const COLS = "owner";
 
 /**
- * Data Access Object (DAO) for the "settings" table.
- * Utility class: every method is static and runs on the given connection.
+ * Data Access Object (DAO) interface for the "settings" table.
  */
-
 export interface SettingsDAO {
-    findByOwner(db: Database, owner: string): Promise<SettingsVO | null>;
-    insert(db: Database, vo: SettingsVO): Promise<void>;
-    delete(db: Database, owner: string): Promise<boolean>;
-}
-
-class PgSettingsDAO implements SettingsDAO {
-
     /** Finds the settings of a user, or null if there are none */
-    async findByOwner(db: Database, owner: string): Promise<SettingsVO | null> {
-        return db.queryOne<SettingsVO>(`SELECT ${COLS} FROM settings WHERE owner = $1`, [owner]);
-    }
+    findByOwner(db: Database, owner: string): Promise<SettingsVO | null>;
 
-    /** Inserts the settings of a user */
-    async insert(db: Database, vo: SettingsVO): Promise<void> {
-        await db.exec(`INSERT INTO settings (owner) VALUES ($1)`, [vo.owner]);
-    }
+    /**
+     * Inserts the settings of a user
+     * @throws DuplicateError if the user already has settings
+     */
+    insert(db: Database, vo: SettingsVO): Promise<void>;
 
     /**
      * Deletes the settings of a user.
      * @returns whether the settings existed
      */
-    async delete(db: Database, owner: string): Promise<boolean> {
-        return await db.exec(`DELETE FROM settings WHERE owner = $1`, [owner]) > 0;
-    }
+    delete(db: Database, owner: string): Promise<boolean>;
 }
 
+/**
+ * The DAO for the "settings" table: the instance to import and use.
+ * Backed by PostgreSQL (see {@link PgSettingsDAO}).
+ */
 export const SettingsDAO: SettingsDAO = new PgSettingsDAO();

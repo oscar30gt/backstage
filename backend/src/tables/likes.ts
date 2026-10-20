@@ -1,5 +1,5 @@
 import type { Database } from "../database.ts";
-import { hideBanned, postNotBanned, userNotBanned } from "./moderation.ts";
+import { PgLikeDAO } from "./impl/postgres/likes.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -29,84 +29,41 @@ export interface LikeVO {
 }
 
 
-// ------- Data Access Object (DAO) class -----------------------------------------------
+// ------- Data Access Object (DAO) ----------------------------------------------------
 
-
-/** Columns of the "likes" table */
-const COLS = "liker, liked, date";
-
-/** Hides the likes of banned users and the likes on posts by banned artists */
-const visible = (includeBanned: boolean): string =>
-    hideBanned(includeBanned, userNotBanned("likes.liker"), postNotBanned("likes.liked"));
 
 /**
- * Data Access Object (DAO) for the "likes" table.
- * Utility class: every method is static and runs on the given connection.
+ * Data Access Object (DAO) interface for the "likes" table.
  * Reads hide banned users and their content, unless includeBanned is true.
  */
-
 export interface LikeDAO {
-    findByPost(db: Database, post: number, includeBanned?: boolean): Promise<LikeVO[]>;
-    findByLiker(db: Database, liker: string, includeBanned?: boolean): Promise<LikeVO[]>;
-    countByPost(db: Database, post: number, includeBanned?: boolean): Promise<number>;
-    exists(db: Database, liker: string, post: number, includeBanned?: boolean): Promise<boolean>;
-    insert(db: Database, vo: Omit<LikeVO, "date"> & { date?: Date }): Promise<void>;
-    delete(db: Database, liker: string, post: number): Promise<boolean>;
-}
-
-class PgLikeDAO implements LikeDAO {
-
     /** Lists the likes of a post, most recent first */
-    async findByPost(db: Database, post: number, includeBanned = false): Promise<LikeVO[]> {
-        return db.query<LikeVO>(
-            `SELECT ${COLS} FROM likes WHERE liked = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
-            [post]
-        );
-    }
+    findByPost(db: Database, post: number, includeBanned?: boolean): Promise<LikeVO[]>;
 
     /** Lists the likes of a user, most recent first */
-    async findByLiker(db: Database, liker: string, includeBanned = false): Promise<LikeVO[]> {
-        return db.query<LikeVO>(
-            `SELECT ${COLS} FROM likes WHERE liker = $1 AND ${visible(includeBanned)} ORDER BY date DESC`,
-            [liker]
-        );
-    }
+    findByLiker(db: Database, liker: string, includeBanned?: boolean): Promise<LikeVO[]>;
 
     /** Counts the likes of a post */
-    async countByPost(db: Database, post: number, includeBanned = false): Promise<number> {
-        const row = await db.queryOne<{ count: number }>(
-            `SELECT COUNT(*) AS count FROM likes WHERE liked = $1 AND ${visible(includeBanned)}`,
-            [post]
-        );
-        return row!.count;
-    }
+    countByPost(db: Database, post: number, includeBanned?: boolean): Promise<number>;
 
     /** Checks whether a user likes a post */
-    async exists(db: Database, liker: string, post: number, includeBanned = false): Promise<boolean> {
-        const row = await db.queryOne<{ exists: boolean }>(
-            `SELECT EXISTS (SELECT 1 FROM likes
-                            WHERE liker = $1 AND liked = $2 AND ${visible(includeBanned)}) AS exists`,
-            [liker, post]
-        );
-        return row!.exists;
-    }
+    exists(db: Database, liker: string, post: number, includeBanned?: boolean): Promise<boolean>;
 
-    /** Makes a user like a post. date defaults to the current time. */
-    async insert(db: Database, vo: Omit<LikeVO, "date"> & { date?: Date }): Promise<void> {
-        await db.exec(
-            `INSERT INTO likes (liker, liked, date)
-             VALUES ($1, $2, COALESCE($3::timestamptz, CURRENT_TIMESTAMP))`,
-            [vo.liker, vo.liked, vo.date ?? null]
-        );
-    }
+    /**
+     * Makes a user like a post. date defaults to the current time.
+     * @throws DuplicateError if the user already liked the post
+     */
+    insert(db: Database, vo: Omit<LikeVO, "date"> & { date?: Date }): Promise<void>;
 
     /**
      * Removes the like of a user on a post.
      * @returns whether the user liked the post
      */
-    async delete(db: Database, liker: string, post: number): Promise<boolean> {
-        return await db.exec(`DELETE FROM likes WHERE liker = $1 AND liked = $2`, [liker, post]) > 0;
-    }
+    delete(db: Database, liker: string, post: number): Promise<boolean>;
 }
 
+/**
+ * The DAO for the "likes" table: the instance to import and use.
+ * Backed by PostgreSQL (see {@link PgLikeDAO}).
+ */
 export const LikeDAO: LikeDAO = new PgLikeDAO();

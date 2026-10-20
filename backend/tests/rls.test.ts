@@ -1,14 +1,6 @@
-// Area 3: row level security works.
-// Each test tries something through the DAOs as a given user, and checks that the
-// policies allow it, or block it and make it fail.
-//
-// How RLS blocks things:
-//   - SELECT, UPDATE and DELETE silently skip the rows the user cannot see or change:
-//     the DAOs return null / [] / false.
-//   - INSERT, and UPDATEs that would leave a row the user cannot own, throw RLS_ERROR.
-//
-// Tables start empty. Each test creates the rows it starts from with RLS off,
-// turns it back on and then acts as a user. Every sequence is rolled back.
+// Checks that the row level security policies allow or block each action.
+// Blocked SELECT, UPDATE and DELETE silently skip rows (null, [] or false); blocked INSERTs throw RLS_ERROR.
+// Each test creates its starting rows with RLS off, then turns it on. Everything is rolled back.
 
 import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";

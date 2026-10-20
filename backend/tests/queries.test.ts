@@ -1,9 +1,5 @@
-// Area 2: no errors are produced.
-// Calls every DAO and service method, as a user allowed to do it, and checks the result.
-// Any SQL error (bad column, wrong type...) fails the test.
-//
-// Tables start empty. Each test creates the rows it starts from with RLS off,
-// turns it back on and then acts as a user. Every sequence is rolled back.
+// Calls every DAO and service method as a user allowed to use it, and checks the result.
+// Each test creates its starting rows with RLS off, then turns it on. Everything is rolled back.
 
 import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";

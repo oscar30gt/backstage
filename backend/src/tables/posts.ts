@@ -1,5 +1,5 @@
 import type { Database } from "../database.ts";
-import { hideBanned, userNotBanned } from "./moderation.ts";
+import { PgPostDAO } from "./impl/postgres/posts.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -53,131 +53,57 @@ export interface PostVO {
 }
 
 
-// ------- Data Access Object (DAO) class -----------------------------------------------
+// ------- Data Access Object (DAO) ----------------------------------------------------
 
-
-/** Columns of the "posts" table */
-const COLS = `id, title, description, banner_pic AS "bannerPic", theme_color AS "themeColor", genre,
-              age_rating AS "ageRating", comments_enabled AS "commentsEnabled", owner`;
-
-/** Hides the posts of banned artists */
-const visible = (includeBanned: boolean): string =>
-    hideBanned(includeBanned, userNotBanned("posts.owner"));
 
 /**
- * Data Access Object (DAO) for the "posts" table.
- * Utility class: every method is static and runs on the given connection.
+ * Data Access Object (DAO) interface for the "posts" table.
  * Reads hide banned users and their content, unless includeBanned is true.
  * Lists are sorted by id, newest first.
  */
-
 export interface PostDAO {
-    findById(db: Database, id: number, includeBanned?: boolean): Promise<PostVO | null>;
-    findAll(db: Database, includeBanned?: boolean): Promise<PostVO[]>;
-    findByOwner(db: Database, owner: string, includeBanned?: boolean): Promise<PostVO[]>;
-    findByArtist(db: Database, artist: string, includeBanned?: boolean): Promise<PostVO[]>;
-    findByGenre(db: Database, genre: string, includeBanned?: boolean): Promise<PostVO[]>;
-    findSingle(db: Database, includeBanned?: boolean): Promise<PostVO[]>;
-    findTours(db: Database, includeBanned?: boolean): Promise<PostVO[]>;
-    insert(db: Database, vo: Omit<PostVO, "id">): Promise<number>;
-    update(db: Database, vo: PostVO): Promise<boolean>;
-    delete(db: Database, id: number): Promise<boolean>;
-}
-
-class PgPostDAO implements PostDAO {
-
     /** Finds a post given its id, or null if there is none */
-    async findById(db: Database, id: number, includeBanned = false): Promise<PostVO | null> {
-        return db.queryOne<PostVO>(`SELECT ${COLS} FROM posts WHERE id = $1 AND ${visible(includeBanned)}`, [id]);
-    }
+    findById(db: Database, id: number, includeBanned?: boolean): Promise<PostVO | null>;
 
     /** Lists all posts */
-    async findAll(db: Database, includeBanned = false): Promise<PostVO[]> {
-        return db.query<PostVO>(`SELECT ${COLS} FROM posts WHERE ${visible(includeBanned)} ORDER BY id DESC`);
-    }
+    findAll(db: Database, includeBanned?: boolean): Promise<PostVO[]>;
 
     /** Lists the posts created by an artist */
-    async findByOwner(db: Database, owner: string, includeBanned = false): Promise<PostVO[]> {
-        return db.query<PostVO>(
-            `SELECT ${COLS} FROM posts WHERE owner = $1 AND ${visible(includeBanned)} ORDER BY id DESC`,
-            [owner]
-        );
-    }
+    findByOwner(db: Database, owner: string, includeBanned?: boolean): Promise<PostVO[]>;
 
     /** Lists the posts created by an artist or where the artist is mentioned */
-    async findByArtist(db: Database, artist: string, includeBanned = false): Promise<PostVO[]> {
-        return db.query<PostVO>(
-            `SELECT ${COLS} FROM posts
-             WHERE (owner = $1 OR id IN (SELECT post FROM post_mentions WHERE mentioned = $1))
-               AND ${visible(includeBanned)}
-             ORDER BY id DESC`,
-            [artist]
-        );
-    }
+    findByArtist(db: Database, artist: string, includeBanned?: boolean): Promise<PostVO[]>;
 
     /** Lists the posts of a genre */
-    async findByGenre(db: Database, genre: string, includeBanned = false): Promise<PostVO[]> {
-        return db.query<PostVO>(
-            `SELECT ${COLS} FROM posts WHERE genre = $1 AND ${visible(includeBanned)} ORDER BY id DESC`,
-            [genre]
-        );
-    }
+    findByGenre(db: Database, genre: string, includeBanned?: boolean): Promise<PostVO[]>;
 
     /** Lists the posts with exactly one concert */
-    async findSingle(db: Database, includeBanned = false): Promise<PostVO[]> {
-        return db.query<PostVO>(
-            `SELECT ${COLS} FROM posts
-             WHERE id IN (SELECT post FROM concerts GROUP BY post HAVING COUNT(*) = 1)
-               AND ${visible(includeBanned)}
-             ORDER BY id DESC`
-        );
-    }
+    findSingle(db: Database, includeBanned?: boolean): Promise<PostVO[]>;
 
     /** Lists the posts with more than one concert */
-    async findTours(db: Database, includeBanned = false): Promise<PostVO[]> {
-        return db.query<PostVO>(
-            `SELECT ${COLS} FROM posts
-             WHERE id IN (SELECT post FROM concerts GROUP BY post HAVING COUNT(*) > 1)
-               AND ${visible(includeBanned)}
-             ORDER BY id DESC`
-        );
-    }
+    findTours(db: Database, includeBanned?: boolean): Promise<PostVO[]>;
 
     /**
      * Inserts a new post. Its id is generated by the database.
      * @returns the id of the new post
      */
-    async insert(db: Database, vo: Omit<PostVO, "id">): Promise<number> {
-        const row = await db.queryOne<{ id: number }>(
-            `INSERT INTO posts (title, description, banner_pic, theme_color, genre, age_rating, comments_enabled, owner)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-            [vo.title, vo.description, vo.bannerPic, vo.themeColor, vo.genre, vo.ageRating, vo.commentsEnabled, vo.owner]
-        );
-        return row!.id;
-    }
+    insert(db: Database, vo: Omit<PostVO, "id">): Promise<number>;
 
     /**
      * Updates a post, identified by its id.
      * @returns whether the post exists
      */
-    async update(db: Database, vo: PostVO): Promise<boolean> {
-        const count = await db.exec(
-            `UPDATE posts SET title = $2, description = $3, banner_pic = $4, theme_color = $5, genre = $6,
-                              age_rating = $7, comments_enabled = $8, owner = $9
-             WHERE id = $1`,
-            [vo.id, vo.title, vo.description, vo.bannerPic, vo.themeColor, vo.genre, vo.ageRating,
-             vo.commentsEnabled, vo.owner]
-        );
-        return count > 0;
-    }
+    update(db: Database, vo: PostVO): Promise<boolean>;
 
     /**
      * Deletes a post given its id, along with its concerts, likes, comments and mentions.
      * @returns whether the post existed
      */
-    async delete(db: Database, id: number): Promise<boolean> {
-        return await db.exec(`DELETE FROM posts WHERE id = $1`, [id]) > 0;
-    }
+    delete(db: Database, id: number): Promise<boolean>;
 }
 
+/**
+ * The DAO for the "posts" table: the instance to import and use.
+ * Backed by PostgreSQL (see {@link PgPostDAO}).
+ */
 export const PostDAO: PostDAO = new PgPostDAO();
