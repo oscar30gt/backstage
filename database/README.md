@@ -47,7 +47,11 @@ Run once, as `postgres`:
 1. Switch to it: `SET ROLE backstage_tests`, then, `SET search_path TO sisinf_tests, extensions;`. This will not be needed when connecting as `backstage_tests`.
 2. Run `tables/ddl.sql`, then `tables/policies.sql`.
 3. Optionally, run `seed.sql` as `postgres`, since it needs to bypass RLS. If you used `SET ROLE`, go back with `RESET ROLE;` (the `search_path` is kept).
-   
+
+## Row Level Security (RLS)
+
+RLS is enabled on every backstage table. It is enforced for every role (except postgres), including the owner. The policies are defined in `tables/policies.sql`.
+
 ## Starting again
 
 `drop.sql` drops every entity in the current schema. Only runs on `sisinf_tests`, as `backstage_tests`.
