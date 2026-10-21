@@ -17,7 +17,7 @@ import { PgArtistDAO } from "./impl/postgres/artists.ts";
  * | genres    | text[] | Default '{}'                |
  * | city      | text   | Nullable                    |
  */
-export interface ArtistVO {
+export type ArtistVO = {
 
     /** Artist's @ (PK, FK) */
     username: string;
@@ -41,6 +41,7 @@ export interface ArtistVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface ArtistDAO {
+
     /** Finds an artist given its username, or null if there is none */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistVO | null>;
 

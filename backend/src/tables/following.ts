@@ -17,7 +17,7 @@ import { PgFollowingDAO } from "./impl/postgres/following.ts";
  * | followed | text        | Primary, FK artists(username) |
  * | date     | timestamptz | Default CURRENT_TIMESTAMP     |
  */
-export interface FollowingVO {
+export type FollowingVO = {
 
     /** Username of the user who follows (PK, FK) */
     follower: string;
@@ -38,6 +38,7 @@ export interface FollowingVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface FollowingDAO {
+    
     /** Lists the artists a user follows, most recent first */
     findByFollower(db: Database, follower: string, includeBanned?: boolean): Promise<FollowingVO[]>;
 

@@ -71,7 +71,7 @@ describe("tables/ddl.sql", () => {
     it("creates the indexes", async () => {
         expect(await count(
             `SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'idx_%'`, [SCHEMA]
-        )).toBe(18);
+        )).toBe(17);
     });
 });
 

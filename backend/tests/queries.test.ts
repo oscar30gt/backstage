@@ -20,6 +20,7 @@ import { UserDAO, type UserVO } from "../src/tables/users.ts";
 import { VenueDAO, type VenueVO } from "../src/tables/venues.ts";
 import { WannaGoDAO } from "../src/tables/wanna_go.ts";
 import { PostService } from "../src/services/postService.ts";
+import { DAOError } from "../src/daoError.ts";
 import { RegistrationService } from "../src/services/registrationService.ts";
 
 // Rows the tests start from
@@ -66,6 +67,14 @@ describe("UserDAO", () => {
         expect(await sequence(db => UserDAO.findByUsername(db, "nobody"))).toBeNull();
     });
 
+    it("finds a user by its authentication account", async () => {
+        await sequence(async db => {
+            await UserDAO.insert(db, hugo);
+            expect(await UserDAO.findByAuthId(db, HUGO)).toEqual(hugo);
+            expect(await UserDAO.findByAuthId(db, MARCO)).toBeNull();
+        }, HUGO);
+    });
+
     it("lists all users sorted by username", async () => {
         await sequence(async db => {
             await setRLS(db, false);
@@ -105,13 +114,11 @@ describe("SettingsDAO and RegistrationService", () => {
         }, NEWCOMER);
     });
 
-    it("inserts and deletes settings", async () => {
+    it("inserts in settings", async () => {
         await sequence(async db => {
             await UserDAO.insert(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
             await SettingsDAO.insert(db, { owner: "newbie" });
             expect(await SettingsDAO.findByOwner(db, "newbie")).toEqual({ owner: "newbie" });
-            // There is no DELETE policy: settings are deleted together with their user
-            expect(await SettingsDAO.delete(db, "newbie")).toBe(false);
         }, NEWCOMER);
     });
 });
@@ -388,7 +395,7 @@ describe("PostDAO and PostService", () => {
         }, MARCO);
     });
 
-    it("creates a post with its mentions", async () => {
+    it("creates a post with its concerts and mentions", async () => {
         await sequence(async db => {
             await setRLS(db, false);
             await UserDAO.insert(db, hugo);
@@ -397,8 +404,34 @@ describe("PostDAO and PostService", () => {
             await ArtistDAO.insert(db, marcoArtist);
             await setRLS(db, true);
 
-            const id = await PostService.createWithMentions(db, tour, ["marco"]);
+            const id = await PostService.post(db, tour, [concert, concert], ["marco"]);
             expect(await PostMentionDAO.findByPost(db, id)).toEqual([{ post: id, mentioned: "marco" }]);
+            expect(await ConcertDAO.findByPost(db, id)).toHaveLength(2);
+        }, HUGO);
+    });
+
+    it("creates a post without mentions by default", async () => {
+        await sequence(async db => {
+            await setRLS(db, false);
+            await UserDAO.insert(db, hugo);
+            await ArtistDAO.insert(db, hugoArtist);
+            await setRLS(db, true);
+
+            const id = await PostService.post(db, live, [concert]);
+            expect(await PostMentionDAO.findByPost(db, id)).toEqual([]);
+            expect(await ConcertDAO.findByPost(db, id)).toHaveLength(1);
+        }, HUGO);
+    });
+
+    it("refuses to create a post without concerts", async () => {
+        await sequence(async db => {
+            await setRLS(db, false);
+            await UserDAO.insert(db, hugo);
+            await ArtistDAO.insert(db, hugoArtist);
+            await setRLS(db, true);
+
+            await expect(PostService.post(db, live, [])).rejects.toThrow(DAOError);
+            expect(await PostDAO.findByOwner(db, "hugo")).toEqual([]);
         }, HUGO);
     });
 });

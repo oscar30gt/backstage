@@ -15,7 +15,7 @@ import { PgPostMentionDAO } from "./impl/postgres/post_mentions.ts";
  * | post      | int8 | Primary, FK posts(id)         |
  * | mentioned | text | Primary, FK artists(username) |
  */
-export interface PostMentionVO {
+export type PostMentionVO = {
 
     /** ID of the post with the mention (PK, FK) */
     post: number;
@@ -33,6 +33,7 @@ export interface PostMentionVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface PostMentionDAO {
+
     /** Lists the artists mentioned in a post, sorted by username */
     findByPost(db: Database, post: number, includeBanned?: boolean): Promise<PostMentionVO[]>;
 

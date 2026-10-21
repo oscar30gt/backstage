@@ -14,7 +14,7 @@ import { PgSettingsDAO } from "./impl/postgres/settings.ts";
  * | ------ | ---- | --------------------------- |
  * | owner  | text | Primary, FK users(username) |
  */
-export interface SettingsVO {
+export type SettingsVO = {
 
     /** Username of the user these settings belong to (PK, FK) */
     owner: string;
@@ -28,6 +28,7 @@ export interface SettingsVO {
  * Data Access Object (DAO) interface for the "settings" table.
  */
 export interface SettingsDAO {
+    
     /** Finds the settings of a user, or null if there are none */
     findByOwner(db: Database, owner: string): Promise<SettingsVO | null>;
 
@@ -36,12 +37,6 @@ export interface SettingsDAO {
      * @throws DuplicateError if the user already has settings
      */
     insert(db: Database, vo: SettingsVO): Promise<void>;
-
-    /**
-     * Deletes the settings of a user.
-     * @returns whether the settings existed
-     */
-    delete(db: Database, owner: string): Promise<boolean>;
 }
 
 /**

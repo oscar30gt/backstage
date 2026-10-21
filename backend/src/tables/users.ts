@@ -19,7 +19,7 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  * | profile_pic | text | Nullable         |
  * | auth_id     | uuid | Unique           |
  */
-export interface UserVO {
+export type UserVO = {
 
     /** User's @ (PK) */
     username: string;
@@ -43,8 +43,12 @@ export interface UserVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface UserDAO {
+    
     /** Finds a user given its username, or null if there is none */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<UserVO | null>;
+
+    /** Finds the user of a Supabase Auth account, or null if there is none */
+    findByAuthId(db: Database, authId: string, includeBanned?: boolean): Promise<UserVO | null>;
 
     /** Lists all users, sorted by username */
     findAll(db: Database, includeBanned?: boolean): Promise<UserVO[]>;

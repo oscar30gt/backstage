@@ -2,8 +2,8 @@
 // Run it with
 //     pnpm/npm main
 //
-// This script acesses as a certain user and tries to modify its name.
-// It will fail if the logged user is not the owner of the account.
+// This script accesses as a certain user and tries to modify a post.
+// It will fail if the logged user is not the owner of the post.
 //
 // works with the data from seed.sql
 

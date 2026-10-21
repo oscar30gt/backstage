@@ -16,7 +16,7 @@ import { PgWannaGoDAO } from "./impl/postgres/wanna_go.ts";
  * | concert | int8        | Primary, FK concerts(id)    |
  * | date    | timestamptz | Default CURRENT_TIMESTAMP   |
  */
-export interface WannaGoVO {
+export type WannaGoVO = {
 
     /** Username of the user who wants to go (PK, FK) */
     who: string;
@@ -37,6 +37,7 @@ export interface WannaGoVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface WannaGoDAO {
+   
     /** Lists the concerts a user wants to go to, most recent first */
     findByUser(db: Database, who: string, includeBanned?: boolean): Promise<WannaGoVO[]>;
 

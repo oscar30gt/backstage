@@ -16,7 +16,7 @@ import { PgLikeDAO } from "./impl/postgres/likes.ts";
  * | liked  | int8        | Primary, FK posts(id)       |
  * | date   | timestamptz | Default CURRENT_TIMESTAMP   |
  */
-export interface LikeVO {
+export type LikeVO = {
 
     /** Username of the user who likes the post (PK, FK) */
     liker: string;
@@ -37,6 +37,7 @@ export interface LikeVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface LikeDAO {
+
     /** Lists the likes of a post, most recent first */
     findByPost(db: Database, post: number, includeBanned?: boolean): Promise<LikeVO[]>;
 

@@ -21,6 +21,13 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
+    async findByAuthId(db: Database, authId: string, includeBanned = false): Promise<UserVO | null> {
+        return db.queryOne<UserVO>(
+            `SELECT ${COLS} FROM users WHERE auth_id = $1 AND ${visible(includeBanned)}`,
+            [authId]
+        );
+    }
+
     async findAll(db: Database, includeBanned = false): Promise<UserVO[]> {
         return db.query<UserVO>(`SELECT ${COLS} FROM users WHERE ${visible(includeBanned)} ORDER BY username`);
     }

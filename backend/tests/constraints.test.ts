@@ -18,6 +18,7 @@ import { PostDAO, type PostVO } from "../src/tables/posts.ts";
 import { ReportDAO } from "../src/tables/reports.ts";
 import { UserDAO } from "../src/tables/users.ts";
 import { VenueDAO } from "../src/tables/venues.ts";
+import { PostService } from "../src/services/postService.ts";
 import { RegistrationService } from "../src/services/registrationService.ts";
 
 /** PostgreSQL error codes (SQLSTATE) of the constraint violations */
@@ -243,6 +244,27 @@ describe("cascades", () => {
 
             expect((await ConcertDAO.findById(db, concertId, true))?.venue).toBeNull();
         });
+    });
+});
+
+describe("services", () => {
+
+    it("rejects registering a username that is taken", async () => {
+        await expect(inScenario(db => RegistrationService.register(db, { ...marco, username: "hugo", authId: NEWCOMER })))
+            .rejects.toThrow(DuplicateError);
+    });
+
+    it("rejects a post that mentions a user that is not an artist", async () => {
+        await expect(inScenario(db => PostService.post(db, post, [concert], ["marco"])))
+            .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
+    });
+
+    it("rejects a post that mentions the same artist twice", async () => {
+        await expect(inScenario(async db => {
+            await UserDAO.insert(db, { ...marco, username: "ana", authId: NEWCOMER });
+            await ArtistDAO.insert(db, { username: "ana", biography: null, genres: [], city: null });
+            await PostService.post(db, post, [concert], ["ana", "ana"]);
+        })).rejects.toThrow(DuplicateError);
     });
 });
 

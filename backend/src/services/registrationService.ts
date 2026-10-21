@@ -12,7 +12,11 @@ export class RegistrationService {
 
     /**
      * Registers a new user, creating its default settings.
-     * Either both the user and its settings are saved, or none.
+     * Either both the user and its settings are saved, or none, as long as it runs inside a transaction (see Database.asUser).
+     * It does not create an artist profile.
+     * @param db the connection of the user being registered
+     * @param vo the user to register
+     * @throws DuplicateError if the username or the authentication account is already registered
      */
     static async register(db: Database, vo: UserVO): Promise<void> {
         await UserDAO.insert(db, vo);

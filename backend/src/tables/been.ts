@@ -16,7 +16,7 @@ import { PgBeenDAO } from "./impl/postgres/been.ts";
  * | concert | int8     | Primary, FK concerts(id)    |
  * | rating  | smallint | Nullable, between 0 and 5   |
  */
-export interface BeenVO {
+export type BeenVO = {
 
     /** Username of the user who went to the concert (PK, FK) */
     who: string;
@@ -37,6 +37,7 @@ export interface BeenVO {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface BeenDAO {
+    
     /** Lists the concerts a user has been to, sorted by concert id */
     findByUser(db: Database, who: string, includeBanned?: boolean): Promise<BeenVO[]>;
 

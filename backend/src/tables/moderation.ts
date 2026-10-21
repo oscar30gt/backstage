@@ -17,7 +17,7 @@ import { PgModerationDAO } from "./impl/postgres/moderation.ts";
  * | is_admin | bool | Default false               |
  * | banned   | bool | Default false               |
  */
-export interface ModerationVO {
+export type ModerationVO = {
 
     /** Username of the moderated user (PK, FK) */
     username: string;
@@ -38,6 +38,7 @@ export interface ModerationVO {
  * Lists are sorted by username.
  */
 export interface ModerationDAO {
+    
     /** Finds the moderation flags of a user, or null if the user has none (normal user) */
     findByUsername(db: Database, username: string): Promise<ModerationVO | null>;
 
