@@ -22,7 +22,7 @@ _Backstage_ uses a PostgreSQL database hosted on Supabase. The database is struc
 
 `postgres` owns the schemas and is the only one that changes the structure of `app` and `dev`.
 
-## Setup (src/setup)
+## Setup (src/init and src/tables)
 
 Requires PostGIS enabled in the `extensions` schema (Supabase: Database > Extensions).
 

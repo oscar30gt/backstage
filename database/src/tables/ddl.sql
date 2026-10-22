@@ -178,7 +178,6 @@ CREATE TABLE wanna_go (
 -- only helps lookups by its first column, so the second column of each N:M table
 -- gets its own index. The rest support foreign key joins and frequent filters.
 
-CREATE INDEX idx_users_auth_id           ON users(auth_id);             -- findByAuthId
 CREATE INDEX idx_posts_owner             ON posts(owner);               -- findByOwner, findByArtist
 CREATE INDEX idx_posts_genre             ON posts(genre);               -- findByGenre
 CREATE INDEX idx_concerts_post           ON concerts(post);             -- findByPost, findSingle, findTours

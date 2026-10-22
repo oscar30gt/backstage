@@ -1,5 +1,5 @@
--- Small, known data set that touches every table, to check the schema and to have data
--- to test with. Run it right after 03_ddl.sql, on empty tables, in sisinf_tests or sisinf_dev.
+-- Small, known data set, to check the schema and to have data to test with.
+-- Run it right after tables/ddl.sql and tables/policies.sql, on empty tables, in sisinf_tests or sisinf_dev.
 -- Never in production: it would mix test users with real ones.
 --
 -- If RLS is enabled, you might need to run this as postgres to bypass the policies.
