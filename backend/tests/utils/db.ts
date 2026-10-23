@@ -1,7 +1,7 @@
 // Helpers to run the tests through the app's Database class.
 // Every sequence is rolled back, so tests start on empty tables and never change the database.
 
-import { Database } from "../../src/database.ts";
+import { Database } from "../../src/lib/database.ts";
 
 const ROLLBACK = new Error("rollback");
 

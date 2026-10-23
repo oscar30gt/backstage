@@ -1,4 +1,4 @@
-import type { Database } from "../../../database.ts";
+import type { Database } from "../../../lib/database.ts";
 import type { VenueDAO, VenueVO } from "../../venues.ts";
 import { point } from "../../../utils/sql.ts";
 

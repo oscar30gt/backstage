@@ -1,4 +1,4 @@
-import type { Database } from "../../../database.ts";
+import type { Database } from "../../../lib/database.ts";
 import type { PostDAO, PostVO } from "../../posts.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 

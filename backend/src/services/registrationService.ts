@@ -1,4 +1,4 @@
-import type { Database } from "../database.ts";
+import type { Database } from "../lib/database.ts";
 import { SettingsDAO } from "../tables/settings.ts";
 import { UserDAO, type UserVO } from "../tables/users.ts";
 

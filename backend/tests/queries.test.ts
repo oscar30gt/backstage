@@ -20,7 +20,7 @@ import { UserDAO, type UserVO } from "../src/tables/users.ts";
 import { VenueDAO, type VenueVO } from "../src/tables/venues.ts";
 import { WannaGoDAO } from "../src/tables/wanna_go.ts";
 import { PostService } from "../src/services/postService.ts";
-import { DAOError } from "../src/daoError.ts";
+import { DAOError } from "../src/lib/daoError.ts";
 import { RegistrationService } from "../src/services/registrationService.ts";
 
 // Rows the tests start from
