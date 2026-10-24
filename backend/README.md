@@ -14,7 +14,7 @@ _Backstage_'s backend is written in _TypeScript_ on _Node.js_ and follows a DAO/
 - `src/utils/` contains the SQL helpers shared by the DAO implementations.
 - `src/lib/` contains the shared infrastructure, such as the database connection pool and the _Supabase_ client.
 - `tests/` contains the _Vitest_ tests: database setup, constraints, queries and row level security.
-  
+
 ### Setup
 
 Requires the database to be set up first (see `../database/README.md`).
@@ -48,9 +48,7 @@ The token is the Supabase session token obtained in the frontend, sent as `Autho
 
 ### Users
 
-`avatar` is saved and returned as plain text, or `null` if there is none. How the pictures are managed is still to be decided, so the API does not check or handle them.
-
-Banned users are hidden from the search unless `includeBanned=true` is sent. Every other endpoint works the same for banned users.
+Endpoints for user-related operations. The user is identified by its `username`, which is unique and cannot be changed. The `username` is set at sign up, and the `name` and `avatar` can be changed later.
 
 <details>
 <summary>Sign up — <code>POST /api/users</code> 🔑</summary>
@@ -61,9 +59,9 @@ Creates the profile of a user that just signed up in Supabase Auth. Called once 
 
 ```json
 {
-  "username": "string",
-  "name": "string",
-  "avatar": "string | null"
+	"username": "string",
+	"name": "string",
+	"avatar": "string | null"
 }
 ```
 
@@ -75,11 +73,11 @@ Creates the profile of a user that just signed up in Supabase Auth. Called once 
 
 ```json
 {
-  "user": {
-    "username": "string",
-    "name": "string",
-    "avatar": "string | null"
-  }
+	"user": {
+		"username": "string",
+		"name": "string",
+		"avatar": "string | null"
+	}
 }
 ```
 
@@ -96,11 +94,11 @@ The public profile of a user.
 
 ```json
 {
-  "user": {
-    "username": "string",
-    "name": "string",
-    "avatar": "string | null"
-  }
+	"user": {
+		"username": "string",
+		"name": "string",
+		"avatar": "string | null"
+	}
 }
 ```
 
@@ -117,11 +115,11 @@ The profile of the user that owns the token.
 
 ```json
 {
-  "user": {
-    "username": "string",
-    "name": "string",
-    "avatar": "string | null"
-  }
+	"user": {
+		"username": "string",
+		"name": "string",
+		"avatar": "string | null"
+	}
 }
 ```
 
@@ -138,8 +136,8 @@ At least one of the fields.
 
 ```json
 {
-  "name": "string",
-  "avatar": "string | null"
+	"name": "string",
+	"avatar": "string | null"
 }
 ```
 
@@ -151,11 +149,11 @@ At least one of the fields.
 
 ```json
 {
-  "user": {
-    "username": "string",
-    "name": "string",
-    "avatar": "string | null"
-  }
+	"user": {
+		"username": "string",
+		"name": "string",
+		"avatar": "string | null"
+	}
 }
 ```
 
@@ -176,11 +174,11 @@ Same fields as `PATCH`, all expected. `name` cannot be `null`, so leaving it out
 
 ```json
 {
-  "user": {
-    "username": "string",
-    "name": "string",
-    "avatar": "string | null"
-  }
+	"user": {
+		"username": "string",
+		"name": "string",
+		"avatar": "string | null"
+	}
 }
 ```
 
@@ -197,7 +195,7 @@ Deletes the profile of the user that owns the token, along with everything that 
 
 ```json
 {
-  "message": "User deleted successfully"
+	"message": "User deleted successfully"
 }
 ```
 
@@ -223,14 +221,14 @@ All optional.
 
 ```json
 {
-  "users": [
-    {
-      "username": "string",
-      "name": "string",
-      "avatar": "string | null"
-    }
-  ],
-  "nextCursor": "string | null"
+	"users": [
+		{
+			"username": "string",
+			"name": "string",
+			"avatar": "string | null"
+		}
+	],
+	"nextCursor": "string | null"
 }
 ```
 
@@ -242,11 +240,11 @@ All optional.
 
 Every error is returned as `{ "error": "message" }` with one of these status codes:
 
-| Code | Meaning |
-| ---- | ------- |
-| 400  | Missing or invalid body, query parameters or values |
-| 401  | Missing, invalid or expired token |
-| 403  | Not allowed by the row level security policies |
-| 404  | Not found: the user, or the endpoint itself |
+| Code | Meaning                                                |
+| ---- | ------------------------------------------------------ |
+| 400  | Missing or invalid body, query parameters or values    |
+| 401  | Missing, invalid or expired token                      |
+| 403  | Not allowed by the row level security policies         |
+| 404  | Not found: the user, or the endpoint itself            |
 | 409  | The username or the auth account is already registered |
-| 500  | Unexpected error (logged on the server) |
+| 500  | Unexpected error (logged on the server)                |
