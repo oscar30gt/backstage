@@ -1,20 +1,31 @@
 import type { RequestHandler } from "express";
+import { getSupabaseUser } from "../lib/supabase.ts";
+import { HttpError, UNAUTHORIZED_401 } from "./errors.ts";
 
-/** Auth id of the user every API call acts as, until real authentication exists */
-const OSCAR = "00000000-0000-0000-0000-000000000001";
-
-/** TODO: verify the token with Supabase Auth and return the uuid it belongs to */
-async function resolveUserId(token: string): Promise<string> {
-    return OSCAR;
-}
-
-/** Requires a token (Bearer header, ?token= or body) and sets res.locals.userId */
+/**
+ * Given a session token defined in the `"authorization"` header, 
+ * finds the Supabase Auth user it belongs to and saves it in `res.locals.userId`, 
+ * which is available for read by the next handlers.
+ */
 export const auth: RequestHandler = async (req, res, next) => {
-    const token = req.headers.authorization?.replace(/^Bearer /, "") ?? req.query.token ?? req.body?.token;
-    if (typeof token !== "string" || !token) {
-        res.status(401).json({ error: "Missing token" });
-        return;
-    }
-    res.locals.userId = await resolveUserId(token);
+    res.locals.userId = null;
+
+    const header = req.headers.authorization;
+    if (header === undefined) return next(); // Anonymous request, which is allowed for some endpoints
+
+    const token = header.match(/^Bearer (.+)$/)?.[1];
+    const user = token ? await getSupabaseUser(token) : null;
+    if (!user) throw new HttpError(UNAUTHORIZED_401, "Invalid token");
+
+    res.locals.userId = user;
+    next();
+};
+
+/** 
+ * Automatically rejects a request if no valid user is found in `res.locals.userId`.
+ * Meant to be used after the auth middleware, which sets up `res.locals.userId`
+ */
+export const requireAuth: RequestHandler = (_, res, next) => {
+    if (res.locals.userId === null) throw new HttpError(UNAUTHORIZED_401, "Missing token");
     next();
 };

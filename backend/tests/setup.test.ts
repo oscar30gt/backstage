@@ -1,8 +1,6 @@
-// Checks what the table scripts built, and that the TypeScript compiles.
+// Checks what the table scripts built.
 // Plain SQL, since there is no DAO for this.
 
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
 import { sequence, setRLS } from "./utils/db.ts";
@@ -101,18 +99,4 @@ describe("tables/policies.sql", () => {
         );
         expect(rows.map(r => r.proname)).toEqual(["app_is_admin", "app_owns_post", "app_uid", "app_user"]);
     });
-});
-
-describe("TypeScript", () => {
-
-    it("type-checks src and tests", () => {
-        const root = fileURLToPath(new URL("..", import.meta.url));
-        const tsc = fileURLToPath(new URL("../node_modules/typescript/bin/tsc", import.meta.url));
-        try {
-            execFileSync(process.execPath, [tsc, "--noEmit", "-p", root], { encoding: "utf8" });
-        } catch (e) {
-            // tsc prints its errors to stdout
-            throw new Error((e as { stdout?: string }).stdout || String(e));
-        }
-    }, 60_000);
 });

@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { UserDAO, UserVO } from "../../users.ts";
+import type { UserChanges, UserDAO, UserSearch, UserVO } from "../../users.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 
 
@@ -10,6 +10,9 @@ const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId"`;
 /** Hides banned users */
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("users.username"));
+
+/** The ILIKE pattern that matches any text containing the given one, taken literally */
+const contains = (text: string): string => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
 
 /** PostgreSQL implementation of {@link UserDAO}. */
 export class PgUserDAO implements UserDAO {
@@ -28,8 +31,15 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async findAll(db: Database, includeBanned = false): Promise<UserVO[]> {
-        return db.query<UserVO>(`SELECT ${COLS} FROM users WHERE ${visible(includeBanned)} ORDER BY username`);
+    async search(db: Database, { query, limit, after }: UserSearch, includeBanned = false): Promise<UserVO[]> {
+        return db.query<UserVO>(
+            `SELECT ${COLS} FROM users
+             WHERE ($1::text IS NULL OR username ILIKE $1 OR name ILIKE $1)
+               AND ($2::text IS NULL OR username > $2)
+               AND ${visible(includeBanned)}
+             ORDER BY username LIMIT $3`,
+            [query === null ? null : contains(query), after, limit]
+        );
     }
 
     async insert(db: Database, vo: UserVO): Promise<void> {
@@ -41,15 +51,17 @@ export class PgUserDAO implements UserDAO {
         if (created === 0) throw new DuplicateError(`Couldn't create user "${vo.username}": the username or the authentication account is already registered`);
     }
 
-    async update(db: Database, vo: UserVO): Promise<boolean> {
-        const count = await db.exec(
-            `UPDATE users SET name = $2, profile_pic = $3, auth_id = $4 WHERE username = $1`,
-            [vo.username, vo.name, vo.profilePic, vo.authId]
+    async updateByAuthId(db: Database, authId: string, changes: UserChanges): Promise<UserVO | null> {
+        // A field can be set to null, so a flag after each value says whether it was given
+        return db.queryOne<UserVO>(
+            `UPDATE users SET name = CASE WHEN $3 THEN $2 ELSE name END,
+                              profile_pic = CASE WHEN $5 THEN $4 ELSE profile_pic END
+             WHERE auth_id = $1 RETURNING ${COLS}`,
+            [authId, changes.name ?? null, changes.name !== undefined, changes.profilePic ?? null, changes.profilePic !== undefined]
         );
-        return count > 0;
     }
 
-    async delete(db: Database, username: string): Promise<boolean> {
-        return await db.exec(`DELETE FROM users WHERE username = $1`, [username]) > 0;
+    async deleteByAuthId(db: Database, authId: string): Promise<boolean> {
+        return await db.exec(`DELETE FROM users WHERE auth_id = $1`, [authId]) > 0;
     }
 }
