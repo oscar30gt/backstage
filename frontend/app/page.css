@@ -1,6 +1,20 @@
-main {
-    margin: 30px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+.login-form {
+    padding: 3rem;
+
+    img {
+        height: 28px;
+        width: auto;
+    }
+
+    h1 {
+        font-size: 5rem;
+        letter-spacing: -7px;
+        line-height: 1;
+        max-width: 700px;
+        text-wrap: balance;
+    }
+
+    form {
+        max-width: 350px;
+    }
 }
