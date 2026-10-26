@@ -1,9 +1,11 @@
-import Image from "next/image";
-import logo from "./assets/logo.png";
+'use client';
+
+import { Textfield } from "../components/forms/textfield";
+import "./page.css";
 
 export default function Home() {
     return <main>
-        <Image src={logo} alt="Backstage" className="logo" loading="eager"/>
-        <p>Hello, World!</p>
+        <Textfield label="Mail" placeholder="mail@example.com" type="email" />
+        <Textfield label="Password" type="password" />
     </main>;
 }
