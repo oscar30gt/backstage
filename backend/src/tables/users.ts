@@ -1,4 +1,4 @@
-import type { Database } from "../database.ts";
+import type { Database } from "../lib/database.ts";
 import { PgUserDAO } from "./impl/postgres/users.ts";
 
 
@@ -21,17 +21,41 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  */
 export type UserVO = {
 
-    /** User's @ (PK) */
+    /** User's @ (PK). Immutable */
     username: string;
 
     /** User's full name */
     name: string;
 
-    /** URL to the user's profile picture */
+    /** URL to the user's profile picture. The API only saves it: the picture is hosted elsewhere */
     profilePic: string | null;
 
     /** Supabase auth ID of the user */
     authId: string;
+}
+
+
+/**
+ * The fields a user can change on their own profile. Missing ones stay as they are.
+ * null empties the field, which the database rejects for those that are not nullable (name).
+ */
+export type UserChanges = {
+    name?: string | null;
+    profilePic?: string | null;
+};
+
+
+/** A search of users, one page at a time */
+export type UserSearch = {
+
+    /** Text that the username or the name must contain, ignoring case. Null to list everyone */
+    query: string | null;
+
+    /** Maximum number of users in the page */
+    limit: number;
+
+    /** Username after which the page starts, or null for the first page */
+    after: string | null;
 }
 
 
@@ -43,15 +67,15 @@ export type UserVO = {
  * Reads hide banned users and their content, unless includeBanned is true.
  */
 export interface UserDAO {
-    
+
     /** Finds a user given its username, or null if there is none */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<UserVO | null>;
 
     /** Finds the user of a Supabase Auth account, or null if there is none */
     findByAuthId(db: Database, authId: string, includeBanned?: boolean): Promise<UserVO | null>;
 
-    /** Lists all users, sorted by username */
-    findAll(db: Database, includeBanned?: boolean): Promise<UserVO[]>;
+    /** Lists the users whose username or name contains the query, ignoring case, one page at a time. */
+    search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<UserVO[]>;
 
     /**
      * Inserts a new user
@@ -60,16 +84,17 @@ export interface UserDAO {
     insert(db: Database, vo: UserVO): Promise<void>;
 
     /**
-     * Updates a user, identified by its username.
-     * @returns whether the user exists
+     * Updates only the given fields of the user of a Supabase Auth account, in a single query.
+     * @returns the updated user, or null if the account has no user
+     * @throws the NOT NULL violation of the database if a non-nullable field is set to null
      */
-    update(db: Database, vo: UserVO): Promise<boolean>;
+    updateByAuthId(db: Database, authId: string, changes: UserChanges): Promise<UserVO | null>;
 
     /**
-     * Deletes a user given its username.
-     * @returns whether the user existed
+     * Deletes the user of a Supabase Auth account, along with everything that references it.
+     * @returns whether the account had a user
      */
-    delete(db: Database, username: string): Promise<boolean>;
+    deleteByAuthId(db: Database, authId: string): Promise<boolean>;
 }
 
 /**

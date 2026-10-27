@@ -6,8 +6,8 @@ import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
 import { sequence, setRLS } from "./utils/db.ts";
 import { HUGO, MARCO, NEWCOMER } from "./utils/constants.ts";
-import { Database } from "../src/database.ts";
-import { DAOError, DuplicateError } from "../src/daoError.ts";
+import { Database } from "../src/lib/database.ts";
+import { DAOError, DuplicateError } from "../src/lib/daoError.ts";
 import { ArtistDAO } from "../src/tables/artists.ts";
 import { BeenDAO } from "../src/tables/been.ts";
 import { CommentDAO } from "../src/tables/comments.ts";
@@ -103,6 +103,13 @@ describe("check constraints", () => {
             .rejects.toMatchObject({ code: CHECK_VIOLATION });
     });
 
+    it("rejects usernames that are too short, too long or have other characters", async () => {
+        for (const username of ["ab", "a".repeat(31), "Hugo2", "with space", "dot.ted", "ñandú", ""]) {
+            await expect(inScenario(db => UserDAO.insert(db, { ...marco, username, authId: NEWCOMER })))
+                .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_username_format" });
+        }
+    });
+
     it("rejects a rating outside 0-5", async () => {
         await expect(inScenario((db, { concertId }) =>
             BeenDAO.insert(db, { who: "marco", concert: concertId, rating: 6 })))
@@ -133,6 +140,11 @@ describe("not null constraints", () => {
             .rejects.toMatchObject({ code: NOT_NULL_VIOLATION });
     });
 
+    it("rejects emptying the name of a user", async () => {
+        await expect(inScenario(db => UserDAO.updateByAuthId(db, HUGO, { name: null })))
+            .rejects.toMatchObject({ code: NOT_NULL_VIOLATION, column: "name" });
+    });
+
     it("rejects a comment without content", async () => {
         await expect(inScenario((db, { postId }) =>
             CommentDAO.insert(db, { author: "marco", post: postId, content: null as unknown as string, parent: null })))
@@ -143,12 +155,12 @@ describe("not null constraints", () => {
 describe("duplicates", () => {
 
     it("rejects a repeated username", async () => {
-        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "hugo", authId: NEWCOMER })))
+        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "hugo", profilePic: null, authId: NEWCOMER })))
             .rejects.toThrow(DuplicateError);
     });
 
     it("rejects a Supabase Auth account with two profiles", async () => {
-        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "other", authId: HUGO })))
+        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "other", profilePic: null, authId: HUGO })))
             .rejects.toThrow(DuplicateError);
     });
 
@@ -227,7 +239,7 @@ describe("cascades", () => {
         await inScenario(async (db, { postId }) => {
             await FollowingDAO.insert(db, { follower: "marco", followed: "hugo" });
 
-            expect(await UserDAO.delete(db, "hugo")).toBe(true);
+            expect(await UserDAO.deleteByAuthId(db, HUGO)).toBe(true);
 
             expect(await ArtistDAO.findByUsername(db, "hugo", true)).toBeNull();
             expect(await PostDAO.findById(db, postId, true)).toBeNull();
@@ -250,7 +262,7 @@ describe("cascades", () => {
 describe("services", () => {
 
     it("rejects registering a username that is taken", async () => {
-        await expect(inScenario(db => RegistrationService.register(db, { ...marco, username: "hugo", authId: NEWCOMER })))
+        await expect(inScenario(db => RegistrationService.register(db, { ...marco, username: "hugo", profilePic: null, authId: NEWCOMER })))
             .rejects.toThrow(DuplicateError);
     });
 
@@ -261,7 +273,7 @@ describe("services", () => {
 
     it("rejects a post that mentions the same artist twice", async () => {
         await expect(inScenario(async db => {
-            await UserDAO.insert(db, { ...marco, username: "ana", authId: NEWCOMER });
+            await UserDAO.insert(db, { ...marco, username: "ana", profilePic: null, authId: NEWCOMER });
             await ArtistDAO.insert(db, { username: "ana", biography: null, genres: [], city: null });
             await PostService.post(db, post, [concert], ["ana", "ana"]);
         })).rejects.toThrow(DuplicateError);

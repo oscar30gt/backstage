@@ -1,5 +1,5 @@
-import type { Database } from "../../../database.ts";
-import { DuplicateError } from "../../../daoError.ts";
+import type { Database } from "../../../lib/database.ts";
+import { DuplicateError } from "../../../lib/daoError.ts";
 import type { BeenDAO, BeenVO } from "../../been.ts";
 import { hideBanned, concertNotBanned, userNotBanned } from "../../../utils/moderation.ts";
 

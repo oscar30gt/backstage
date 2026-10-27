@@ -59,7 +59,7 @@ describe("anonymous", () => {
             await VenueDAO.insert(db, { name: "Sala", coordinates: { latitude: 41.6, longitude: -0.9 } });
             await setRLS(db, true);
 
-            expect(await UserDAO.findAll(db)).toHaveLength(2);
+            expect(await UserDAO.search(db, { query: null, limit: 10, after: null })).toHaveLength(2);
             expect(await ArtistDAO.findAll(db)).toHaveLength(1);
             expect(await PostDAO.findAll(db)).toHaveLength(1);
             expect(await ModerationDAO.findAll(db)).toHaveLength(1);
@@ -101,7 +101,7 @@ describe("anonymous", () => {
             const commentId = await CommentDAO.insert(db, { author: "oscar", post: postId, content: "Hi", parent: null });
             await setRLS(db, true);
 
-            expect(await UserDAO.update(db, { ...hugo, name: "Hacked" })).toBe(false);
+            expect(await UserDAO.updateByAuthId(db, HUGO, { name: "Hacked" })).toBeNull();
             expect(await PostDAO.update(db, { id: postId, ...post, title: "Hacked" })).toBe(false);
             expect(await PostDAO.delete(db, postId)).toBe(false);
             expect(await CommentDAO.delete(db, commentId)).toBe(false);
@@ -121,8 +121,8 @@ describe("users", () => {
     it("can be edited and deleted by their owner", async () => {
         await sequence(async db => {
             await UserDAO.insert(db, hugo);
-            expect(await UserDAO.update(db, { ...hugo, name: "Hugo G." })).toBe(true);
-            expect(await UserDAO.delete(db, "hugo")).toBe(true);
+            expect(await UserDAO.updateByAuthId(db, HUGO, { name: "Hugo G." })).not.toBeNull();
+            expect(await UserDAO.deleteByAuthId(db, HUGO)).toBe(true);
         }, HUGO);
     });
 
@@ -131,8 +131,8 @@ describe("users", () => {
             await UserDAO.insert(db, hugo);
 
             await switchUser(db, MARCO);
-            expect(await UserDAO.update(db, { ...hugo, name: "Hacked" })).toBe(false);
-            expect(await UserDAO.delete(db, "hugo")).toBe(false);
+            expect(await UserDAO.updateByAuthId(db, HUGO, { name: "Hacked" })).toBeNull();
+            expect(await UserDAO.deleteByAuthId(db, HUGO)).toBe(false);
         }, HUGO);
     });
 
@@ -144,15 +144,16 @@ describe("users", () => {
             await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
             await setRLS(db, true);
 
-            expect(await UserDAO.update(db, { ...hugo, name: "Moderated" })).toBe(false);
-            expect(await UserDAO.delete(db, "hugo")).toBe(false);
+            expect(await UserDAO.updateByAuthId(db, HUGO, { name: "Moderated" })).toBeNull();
+            expect(await UserDAO.deleteByAuthId(db, HUGO)).toBe(false);
         }, OSCAR);
     });
 
     it("cannot be moved to another Supabase Auth id", async () => {
+        // No DAO method changes it, so the policy is checked with plain SQL
         await expect(sequence(async db => {
             await UserDAO.insert(db, hugo);
-            await UserDAO.update(db, { ...hugo, authId: "00000000-0000-0000-0000-000000000099" });
+            await db.exec(`UPDATE users SET auth_id = '00000000-0000-0000-0000-000000000099' WHERE username = 'hugo'`);
         }, HUGO)).rejects.toThrow(RLS_ERROR);
     });
 });

@@ -5,7 +5,7 @@ import { Pool, types as pgTypes, type PoolClient, type QueryResultRow } from "pg
 pgTypes.setTypeParser(pgTypes.builtins.INT8, Number);
 
 // One pool per process, created when the module is loaded and reused by every request
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
 
 // An idle pooled connection may be closed by the server. Without a listener Node could crash
 pool.on("error", (e) => console.error("Idle database connection lost:", e.message));

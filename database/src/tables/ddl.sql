@@ -24,10 +24,11 @@ END $$;
 -- All app users, including artists.
 -- Authentication is handled via Supabase Auth, which generates a unique auth_id for each user.
 CREATE TABLE users (
-    username    text PRIMARY KEY,
+    username    text PRIMARY KEY, -- Immutable, lowercase, 3-30 letters/digits/underscores
     name        text NOT NULL,
     profile_pic text,
-    auth_id     uuid NOT NULL UNIQUE
+    auth_id     uuid NOT NULL UNIQUE,
+    CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$')
 );
 
 -- User settings, exactly one row per user (1:1).

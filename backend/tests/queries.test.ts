@@ -20,8 +20,9 @@ import { UserDAO, type UserVO } from "../src/tables/users.ts";
 import { VenueDAO, type VenueVO } from "../src/tables/venues.ts";
 import { WannaGoDAO } from "../src/tables/wanna_go.ts";
 import { PostService } from "../src/services/postService.ts";
-import { DAOError } from "../src/daoError.ts";
+import { DAOError } from "../src/lib/daoError.ts";
 import { RegistrationService } from "../src/services/registrationService.ts";
+import type { Database } from "../src/lib/database.ts";
 
 // Rows the tests start from
 
@@ -54,6 +55,10 @@ const concert: Omit<ConcertVO, "id" | "post"> = {
 /** Sorted values of a field, to compare lists whose order is not fixed */
 const sorted = <T, K extends keyof T>(rows: T[], key: K): T[K][] => rows.map(r => r[key]).sort();
 
+/** Every user, in a single page */
+const allUsers = async (db: Database, includeBanned = false): Promise<UserVO[]> =>
+    UserDAO.search(db, { query: null, limit: 100, after: null }, includeBanned);
+
 describe("UserDAO", () => {
 
     it("finds a user, with every column mapped", async () => {
@@ -75,7 +80,7 @@ describe("UserDAO", () => {
         }, HUGO);
     });
 
-    it("lists all users sorted by username", async () => {
+    it("lists all users sorted by username when there is no query", async () => {
         await sequence(async db => {
             await setRLS(db, false);
             await UserDAO.insert(db, oscar);
@@ -83,22 +88,62 @@ describe("UserDAO", () => {
             await UserDAO.insert(db, hugo);
             await setRLS(db, true);
 
-            expect((await UserDAO.findAll(db)).map(u => u.username)).toEqual(["hugo", "marco", "oscar"]);
+            expect((await allUsers(db)).map(u => u.username)).toEqual(["hugo", "marco", "oscar"]);
         });
     });
 
-    it("inserts, updates and deletes a user", async () => {
+    it("searches users by name or username, ignoring case and taking wildcards literally", async () => {
         await sequence(async db => {
-            const vo = { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER };
-            await UserDAO.insert(db, vo);
-            expect(await UserDAO.findByUsername(db, "newbie")).toEqual(vo);
+            await setRLS(db, false);
+            await UserDAO.insert(db, oscar);
+            await UserDAO.insert(db, marco);
+            await UserDAO.insert(db, hugo);
+            await setRLS(db, true);
 
-            expect(await UserDAO.update(db, { ...vo, name: "Renamed", profilePic: "https://pic" })).toBe(true);
-            expect(await UserDAO.findByUsername(db, "newbie"))
-                .toEqual({ ...vo, name: "Renamed", profilePic: "https://pic" });
+            const usernames = async (query: string) =>
+                (await UserDAO.search(db, { query, limit: 10, after: null })).map(u => u.username);
+            expect(await usernames("NCHEZ")).toEqual(["hugo"]);
+            expect(await usernames("ma")).toEqual(["marco", "oscar"]);
+            expect(await usernames("OSC")).toEqual(["oscar"]);
+            expect(await usernames("nobody")).toEqual([]);
+            expect(await usernames("%")).toEqual([]);
+            expect(await usernames("_")).toEqual([]);
+        });
+    });
 
-            expect(await UserDAO.delete(db, "newbie")).toBe(true);
+    it("limits the search and starts it after a username", async () => {
+        await sequence(async db => {
+            await setRLS(db, false);
+            await UserDAO.insert(db, oscar);
+            await UserDAO.insert(db, marco);
+            await UserDAO.insert(db, hugo);
+            await setRLS(db, true);
+
+            const first = await UserDAO.search(db, { query: null, limit: 2, after: null });
+            expect(first.map(u => u.username)).toEqual(["hugo", "marco"]);
+            expect(await UserDAO.search(db, { query: null, limit: 2, after: "marco" })).toEqual([oscar]);
+        });
+    });
+
+    it("updates only the given fields of a user", async () => {
+        await sequence(async db => {
+            await UserDAO.insert(db, hugo);
+            expect(await UserDAO.updateByAuthId(db, HUGO, { name: "Hugo G." })).toEqual({ ...hugo, name: "Hugo G." });
+            expect(await UserDAO.updateByAuthId(db, HUGO, { profilePic: "https://new" }))
+                .toEqual({ ...hugo, name: "Hugo G.", profilePic: "https://new" });
+            expect(await UserDAO.updateByAuthId(db, HUGO, { profilePic: null }))
+                .toEqual({ ...hugo, name: "Hugo G.", profilePic: null });
+            expect(await UserDAO.updateByAuthId(db, MARCO, { name: "Nobody" })).toBeNull();
+        }, HUGO);
+    });
+
+    it("deletes a user by its authentication account", async () => {
+        await sequence(async db => {
+            await RegistrationService.register(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
+            expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(true);
             expect(await UserDAO.findByUsername(db, "newbie")).toBeNull();
+            expect(await SettingsDAO.findByOwner(db, "newbie")).toBeNull();
+            expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(false);
         }, NEWCOMER);
     });
 });
@@ -814,7 +859,7 @@ describe("includeBanned", () => {
             await ModerationDAO.setBanned(db, "hugo", true);
 
             // Hidden by default...
-            expect(sorted(await UserDAO.findAll(db), "username")).toEqual(["marco", "oscar"]);
+            expect(sorted(await allUsers(db), "username")).toEqual(["marco", "oscar"]);
             expect(await UserDAO.findByUsername(db, "hugo")).toBeNull();
             expect(sorted(await ArtistDAO.findAll(db), "username")).toEqual(["marco"]);
             expect(await ArtistDAO.findByUsername(db, "hugo")).toBeNull();
@@ -834,7 +879,7 @@ describe("includeBanned", () => {
             expect(await WannaGoDAO.findByUser(db, "oscar")).toEqual([]);
 
             // ...and shown with includeBanned
-            expect(await UserDAO.findAll(db, true)).toHaveLength(3);
+            expect(await allUsers(db, true)).toHaveLength(3);
             expect(await UserDAO.findByUsername(db, "hugo", true)).not.toBeNull();
             expect(await ArtistDAO.findAll(db, true)).toHaveLength(2);
             expect(await FollowingDAO.findByFollowed(db, "hugo", true)).toHaveLength(2);

@@ -1,8 +1,8 @@
-import type { Database } from "../database.ts";
+import type { Database } from "../lib/database.ts";
 import { PostDAO, type PostVO } from "../tables/posts.ts";
 import { PostMentionDAO } from "../tables/post_mentions.ts";
 import { ConcertDAO, type ConcertVO } from "../tables/concerts.ts";
-import { DAOError } from "../daoError.ts";
+import { DAOError } from "../lib/daoError.ts";
 
 /**
  * Service object for creating posts, which spans several tables.

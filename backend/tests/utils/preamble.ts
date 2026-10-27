@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll } from "vitest";
-import { Database } from "../../src/database.ts";
+import { Database } from "../../src/lib/database.ts";
 import { SCHEMA, TESTS_ROLE } from "./constants.ts";
 
 /** Reads one of the database scripts, by its path inside database/src */
