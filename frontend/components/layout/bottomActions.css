@@ -1,0 +1,38 @@
+/*
+ * Fixed layer as big as the viewport. Stacking from the bottom is done by column-reverse,
+ * which is why the first child ends up lowest.
+ */
+.backstage-bottom-actions {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100dvh;
+    transition: height 200ms ease;
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 1rem;
+    gap: 0.5rem;
+    /* Clicks go through the empty layer to the page below... */
+    pointer-events: none;
+    z-index: 500;
+
+    /* ...but not through the actions themselves */
+    > * {
+        pointer-events: all;
+    }
+}
+
+@media (min-width: 1025px) {
+    .backstage-bottom-actions {
+        padding: 4rem;
+    }
+}
+
+/* On wider screens, keep the actions in a column on the left instead of full width */
+@media(min-width: 768px) {
+    .backstage-bottom-actions {
+        padding: 2rem 3rem;
+        max-width: 450px;
+    }
+}

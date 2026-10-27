@@ -1,0 +1,4 @@
+/* Unwritten letters still take their space, so the text doesn't reflow while typing */
+.backstage-typewriter .ghost {
+    visibility: hidden;
+}

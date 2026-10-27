@@ -1,0 +1,44 @@
+.backstage-avatar {
+    align-items: center;
+    border-radius: 50%;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    height: 3rem;
+    justify-content: center;
+    overflow: hidden; /* Keeps the picture round */
+    text-decoration: none;
+    width: 3rem;
+
+    > img {
+        height: 100%;
+        object-fit: cover;
+        width: 100%;
+    }
+
+    /*
+     * With a user: vibrant color from --avatar-hue. OKLCH keeps the same brightness for
+     * every hue, so black text reads well on all of them.
+     */
+    &:not([data-empty]) {
+        background-color: oklch(0.75 0.18 var(--avatar-hue));
+        color: #000;
+    }
+
+    /* Without a user: empty dashed circle */
+    &[data-empty] {
+        border: 2px dashed color-mix(in srgb, var(--backstage-primary) 50%, transparent);
+        transition: border-color 200ms ease;
+    }
+}
+
+/* As a link: the dashed outline lights up */
+a.backstage-avatar[data-empty]:hover {
+    border-color: var(--backstage-primary);
+}
+
+a.backstage-avatar:focus-visible {
+    outline: 2px solid var(--backstage-primary);
+    outline-offset: 2px;
+}

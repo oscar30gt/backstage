@@ -1,0 +1,77 @@
+import { SubmitEvent, useState } from "react";
+import { Button } from "../../../components/button";
+import { Textfield } from "../../../components/forms/textfield";
+import { FormError } from "../../../components/forms/formError";
+import { BottomActions } from "../../../components/layout/bottomActions";
+import { SlideItem } from "../../../components/animation/slideItem";
+import { ProviderButton } from "../../../components/providerButton";
+import { Authentication, AuthUser, Profiles, UserProfile } from "../../../lib/users";
+import { useProviderLogIn } from "../hooks/useProviderLogIn";
+import { errorMessage } from "../flow";
+
+/** Props of `LogInStep`. */
+export interface LogInStepProps {
+    /**
+     * Called after logging in with email and password. `profile` is `null` when the account
+     * has none yet (`/me` gave 404), e.g. someone who left after the first sign up screen.
+     */
+    onLoggedIn: (user: AuthUser, profile: UserProfile | null) => void;
+    /** Error from a failed log in with Google or Spotify, shown under the form. */
+    externalError?: string;
+}
+
+/**
+ * "Welcome back": email and password, then logs in. Google and Spotify are offered below,
+ * they come back to the page, which takes it from there.
+ */
+export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
+    // Only needed here, so they aren't shared with the rest of the flow
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    const provider = useProviderLogIn(externalError);
+
+    async function submit(e: SubmitEvent) {
+        e.preventDefault();
+        setLoading(true);
+        setError("");
+
+        try {
+            const user = await Authentication.logIn({ provider: "password", email, password });
+            onLoggedIn(user, await Profiles.me());
+        } catch (e) {
+            setError(errorMessage(e));
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return <form onSubmit={submit}>
+        <SlideItem index={0}>
+            <Textfield type="email" label="Email" placeholder="mail@example.com" value={email} onChange={setEmail} />
+        </SlideItem>
+        <SlideItem index={1}>
+            <Textfield type="password" label="Password" placeholder="password" value={password} onChange={setPassword} />
+        </SlideItem>
+        <div className="providers">
+            <SlideItem index={2}>
+                <ProviderButton provider="google" disabled={provider.pending} onClick={() => provider.logInWith("google")} />
+            </SlideItem>
+            <SlideItem index={3}>
+                <ProviderButton provider="spotify" disabled={provider.pending} onClick={() => provider.logInWith("spotify")} />
+            </SlideItem>
+        </div>
+        <FormError message={error || provider.error} />
+
+        <BottomActions>
+            <SlideItem index={4}>
+                <Button
+                    label={loading ? "Logging in..." : "Next"}
+                    type="submit"
+                    disabled={loading || !email || !password}
+                />
+            </SlideItem>
+        </BottomActions>
+    </form>;
+}

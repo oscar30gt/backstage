@@ -1,0 +1,4 @@
+/* Nothing can be clicked while it's on its way out (overrides children that force pointer events back on) */
+.backstage-slide-stage[data-phase="leave"] * {
+    pointer-events: none !important;
+}

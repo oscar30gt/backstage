@@ -1,5 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+
+:root {
+    --backstage-corner-shape: superellipse(1.4);
+    --backstage-primary: #fff;
+    --backstage-background: #000;
+
+    --backstage-button-primary-bg: #fff;
+    --backstage-button-primary-fg: #000;
+    --backstage-button-secondary-bg: #5557;
+    --backstage-button-secondary-fg: #fff;
+    --backstage-button-primary-destructive-bg: #d53327;
+    --backstage-button-primary-destructive-fg: #fff;
+    --backstage-button-secondary-destructive-bg: var(--backstage-button-secondary-bg);
+    --backstage-button-secondary-destructive-fg: #d53327;
+    
+    --backstage-textfield-border: #fff4;
+    --backstage-textfield-label: #fff7;
+    --backstage-textfield-color: #fff;
+
+    --backstage-form-error-color: #d53327;
+
+    --backstage-color-error: #d53327;
+    --backstage-color-warn: #f5c518;
+    --backstage-color-info: #3b8bf6;
+    --backstage-color-success: #2ecc71;
+}
+
 * {
     box-sizing: border-box;
+    font-family: 'DM Sans', sans-serif;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #000000 inset;
+    -webkit-text-fill-color: #ffffff;
+    caret-color: #ffffff;
+    transition: background-color 5000s ease-in-out 0s;
 }
 
 body {
