@@ -13,15 +13,15 @@ export type Step =
  * that ask for them keep them and use them right away.
  */
 export interface ProfileForm {
-    /** Unique username, see `USERNAME_PATTERN`. Kept in lowercase as typed. */
+    /** Unique username, see `Profiles.USERNAME_PATTERN`. Kept in lowercase as typed. */
     username: string;
-    /** Full name. Optional: the username is used when it's empty, see {@link displayName}. */
+    /** Full name. Optional: the username is used when it's empty, see `displayName`. */
     name: string;
-    /** Display names of the chosen genres, see {@link GENRES}. */
+    /** Display names of the chosen genres, see `GENRES`. */
     genres: string[];
 }
 
-/** Starting value of {@link ProfileForm}. */
+/** Starting value of `ProfileForm`. */
 export const EMPTY_PROFILE: ProfileForm = {
     username: "",
     name: "",
@@ -48,9 +48,6 @@ export const GENRES = [
 
 /** Exact number of genres to pick. */
 export const MAX_GENRES = 3;
-
-/** Shortest password allowed, matches the Supabase Auth default. */
-export const MIN_PASSWORD_LENGTH = 6;
 
 /** Name to save and show: the full name, or the username when it's empty. */
 export const displayName = (form: ProfileForm) => form.name.trim() || form.username;

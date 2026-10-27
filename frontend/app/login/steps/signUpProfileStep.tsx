@@ -9,13 +9,13 @@ import { FormStepProps } from "../flow";
 /** Icon and message shown at the end of the username field for each availability. */
 const USERNAME_HINTS: Partial<Record<UsernameAvailability, TextfieldHint>> = {
     invalid: { icon: "ti-alert-triangle", level: "warn", text: "3 to 30 lowercase letters, digits or underscores" },
-    checking: { icon: "ti-dots", level: "info", text: "Checking if it's available..." },
+    checking: null,
     available: { icon: "ti-circle-check", level: "success", text: "Available" },
     taken: { icon: "ti-circle-x", level: "error", text: "Already taken" },
     unknown: { icon: "ti-wifi-off", level: "warn", text: "Couldn't check it, it will be checked at the end" },
 };
 
-/** Props of {@link SignUpProfileStep}. */
+/** Props of `SignUpProfileStep`. */
 export interface SignUpProfileStepProps extends FormStepProps {
     /** Called once the username is valid and not taken. */
     onNext: () => void;

@@ -1,6 +1,6 @@
 import "./formError.css";
 
-/** Props of {@link FormError}. */
+/** Props of `FormError`. */
 export interface FormErrorProps {
     /** Text to show. Nothing is rendered when it's empty. */
     message: string;

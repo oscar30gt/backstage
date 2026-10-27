@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { USERNAME_PATTERN, users } from "../../../lib/users";
+import { Profiles } from "../../../lib/users";
 
 /**
  * - `empty`: nothing typed yet.
@@ -25,7 +25,7 @@ export function useUsernameAvailability(username: string): UsernameAvailability 
 
     useEffect(() => {
         if (!username) return setAvailability("empty");
-        if (!USERNAME_PATTERN.test(username)) return setAvailability("invalid");
+        if (!Profiles.USERNAME_PATTERN.test(username)) return setAvailability("invalid");
 
         setAvailability("checking");
         // Answers for a username that has been edited since are ignored
@@ -33,7 +33,7 @@ export function useUsernameAvailability(username: string): UsernameAvailability 
 
         const timer = setTimeout(async () => {
             try {
-                const user = await users.get(username);
+                const user = await Profiles.get(username);
                 if (!stale) setAvailability(user ? "taken" : "available");
             } catch {
                 if (!stale) setAvailability("unknown");

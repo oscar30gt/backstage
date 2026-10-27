@@ -1,6 +1,6 @@
 import "./genreBubble.css";
 
-/** Props of {@link GenreBubble}. */
+/** Props of `GenreBubble`. */
 export interface GenreBubbleProps {
     /** Genre shown inside. */
     name: string;

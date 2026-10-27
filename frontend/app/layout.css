@@ -20,10 +20,10 @@
 
     --backstage-form-error-color: #d53327;
 
-    --backstage-hint-error: #d53327;
-    --backstage-hint-warn: #f5c518;
-    --backstage-hint-info: #3b8bf6;
-    --backstage-hint-success: #2ecc71;
+    --backstage-color-error: #d53327;
+    --backstage-color-warn: #f5c518;
+    --backstage-color-info: #3b8bf6;
+    --backstage-color-success: #2ecc71;
 }
 
 * {

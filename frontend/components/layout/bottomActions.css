@@ -23,6 +23,12 @@
     }
 }
 
+@media (min-width: 1025px) {
+    .backstage-bottom-actions {
+        padding: 4rem;
+    }
+}
+
 /* On wider screens, keep the actions in a column on the left instead of full width */
 @media(min-width: 768px) {
     .backstage-bottom-actions {

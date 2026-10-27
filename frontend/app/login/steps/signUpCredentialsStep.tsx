@@ -5,11 +5,11 @@ import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 import { ProviderButton } from "../../../components/providerButton";
-import { authentication } from "../../../lib/authentication";
+import { Authentication } from "../../../lib/users";
 import { useProviderLogIn } from "../hooks/useProviderLogIn";
-import { errorMessage, MIN_PASSWORD_LENGTH } from "../flow";
+import { errorMessage } from "../flow";
 
-/** Props of {@link SignUpCredentialsStep}. */
+/** Props of `SignUpCredentialsStep`. */
 export interface SignUpCredentialsStepProps {
     /** Called once the account is created and the user is logged in with it. */
     onSignedUp: () => void;
@@ -33,8 +33,8 @@ export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation }: SignU
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();
-        if (password.length < MIN_PASSWORD_LENGTH) {
-            setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+        if (password.length < Authentication.MIN_PASSWORD_LENGTH) {
+            setError(`Password must be at least ${Authentication.MIN_PASSWORD_LENGTH} characters`);
             return;
         }
         if (password !== confirmPassword) {
@@ -45,7 +45,7 @@ export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation }: SignU
         setLoading(true);
         setError("");
         try {
-            const { needsConfirmation } = await authentication.signUp(email, password);
+            const { needsConfirmation } = await Authentication.signUp(email, password);
             if (needsConfirmation) onNeedsConfirmation();
             else onSignedUp();
         } catch (e) {

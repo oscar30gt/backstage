@@ -10,13 +10,13 @@ const TRANSITION_PAUSE_MS = 150;
  * Moves between screens with an exit animation: the current screen's items slide out and
  * its title unwrites, and only once both are done does the next screen enter.
  *
- * @param initial first screen to show, or `null` to show nothing until {@link start} is called
+ * @param initial first screen to show, or `null` to show nothing until `start` is called
  * (e.g. while finding out where the user should land).
  * @param titleOf heading of each screen, used to know how long unwriting the current one takes.
  * @returns
  * - `step`: screen to render, `null` while there is none yet.
- * - `phase`: for the {@link SlideStage} around the screen.
- * - `title`: for the {@link Typewriter}, empty while leaving so it unwrites.
+ * - `phase`: for the `SlideStage` around the screen.
+ * - `title`: for the `Typewriter`, empty while leaving so it unwrites.
  * - `goTo`: starts the transition to another screen. Ignored while one is already running.
  * - `start`: shows a screen straight away, without the exit animation. For the first one.
  *

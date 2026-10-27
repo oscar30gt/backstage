@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { authentication, OAuthProvider } from "../../../lib/authentication";
+import { Authentication, OAuthProvider } from "../../../lib/users";
 import { errorMessage } from "../flow";
 
 /**
  * Starts a log in with Google or Spotify. The browser leaves for the provider's page, which sends
- * the user back to this page; `useResumeAccount` takes it from there. Logging in and signing up
+ * the user back to this page; `useProviderReturn` takes it from there. Logging in and signing up
  * are the same here: the account is created if it doesn't exist.
  *
  * @param initialError error to show from the start, e.g. after coming back from a cancelled log in.
@@ -21,7 +21,7 @@ export function useProviderLogIn(initialError = "") {
         setPending(true);
         setError("");
         try {
-            await authentication.logIn({ provider });
+            await Authentication.logIn({ provider });
         } catch (e) {
             setError(errorMessage(e));
             setPending(false);

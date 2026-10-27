@@ -1,6 +1,6 @@
 import "./bottomActions.css";
 
-/** Props of {@link BottomActions}. */
+/** Props of `BottomActions`. */
 export interface BottomActionsProps {
     /** Actions to pin, usually buttons. The first one goes at the very bottom. */
     children?: React.ReactNode;

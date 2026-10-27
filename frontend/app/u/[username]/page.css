@@ -1,0 +1,14 @@
+/* Temporary page: just stacks everything in a narrow column */
+main#user-profile {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 24rem;
+    padding: 3rem 1rem;
+
+    form, > div {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+}

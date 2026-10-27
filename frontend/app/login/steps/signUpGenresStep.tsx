@@ -3,21 +3,21 @@ import { Button } from "../../../components/button";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
-import { UserProfile, users } from "../../../lib/users";
+import { Profiles, UserProfile } from "../../../lib/users";
 import { GenreBubble } from "../components/genreBubble";
 import { displayName, errorMessage, FormStepProps, GENRES, MAX_GENRES } from "../flow";
 
 /** Gap in the stagger between bubbles: small, so they ripple in quickly. */
 const BUBBLE_STAGGER = 0.2;
 
-/** Props of {@link SignUpGenresStep}. */
+/** Props of `SignUpGenresStep`. */
 export interface SignUpGenresStepProps extends FormStepProps {
     /** Called once the profile is created in the backend. */
     onCreated: (profile: UserProfile) => void;
 }
 
 /**
- * Last sign up screen, "Top genres?": pick exactly {@link MAX_GENRES} genres, then creates the
+ * Last sign up screen, "Top genres?": pick exactly `MAX_GENRES` genres, then creates the
  * profile in the backend. The account already exists, it was created on the first screen.
  */
 export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepProps) {
@@ -40,7 +40,7 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
 
         try {
             // TODO: send the genres once the backend accepts them, POST /api/users doesn't yet
-            const profile = await users.create({ username: form.username, name: displayName(form), avatar: null });
+            const profile = await Profiles.create({ username: form.username, name: displayName(form), avatar: null });
             onCreated(profile);
         } catch (e) {
             setError(errorMessage(e));

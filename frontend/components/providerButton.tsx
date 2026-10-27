@@ -17,7 +17,7 @@ const PRESETS = {
     spotify: { name: "Spotify", logo: spotifyLogo, fontClass: "" },
 };
 
-/** Props of {@link ProviderButton}. */
+/** Props of `ProviderButton`. */
 export interface ProviderButtonProps {
     /** External account it logs in with. Sets its logo, text, colors and font. */
     provider: "google" | "spotify";

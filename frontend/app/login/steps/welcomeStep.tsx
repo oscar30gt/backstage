@@ -3,7 +3,7 @@ import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 
 /** 
- * Props of {@link WelcomeStep}. 
+ * Props of `WelcomeStep`. 
  */
 export interface WelcomeStepProps {
 

@@ -1,16 +1,14 @@
 'use client';
 
-import { MouseEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import logo from "../../assets/logo.png";
 import { SlideStage } from "../../components/animation/slideStage";
-import { authentication } from "../../lib/authentication";
-import { AccountState } from "../../lib/account";
+import { AuthUser, UserProfile } from "../../lib/users";
 import { Typewriter } from "./components/typewriter";
 import { useStepTransition } from "./hooks/useStepTransition";
-import { useResumeAccount } from "./hooks/useResumeAccount";
+import { useProviderReturn } from "./hooks/useProviderReturn";
 import { displayName, EMPTY_PROFILE, firstName, ProfileForm, Step } from "./flow";
 import { WelcomeStep } from "./steps/welcomeStep";
 import { LogInStep } from "./steps/logInStep";
@@ -27,18 +25,16 @@ import "./page.css";
  * - Google or Spotify (from login or credentials): the provider's page, then back here to
  *   done if the account has a profile, or to profile → genres → done if it doesn't.
  *
- * A normal visit always opens on welcome. Coming back from Google, Spotify or a confirmation
- * email opens straight on done or on the profile screens. Logging in to an account without a
- * profile (e.g. someone who left after the first sign up screen) also leads to the profile
- * screens. Leaving them through the logo logs out.
+ * A normal visit always opens on welcome. After logging in (email and password, or coming back
+ * from Google, Spotify or a confirmation email) it asks `/me` for the profile: with one it ends
+ * on done, without one (`/me` gave 404) it asks for it in the profile and genres screens.
+ * Leaving halfway is fine: the home page closes sessions without a profile.
  *
  * The page keeps the profile being filled in and decides which screen to show. Each screen
  * (see `steps/`) handles its own form, validation and requests. Moving between screens
  * slides the old items out and unwrites the title before the new ones come in.
  */
 export default function LoginPage() {
-    const router = useRouter();
-
     const [form, setForm] = useState<ProfileForm>(EMPTY_PROFILE);
     const update = (patch: Partial<ProfileForm>) => setForm((current) => ({ ...current, ...patch }));
 
@@ -58,43 +54,33 @@ export default function LoginPage() {
         }
     };
 
-    // Starts empty: the first screen depends on the account, see useResumeAccount below
+    // Starts empty: the first screen depends on how the page was opened, see useProviderReturn below
     const { step, phase, title, goTo, start } = useStepTransition<Step>(null, titleOf);
 
     /**
-     * Shows the screen for a logged in account: the greeting if it has a profile,
+     * Shows the screen after logging in: the greeting if the account has a profile,
      * or the profile screens if not (prefilled with the provider's name, if any).
      */
-    const continueAs = (state: Exclude<AccountState, { status: "anonymous" }>, show: (step: Step) => void) => {
-        if (state.status === "complete") {
-            const name = firstName(state.profile.name);
+    const continueWith = (user: AuthUser, profile: UserProfile | null, show: (step: Step) => void) => {
+        if (profile) {
+            const name = firstName(profile.name);
             setDoneTitle(name ? `Good to see you again, ${name}` : "Good to see you again");
             show("done");
             return;
         }
-        update({ name: state.user.name ?? "" });
+        update({ name: user.name ?? "" });
         show("signup-profile");
     };
 
-    useResumeAccount({
+    useProviderReturn({
         // First screen: shown straight away, without the exit animation of a blank screen
-        onReady: (state) => state.status === "anonymous" ? start("welcome") : continueAs(state, start),
+        onVisit: () => start("welcome"),
+        onLoggedIn: (user, profile) => continueWith(user, profile, start),
         onError: (message) => {
             setExternalError(message);
             start("login");
         },
     });
-
-    // Logged in, but the profile isn't created yet
-    const incomplete = step === "signup-profile" || step === "signup-genres";
-
-    /** Leaving through the logo with an unfinished profile logs out, so it starts over next time. */
-    async function goHome(e: MouseEvent) {
-        if (!incomplete) return;
-        e.preventDefault();
-        await authentication.logOut();
-        router.push("/");
-    }
 
     function renderStep() {
         switch (step) {
@@ -105,7 +91,7 @@ export default function LoginPage() {
                 />;
 
             case "login":
-                return <LogInStep onLoggedIn={(state) => continueAs(state, goTo)} externalError={externalError} />;
+                return <LogInStep onLoggedIn={(user, profile) => continueWith(user, profile, goTo)} externalError={externalError} />;
 
             case "signup-credentials":
                 return <SignUpCredentialsStep
@@ -131,7 +117,7 @@ export default function LoginPage() {
     }
 
     return <main id="login-form">
-        <Link href="/" className="home-link" onClick={goHome}>
+        <Link href="/" className="home-link">
             <Image src={logo} alt="Backstage home" width={388} height={75} priority />
         </Link>
         <Typewriter text={title} />

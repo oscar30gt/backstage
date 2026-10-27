@@ -2,7 +2,7 @@ import { CSSProperties } from "react";
 import Link from "next/link";
 import "./avatar.css";
 
-/** Props of {@link Avatar}. */
+/** Props of `Avatar`. */
 export interface AvatarProps {
     /**
      * Name of the user. Without a picture, its first letter is shown on a vibrant background,

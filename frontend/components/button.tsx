@@ -1,7 +1,7 @@
 import { JSX } from "react";
 import "./button.css";
 
-/** Props of {@link Button}. */
+/** Props of `Button`. */
 export interface ButtonProps {
     /** Text shown inside the button. */
     label?: string;

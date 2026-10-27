@@ -8,7 +8,7 @@ export const TYPEWRITER_WRITE_MS = 45;
 /** Time, in milliseconds, to unwrite each letter. Faster than writing. */
 export const TYPEWRITER_DELETE_MS = 25;
 
-/** Props of {@link Typewriter}. */
+/** Props of `Typewriter`. */
 export interface TypewriterProps {
     /** Text to show. Changing it unwrites the old one and writes the new one. `""` unwrites everything. */
     text: string;

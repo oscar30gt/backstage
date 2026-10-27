@@ -1,6 +1,14 @@
 import "./layout.css";
 
-export const metadata = { title: "Backstage" };
+export const metadata = { 
+    title: "Backstage",
+    icons: {
+      icon: [
+        { url: "/favicon.png", media: "(prefers-color-scheme: light)" },
+        { url: "/favicon-alt.png", media: "(prefers-color-scheme: dark)" },
+      ],
+    },
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (

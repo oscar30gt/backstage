@@ -2,13 +2,13 @@ import { CSSProperties } from "react";
 import "./slideItem.css";
 
 /**
- * Longest time, in milliseconds, a {@link SlideStage} takes to slide all its items out:
+ * Longest time, in milliseconds, a `SlideStage` takes to slide all its items out:
  * the maximum stagger delay plus the slide out duration.
  * Keep it in sync with the leave animation in `slide.css`.
  */
 export const SLIDE_LEAVE_TOTAL_MS = 600 + 500;
 
-/** Props of {@link SlideItem}. */
+/** Props of `SlideItem`. */
 export interface SlideItemProps {
     /**
      * Position of the item in the stagger. Each step delays its animation a bit more,
@@ -22,7 +22,7 @@ export interface SlideItemProps {
 }
 
 /**
- * Wraps an item so it slides along with its {@link SlideStage}: in from the right
+ * Wraps an item so it slides along with its `SlideStage`: in from the right
  * when the stage enters, out to the left when it leaves.
  *
  * It's a wrapper `<div>` instead of a class on the item itself, so the item can run

@@ -5,18 +5,17 @@ import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 import { ProviderButton } from "../../../components/providerButton";
-import { authentication } from "../../../lib/authentication";
-import { AccountState, getAccountState } from "../../../lib/account";
+import { Authentication, AuthUser, Profiles, UserProfile } from "../../../lib/users";
 import { useProviderLogIn } from "../hooks/useProviderLogIn";
 import { errorMessage } from "../flow";
 
-/** Props of {@link LogInStep}. */
+/** Props of `LogInStep`. */
 export interface LogInStepProps {
     /**
-     * Called after logging in with email and password, with whether the account already has
-     * a profile or left before creating it.
+     * Called after logging in with email and password. `profile` is `null` when the account
+     * has none yet (`/me` gave 404), e.g. someone who left after the first sign up screen.
      */
-    onLoggedIn: (state: Exclude<AccountState, { status: "anonymous" }>) => void;
+    onLoggedIn: (user: AuthUser, profile: UserProfile | null) => void;
     /** Error from a failed log in with Google or Spotify, shown under the form. */
     externalError?: string;
 }
@@ -39,11 +38,8 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
         setError("");
 
         try {
-            const user = await authentication.logIn({ provider: "password", email, password });
-            const state = await getAccountState(user);
-            // Only anonymous if the session was rejected right after logging in
-            if (state.status === "anonymous") throw new Error("Couldn't start the session, try again");
-            onLoggedIn(state);
+            const user = await Authentication.logIn({ provider: "password", email, password });
+            onLoggedIn(user, await Profiles.me());
         } catch (e) {
             setError(errorMessage(e));
         } finally {

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import "./textfield.css";
 
-/** Icon at the end of a {@link Textfield} that shows a message when hovered or focused. */
+/** Icon at the end of a `Textfield` that shows a message when hovered or focused. */
 export interface TextfieldHint {
     /** Tabler icon class, e.g. `"ti-circle-check"`. */
     icon: string;
@@ -11,7 +11,7 @@ export interface TextfieldHint {
     text: string;
 }
 
-/** Props of {@link Textfield}. */
+/** Props of `Textfield`. */
 export interface TextfieldProps {
     /** Name of the field, shown small above the input once it has a value. */
     label?: string;
@@ -58,7 +58,7 @@ export function Textfield({
     const hintId = `${id}-hint`;
 
     return (
-        <div className={classes} data-filled={value ? "" : undefined} data-hint={hint ? "" : undefined}>
+        <div className={classes} data-filled={value ? "" : undefined} data-hint={hint?.level}>
             <input
                 id={id}
                 type={type}

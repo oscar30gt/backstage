@@ -1,24 +1,24 @@
 import "./slideStage.css";
 
 /**
- * Which way the items of a {@link SlideStage} move.
+ * Which way the items of a `SlideStage` move.
  * - `"enter"`: they slide in from the right.
  * - `"leave"`: they slide out to the left.
  */
 export type SlidePhase = "enter" | "leave";
 
-/** Props of {@link SlideStage}. */
+/** Props of `SlideStage`. */
 export interface SlideStageProps {
-    /** Which way its {@link SlideItem}s move. */
+    /** Which way its `SlideItem`s move. */
     phase: SlidePhase;
     /** Extra classes for the wrapper. */
     className?: string;
-    /** Content of the stage, with {@link SlideItem}s anywhere inside. */
+    /** Content of the stage, with `SlideItem`s anywhere inside. */
     children?: React.ReactNode;
 }
 
 /**
- * Groups the {@link SlideItem}s that animate together and tells them which way to move.
+ * Groups the `SlideItem`s that animate together and tells them which way to move.
  *
  * Switching `phase` to `"leave"` slides them out, and nothing inside can be clicked meanwhile.
  * `"enter"` plays when the items mount, so give the stage a new `key` for each screen
