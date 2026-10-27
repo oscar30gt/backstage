@@ -10,18 +10,23 @@ This project is being developed for the Information Systems course at the Univer
 
 ## Project Structure
 
-- Currently, only the data layer of the application is implemented. You can find relevant information in the `backend/` folder, which contains its own `README.md` file with further details about the backend implementation.
+Each folder has its own `README.md` with setup instructions.
 
-- Database setup and seeding files are located in the `database/` folder, which also includes a `README.md` file with instructions for setting up the database.
-
-- `docs/` contains images and prototypes of how the application is expected to look in the future.
+- `frontend/`: the web app.
+- `backend/`: API and data layer. Its `README.md` includes the API reference.
+- `database/`: schemas, tables, row level security policies, roles and seed data.
+- `docs/`: images and prototypes of how the application is expected to look.
 
 ## Stack
 
-| Feature  | Technology   | Description                                                       |
-| -------- | ------------ | ----------------------------------------------------------------- |
-| Backend  | _Node.js_    | DAO/VO model using _TypeScript_. Tests are written with _Vitest_. |
-| Database | _PostgreSQL_ | Relational database stored in _Supabase_.                         |
+| Layer          | Technology                         | Description                                                                      |
+| -------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
+| Frontend       | _Next.js_, _React_, _TypeScript_   | App Router. Runs on port `3001` locally.                                         |
+| API            | _Node.js_, _Express_, _TypeScript_ | JSON REST API under `backsend/api`, DAO/VO model over `pg`. Runs on port `3000`. |
+| Database       | _PostgreSQL_ + _PostGIS_           | Hosted in _Supabase_. One schema per environment: `app`, `dev` and `tests`.      |
+| Authentication | _Supabase Auth_                    | Email and password, _Google_ and _Spotify_ (OAuth).                              |
+| Hosting        | _Vercel_                           | Frontend and API deployed as separate projects.                                  |
+| Tooling        | _pnpm_, _Vitest_                   | Tests run against the `tests` schema.                                            |
 
 ---
 
