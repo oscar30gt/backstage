@@ -13,7 +13,10 @@ import * as username from "./username.ts";
 // -------- Helpers shared by the routes -----------------------------------------------
 
 
-/** What the API shows of a user: never its auth id */
+/** 
+ * What the API shows of a user: never its auth id 
+ * Auth id is not sensitive, but it is for internal use and useless to the client.
+ */
 export type UserRes = {
     username: string;
     name: string;
