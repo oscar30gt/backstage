@@ -1,0 +1,26 @@
+import "./genreBubble.css";
+
+/** Props of {@link GenreBubble}. */
+export interface GenreBubbleProps {
+    /** Genre shown inside. */
+    name: string;
+    /** Whether it's picked. Selected bubbles swap accent and background colors. */
+    selected: boolean;
+    /** Faded and not clickable, e.g. when the limit of genres has been reached. */
+    disabled?: boolean;
+    /** Called when clicked, to select or deselect it. */
+    onToggle: () => void;
+}
+
+/** Pill that toggles a genre on and off while signing up. */
+export function GenreBubble({ name, selected, disabled, onToggle }: GenreBubbleProps) {
+    return <button
+        type="button" // Inside a form, a plain button would submit it
+        className={`genre-bubble ${selected ? "selected" : ""}`}
+        disabled={disabled}
+        onClick={onToggle}
+        aria-pressed={selected}
+    >
+        {name}
+    </button>;
+}

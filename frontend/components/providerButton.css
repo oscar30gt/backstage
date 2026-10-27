@@ -1,0 +1,83 @@
+/*
+ * All providers share size and shape, so none looks more important than another (Google requires it).
+ * Colors, fonts and spacing come from each brand's guidelines, not from the app theme.
+ */
+.backstage-provider-button {
+    align-items: center;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    corner-shape: var(--backstage-corner-shape);
+    border-radius: 12px;
+    font-size: 12px;
+    height: 34px;
+    line-height: 20px;
+    transition: background-color 150ms ease, opacity 150ms ease;
+    white-space: nowrap;
+    padding: 0 12px 0 10px;
+    gap: 10px;
+
+    > img {
+        height: 18px;
+        width: 18px;
+    }
+
+    /* The app sets DM Sans on every element (layout.css), so the text must inherit the brand font */
+    > span {
+        font-family: inherit;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        cursor: progress;
+        opacity: 0.38;
+    }
+}
+
+/*
+ * Google, light theme: white fill, 1px #747775 inner stroke, #1F1F1F text, Google Sans Medium.
+ * Padding: 12px before the logo, 10px after it, 12px after the text. The "G" is never changed.
+ */
+.backstage-provider-button[data-provider="google"] {
+    --google-text: #1f1f1f;
+    background-color: #fff;
+    color: var(--google-text);
+    font-weight: 500;
+
+    /* Material state layers: the text color laid over the fill */
+    &:hover:not(:disabled) {
+        background-color: color-mix(in srgb, var(--google-text) 8%, #fff);
+    }
+
+    &:active:not(:disabled) {
+        background-color: color-mix(in srgb, var(--google-text) 10%, #fff);
+    }
+}
+
+/*
+ * Spotify: Spotify Green fill with the black monochrome icon and black text, all from its palette.
+ * The icon keeps clear space of half its height around it.
+ * Spotify Mix is exclusive to Spotify and can't be bundled, so the button keeps the app font (DM Sans).
+ */
+.backstage-provider-button[data-provider="spotify"] {
+    background-color: #1ed760;
+    color: #000;
+    font-weight: 700;
+
+    /* The asset is the white icon: turn it into the official black one */
+    > img {
+        filter: brightness(0);
+    }
+
+    &:hover:not(:disabled) {
+        background-color: #3be477;
+    }
+
+    &:active:not(:disabled) {
+        background-color: #1abc54;
+    }
+}

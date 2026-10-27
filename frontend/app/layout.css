@@ -17,6 +17,13 @@
     --backstage-textfield-border: #fff4;
     --backstage-textfield-label: #fff7;
     --backstage-textfield-color: #fff;
+
+    --backstage-form-error-color: #d53327;
+
+    --backstage-hint-error: #d53327;
+    --backstage-hint-warn: #f5c518;
+    --backstage-hint-info: #3b8bf6;
+    --backstage-hint-success: #2ecc71;
 }
 
 * {

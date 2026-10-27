@@ -1,0 +1,25 @@
+.backstage-form-error {
+    animation: backstage-form-error-in 300ms ease both;
+    color: var(--backstage-form-error-color);
+    font-size: 0.875rem;
+    margin: 0;
+}
+
+/* Drops in slightly while fading in */
+@keyframes backstage-form-error-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.25rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backstage-form-error {
+        animation: none;
+    }
+}

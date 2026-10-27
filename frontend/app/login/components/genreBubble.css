@@ -1,0 +1,59 @@
+/* Outlined in the accent color, selected ones swap accent and background */
+.genre-bubble {
+    border-radius: 12px;
+    corner-shape: var(--backstage-corner-shape);
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.875rem;
+    background-color: var(--backstage-background);
+    border: 1px solid var(--backstage-primary);
+    color: var(--backstage-primary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background-color 250ms ease,
+        color 250ms ease,
+        opacity 250ms ease,
+        transform 150ms ease;
+
+    /* Bounces when picked */
+    &.selected {
+        background-color: var(--backstage-primary);
+        color: var(--backstage-background);
+        animation: bubble-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    &:active {
+        transform: scale(0.93);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.3;
+    }
+}
+
+@keyframes bubble-pop {
+    0% {
+        transform: scale(0.88);
+    }
+
+    55% {
+        transform: scale(1.1);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .genre-bubble.selected {
+        animation: none;
+    }
+}
