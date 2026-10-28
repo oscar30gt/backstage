@@ -12,7 +12,7 @@ let currentClient: SupabaseClient | null = null;
 function client(): SupabaseClient {
     currentClient ??= createClient(
         process.env.SUPABASE_URL ?? "",
-        process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
+        process.env.SUPABASE_SECRET_KEY ?? "",
         { auth: { persistSession: false, autoRefreshToken: false } }
     );
     return currentClient;

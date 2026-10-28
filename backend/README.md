@@ -21,7 +21,7 @@ Requires the database to be set up first (see `../database/README.md`).
 
 1. Install the dependencies: `pnpm install`.
 2. Copy `.env.example` to `.env` and fill in the `DATABASE_URL` with the `backstage_dev` role. Never commit `.env`.
-3. Also set `SUPABASE_URL` (Supabase → Connect) and `SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API keys).
+3. Also set `SUPABASE_URL` (Supabase → Connect) and `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API keys).
 4. Start the API: `pnpm dev`. It listens on `http://localhost:3000`.
 
 ### Tests
