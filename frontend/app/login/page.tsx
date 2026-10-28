@@ -59,7 +59,7 @@ export default function LoginPage() {
 
     /**
      * Shows the screen after logging in: the greeting if the account has a profile,
-     * or the profile screens if not (prefilled with the provider's name, if any).
+     * or the profile screens if not (prefilled with the provider's name and picture, if any).
      */
     const continueWith = (user: AuthUser, profile: UserProfile | null, show: (step: Step) => void) => {
         if (profile) {
@@ -68,7 +68,7 @@ export default function LoginPage() {
             show("done");
             return;
         }
-        update({ name: user.name ?? "" });
+        update({ name: user.name ?? "", avatar: user.picture });
         show("signup-profile");
     };
 

@@ -1,6 +1,7 @@
 import { SubmitEvent } from "react";
 import { Button } from "../../../components/button";
 import { Textfield, TextfieldHint } from "../../../components/forms/textfield";
+import { ImagePicker } from "../../../components/forms/imagePicker";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 import { UsernameAvailability, useUsernameAvailability } from "../hooks/useUsernameAvailability";
@@ -23,7 +24,9 @@ export interface SignUpProfileStepProps extends FormStepProps {
 
 /**
  * Second sign up screen, "How should we call you?": username, checked while typing,
- * and an optional full name that defaults to the username.
+ * an optional full name that defaults to the username, and an optional picture.
+ * The picture starts as the one from Google or Spotify, if any. A picked one is uploaded
+ * on the last screen, when the profile is created.
  */
 export function SignUpProfileStep({ form, update, onNext }: SignUpProfileStepProps) {
     const availability = useUsernameAvailability(form.username);
@@ -55,9 +58,18 @@ export function SignUpProfileStep({ form, update, onNext }: SignUpProfileStepPro
                 onChange={(name) => update({ name })}
             />
         </SlideItem>
+        <SlideItem index={2}>
+            <ImagePicker
+                label={form.avatar ? "Change picture" : "Profile Picture (optional)"}
+                value={form.avatar}
+                onPick={(avatar) => update({ avatar })}
+                onClear={() => update({ avatar: null })}
+                round
+            />
+        </SlideItem>
 
         <BottomActions>
-            <SlideItem index={2}>
+            <SlideItem index={3}>
                 <Button label="Next" type="submit" disabled={!canContinue} />
             </SlideItem>
         </BottomActions>

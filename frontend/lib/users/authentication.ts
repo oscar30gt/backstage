@@ -1,4 +1,5 @@
-import { createClient as createSupabaseClient, SupabaseClient, User } from "@supabase/supabase-js";
+import { User } from "@supabase/supabase-js";
+import { loadSession, withClient } from "../supabase";
 
 /** External accounts users can log in with. */
 export type OAuthProvider = "google" | "spotify";
@@ -28,6 +29,11 @@ export interface AuthUser {
     email: string | null;
     /** Name given by an external provider (Google, Spotify), if any. Useful to prefill the profile. */
     name: string | null;
+    /**
+     * Picture given by an external provider (Google, Spotify), if any. It's their URL, so it may
+     * change or stop working if the user changes it there. Useful as the default avatar.
+     */
+    picture: string | null;
     /** Ways the account can log in with: `"email"` (password), `"google"`, `"spotify"`. */
     providers: string[];
 }
@@ -62,53 +68,6 @@ export class AuthenticationError extends Error {
 
 // -------- Supabase helpers (private to this module) -----------------------------------
 
-/**
- * Creates a Supabase client for a single operation. Nothing is kept alive between operations:
- * the session lives in the browser's storage, so every client picks it up from there.
- */
-function createClient(): SupabaseClient {
-    return createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-        {
-            auth: {
-                persistSession: true,
-                // No background timer: getSession() refreshes an expired token when asked for it
-                autoRefreshToken: false,
-                // Coming back from a provider or link is handled once, by finishExternalLogIn(),
-                // instead of by every client that happens to be created on that page
-                detectSessionInUrl: false,
-                flowType: "pkce",
-            },
-        },
-    );
-}
-
-/** Runs `task` with a fresh client and closes it afterwards, even if the task fails. */
-async function withClient<T>(task: (client: SupabaseClient) => Promise<T>): Promise<T> {
-    const client = createClient();
-    try {
-        return await task(client);
-    } finally {
-        // Stops its listeners, timers and cross-tab channel
-        await client.auth.dispose();
-    }
-}
-
-/**
- * Current session, or `null` if there is none. A stored session that can no longer be used
- * (e.g. its refresh token expired or was revoked) is cleared and counts as logged out,
- * instead of failing every request that needs it.
- */
-async function loadSession(client: SupabaseClient) {
-    const { data, error } = await client.auth.getSession();
-    if (!error) return data.session;
-
-    console.warn("Discarding a session that can't be used:", error.message);
-    await client.auth.signOut({ scope: "local" });
-    return null;
-}
-
 /** Throws the provider's error, if any, as an `AuthenticationError`. */
 function check(error: { message: string } | null) {
     if (error) throw new AuthenticationError(error.message);
@@ -116,12 +75,13 @@ function check(error: { message: string } | null) {
 
 /** Converts a Supabase user to an `AuthUser`. */
 function toAuthUser(user: User): AuthUser {
-    // Google and Spotify fill these with the account's display name
+    // Google and Spotify fill these with the account's display name and picture
     const meta = user.user_metadata ?? {};
     return {
         id: user.id,
         email: user.email ?? null,
         name: meta.full_name ?? meta.name ?? null,
+        picture: meta.picture ?? meta.avatar_url ?? null,
         providers: user.app_metadata?.providers ?? [],
     };
 }
