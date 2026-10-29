@@ -18,6 +18,8 @@
     animation-delay: min(calc(var(--slide-item-index) * 90ms), 600ms);
 }
 
+/* Still: no rule, items just sit in place */
+
 /* Fill mode "both" keeps items hidden during their delay, so they don't flash in place */
 
 @keyframes backstage-slide-in {

@@ -19,6 +19,8 @@ const TRANSITION_PAUSE_MS = 150;
  * - `title`: for the `Typewriter`, empty while leaving so it unwrites.
  * - `goTo`: starts the transition to another screen. Ignored while one is already running.
  * - `start`: shows a screen straight away, without the exit animation. For the first one.
+ *   With `animate` off it doesn't play the entrance either (phase `"still"`), e.g. to show a
+ *   screen the user was already on.
  *
  * @example
  * const { step, phase, title, goTo, start } = useStepTransition<Step>(null, titleOf);
@@ -31,9 +33,9 @@ export function useStepTransition<S extends string>(initial: S | null, titleOf: 
     const timer = useRef<ReturnType<typeof setTimeout>>(null);
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    const start = (first: S) => {
+    const start = (first: S, animate = true) => {
         setStep(first);
-        setPhase("enter");
+        setPhase(animate ? "enter" : "still");
     };
 
     const goTo = (next: S) => {

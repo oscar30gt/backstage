@@ -1,5 +1,5 @@
 import { User } from "@supabase/supabase-js";
-import { loadSession, withClient } from "../supabase";
+import { Supabase } from "../supabase";
 
 /** External accounts users can log in with. */
 export type OAuthProvider = "google" | "spotify";
@@ -36,6 +36,11 @@ export interface AuthUser {
     picture: string | null;
     /** Ways the account can log in with: `"email"` (password), `"google"`, `"spotify"`. */
     providers: string[];
+    /**
+     * Whether the log in of this session is the one that created the account. Supabase creates
+     * one by itself the first time an unknown Google or Spotify account logs in.
+     */
+    isNew: boolean;
 }
 
 /** Result of `Authentication.signUp`. */
@@ -64,25 +69,69 @@ export interface UpdateCredentialsResult {
 /** Thrown when the authentication provider rejects an operation. Its message can be shown to the user. */
 export class AuthenticationError extends Error {
     name = "AuthenticationError";
+
+    /** @param code provider's code for the error (e.g. `"email_exists"`), `null` if unknown. */
+    constructor(message: string, readonly code: string | null = null) {
+        super(message);
+    }
 }
 
 // -------- Supabase helpers (private to this module) -----------------------------------
 
-/** Throws the provider's error, if any, as an `AuthenticationError`. */
-function check(error: { message: string } | null) {
-    if (error) throw new AuthenticationError(error.message);
+/**
+ * Clear messages for the Supabase Auth error codes users can run into. The rest keep the
+ * provider's message. Codes: https://supabase.com/docs/guides/auth/debugging/error-codes
+ */
+const MESSAGES: Record<string, string> = {
+    // Coming back from Google or Spotify (the `error` parameter, not a code)
+    access_denied: "Logging in was cancelled",
+    // An account with that email already exists, e.g. made with email and password
+    email_exists: "There's already an account with this email. Log in with it, then add this login option from your profile",
+    user_already_exists: "There's already an account with this email. Log in with it, then add this login option from your profile",
+    identity_already_exists: "That account is already linked to another Backstage user",
+    provider_email_needs_verification: "Confirm your email with Google or Spotify first, then try again",
+    // Started in another browser or tab, or took too long
+    flow_state_not_found: "This log in expired or was started in another browser, try again",
+    flow_state_expired: "This log in expired or was started in another browser, try again",
+    bad_code_verifier: "This log in expired or was started in another browser, try again",
+    bad_oauth_state: "This log in expired or was started in another browser, try again",
+    invalid_credentials: "Wrong email or password",
+    email_not_confirmed: "Confirm your email first: check your inbox",
+    weak_password: "That password is too weak, try a longer one",
+    signup_disabled: "Signing up is closed right now",
+    over_request_rate_limit: "Too many attempts, wait a moment and try again",
+    over_email_send_rate_limit: "Too many emails sent, wait a moment and try again",
+};
+
+/** An `AuthenticationError` with the clear message for `code`, if there is one. */
+function authError(message: string, code?: string | null) {
+    return new AuthenticationError((code && MESSAGES[code]) || message, code ?? null);
 }
+
+/** Throws the provider's error, if any, as an `AuthenticationError`. */
+function check(error: { message: string; code?: string } | null) {
+    if (error) throw authError(error.message, error.code);
+}
+
+/**
+ * Longest time between creating an account and its last log in for that log in to count as the
+ * one that created it. Going to the provider's page and back takes a few seconds at most.
+ */
+const NEW_ACCOUNT_MS = 60_000;
 
 /** Converts a Supabase user to an `AuthUser`. */
 function toAuthUser(user: User): AuthUser {
     // Google and Spotify fill these with the account's display name and picture
     const meta = user.user_metadata ?? {};
+    // Both dates come from Supabase, so the browser's clock doesn't matter
+    const lastLogIn = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) : NaN;
     return {
         id: user.id,
         email: user.email ?? null,
         name: meta.full_name ?? meta.name ?? null,
         picture: meta.picture ?? meta.avatar_url ?? null,
         providers: user.app_metadata?.providers ?? [],
+        isNew: lastLogIn - Date.parse(user.created_at) < NEW_ACCOUNT_MS,
     };
 }
 
@@ -124,32 +173,33 @@ export class Authentication {
     /**
      * Logs in. With an external account, the browser leaves for the provider's page, so the promise
      * resolves to `null` just before leaving. The provider sends the user back to `redirectTo`,
-     * where `finishExternalLogIn` completes it. Accounts that don't exist yet are created.
+     * where `finishExternalLogIn` completes it. Email and password never create an account, but
+     * Supabase creates one for an external account it doesn't know yet (it can't be turned
+     * off). To refuse those, check `AuthUser.isNew` and use `Profiles.discardWithoutProfile`.
      * @returns the logged user, or `null` when redirecting to an external account.
      * @throws {AuthenticationError} if the credentials are wrong or the provider fails.
      */
-    static logIn(method: LoginMethod, options: RedirectOptions = {}): Promise<AuthUser | null> {
-        return withClient(async (client) => {
-            if (method.provider === "password") {
-                const { data, error } = await client.auth.signInWithPassword({
-                    email: method.email,
-                    password: method.password,
-                });
-                check(error);
-                return toAuthUser(data.user);
-            }
-
-            // Saves what's needed to finish later and sends the browser to the provider
-            const { error } = await client.auth.signInWithOAuth({
-                provider: method.provider,
-                options: {
-                    redirectTo: options.redirectTo ?? defaultRedirect(),
-                    queryParams: oauthQueryParams(method.provider),
-                },
+    static async logIn(method: LoginMethod, options: RedirectOptions = {}): Promise<AuthUser | null> {
+        const client = Supabase.client;
+        if (method.provider === "password") {
+            const { data, error } = await client.auth.signInWithPassword({
+                email: method.email,
+                password: method.password,
             });
             check(error);
-            return null;
+            return toAuthUser(data.user);
+        }
+
+        // Saves what's needed to finish later and sends the browser to the provider
+        const { error } = await client.auth.signInWithOAuth({
+            provider: method.provider,
+            options: {
+                redirectTo: options.redirectTo ?? defaultRedirect(),
+                queryParams: oauthQueryParams(method.provider),
+            },
         });
+        check(error);
+        return null;
     }
 
     /**
@@ -164,19 +214,22 @@ export class Authentication {
         // Read and clean the URL right away, so calling it twice (e.g. React Strict Mode)
         // doesn't try to use the same code again
         const params = new URLSearchParams(window.location.search);
-        const failure = params.get("error_description") ?? params.get("error");
+        const failure = params.get("error") ?? params.get("error_description");
         const code = params.get("code");
         if (!failure && !code) return null;
         clearProviderParams();
 
-        if (failure) throw new AuthenticationError(failure);
+        if (failure) {
+            // error_code is the specific one (e.g. email_exists), error the OAuth one (e.g. access_denied)
+            const errorCode = params.get("error_code") ?? failure;
+            throw authError(params.get("error_description") ?? failure, errorCode);
+        }
 
-        return withClient(async (client) => {
-            // Trades the one-time code for a session, which is then kept in the browser's storage
-            const { data, error } = await client.auth.exchangeCodeForSession(code);
-            check(error);
-            return toAuthUser(data.user);
-        });
+        const client = Supabase.client;
+        // Trades the one-time code for a session, which is then kept in the browser's storage
+        const { data, error } = await client.auth.exchangeCodeForSession(code);
+        check(error);
+        return toAuthUser(data.user);
     }
 
     /**
@@ -185,28 +238,25 @@ export class Authentication {
      * email is opened; it leads to `redirectTo`.
      * @throws {AuthenticationError} if the email is taken, the password too weak, etc.
      */
-    static signUp(email: string, password: string, options: RedirectOptions = {}): Promise<SignUpResult> {
-        return withClient(async (client) => {
-            const { data, error } = await client.auth.signUp({
-                email,
-                password,
-                options: { emailRedirectTo: options.redirectTo ?? defaultRedirect() },
-            });
-            check(error);
-            if (!data.user) throw new AuthenticationError("The account could not be created");
-            return { user: toAuthUser(data.user), needsConfirmation: !data.session };
+    static async signUp(email: string, password: string, options: RedirectOptions = {}): Promise<SignUpResult> {
+        const client = Supabase.client;
+        const { data, error } = await client.auth.signUp({
+            email,
+            password,
+            options: { emailRedirectTo: options.redirectTo ?? defaultRedirect() },
         });
+        check(error);
+        if (!data.user) throw new AuthenticationError("The account could not be created");
+        return { user: toAuthUser(data.user), needsConfirmation: !data.session };
     }
 
     /**
      * User of the current session, read from the browser's storage (no request).
      * @returns the user, or `null` if nobody is logged in.
      */
-    static getCurrentUser(): Promise<AuthUser | null> {
-        return withClient(async (client) => {
-            const session = await loadSession(client);
-            return session ? toAuthUser(session.user) : null;
-        });
+    static async getCurrentUser(): Promise<AuthUser | null> {
+        const session = await Supabase.loadSession();
+        return session ? toAuthUser(session.user) : null;
     }
 
     /**
@@ -214,11 +264,9 @@ export class Authentication {
      * An expired token is refreshed first.
      * @returns the token, or `null` if nobody is logged in.
      */
-    static getSessionToken(): Promise<string | null> {
-        return withClient(async (client) => {
-            const session = await loadSession(client);
-            return session?.access_token ?? null;
-        });
+    static async getSessionToken(): Promise<string | null> {
+        const session = await Supabase.loadSession();
+        return session?.access_token ?? null;
     }
 
     /**
@@ -228,26 +276,25 @@ export class Authentication {
      * - Email and password: sets them on the account. A new email must be confirmed before it's used.
      * @throws {AuthenticationError} if nobody is logged in, or the account is already linked elsewhere.
      */
-    static addLoginMethod(method: LoginMethod, options: RedirectOptions = {}): Promise<void> {
-        return withClient(async (client) => {
-            if (method.provider === "password") {
-                const { error } = await client.auth.updateUser({
-                    email: method.email,
-                    password: method.password,
-                });
-                check(error);
-                return;
-            }
-
-            const { error } = await client.auth.linkIdentity({
-                provider: method.provider,
-                options: {
-                    redirectTo: options.redirectTo ?? defaultRedirect(),
-                    queryParams: oauthQueryParams(method.provider),
-                },
+    static async addLoginMethod(method: LoginMethod, options: RedirectOptions = {}): Promise<void> {
+        const client = Supabase.client;
+        if (method.provider === "password") {
+            const { error } = await client.auth.updateUser({
+                email: method.email,
+                password: method.password,
             });
             check(error);
+            return;
+        }
+
+        const { error } = await client.auth.linkIdentity({
+            provider: method.provider,
+            options: {
+                redirectTo: options.redirectTo ?? defaultRedirect(),
+                queryParams: oauthQueryParams(method.provider),
+            },
         });
+        check(error);
     }
 
     /**
@@ -256,27 +303,25 @@ export class Authentication {
      * A new email is only used once confirmed from the link sent to it, which leads to `redirectTo`.
      * @throws {AuthenticationError} if nobody is logged in, the email is taken, the password too weak, etc.
      */
-    static updateCredentials(changes: CredentialChanges, options: RedirectOptions = {}): Promise<UpdateCredentialsResult> {
-        return withClient(async (client) => {
-            // A clear message when there's no session, instead of the provider's
-            if (!await loadSession(client)) throw new AuthenticationError("You're not logged in");
+    static async updateCredentials(changes: CredentialChanges, options: RedirectOptions = {}): Promise<UpdateCredentialsResult> {
+        const client = Supabase.client;
+        // A clear message when there's no session, instead of the provider's
+        if (!await Supabase.loadSession()) throw new AuthenticationError("You're not logged in");
 
-            const { data, error } = await client.auth.updateUser(
-                { email: changes.email, password: changes.password },
-                { emailRedirectTo: options.redirectTo ?? defaultRedirect() },
-            );
-            check(error);
-            // While unconfirmed, the new email waits here and the old one is still used
-            return { emailPending: !!data.user.new_email };
-        });
+        const { data, error } = await client.auth.updateUser(
+            { email: changes.email, password: changes.password },
+            { emailRedirectTo: options.redirectTo ?? defaultRedirect() },
+        );
+        check(error);
+        // While unconfirmed, the new email waits here and the old one is still used
+        return { emailPending: !!data.user.new_email };
     }
 
     /** Ends the session on this device. */
-    static logOut(): Promise<void> {
-        return withClient(async (client) => {
-            // "local": only this device, other sessions of the same account stay open
-            const { error } = await client.auth.signOut({ scope: "local" });
-            check(error);
-        });
+    static async logOut(): Promise<void> {
+        const client = Supabase.client;
+        // "local": only this device, other sessions of the same account stay open
+        const { error } = await client.auth.signOut({ scope: "local" });
+        check(error);
     }
 }

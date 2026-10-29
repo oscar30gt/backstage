@@ -1,15 +1,20 @@
 .backstage-avatar {
+    --avatar-size: 3rem;
+
     align-items: center;
     border-radius: 50%;
     display: inline-flex;
     flex-shrink: 0;
-    font-size: 1.25rem;
+    font-size: calc(var(--avatar-size) * 0.42);
     font-weight: 700;
-    height: 3rem;
+    height: var(--avatar-size);
     justify-content: center;
     overflow: hidden; /* Keeps the picture round */
-    text-decoration: none;
-    width: 3rem;
+    user-select: none;
+    width: var(--avatar-size);
+
+    &[data-size="small"] { --avatar-size: 2rem; }
+    &[data-size="large"] { --avatar-size: 6rem; }
 
     > img {
         height: 100%;
@@ -17,28 +22,38 @@
         width: 100%;
     }
 
-    /*
-     * With a user: vibrant color from --avatar-hue. OKLCH keeps the same brightness for
-     * every hue, so black text reads well on all of them.
-     */
-    &:not([data-empty]) {
-        background-color: oklch(0.75 0.18 var(--avatar-hue));
-        color: #000;
+    /* No user: empty dashed circle */
+    &[data-state="empty"] {
+        background: transparent;
+        border: 1px dashed color-mix(in srgb, var(--backstage-primary) 50%, transparent);
+        transition: border-color 200ms ease;
     }
 
-    /* Without a user: empty dashed circle */
-    &[data-empty] {
-        border: 2px dashed color-mix(in srgb, var(--backstage-primary) 50%, transparent);
-        transition: border-color 200ms ease;
+    /*
+     * No picture: gradient between two hues taken from the username, with a soft light on
+     * top. OKLCH keeps the same brightness for every hue, so white text reads well on all.
+     */
+    &[data-state="initial"] {
+        background:
+            radial-gradient(circle at 30% 20%, #fff5, transparent 60%),
+            linear-gradient(var(--avatar-angle),
+                oklch(0.62 0.2 var(--avatar-hue-1)),
+                oklch(0.5 0.22 var(--avatar-hue-2)));
+        color: #fff;
     }
 }
 
-/* As a link: the dashed outline lights up */
-a.backstage-avatar[data-empty]:hover {
+/* Inside a link: the dashed outline lights up */
+a:hover > .backstage-avatar[data-state="empty"] {
     border-color: var(--backstage-primary);
 }
 
-a.backstage-avatar:focus-visible {
+a:has(> .backstage-avatar) {
+    border-radius: 50%;
+    display: inline-flex;
+}
+
+a:has(> .backstage-avatar):focus-visible {
     outline: 2px solid var(--backstage-primary);
     outline-offset: 2px;
 }

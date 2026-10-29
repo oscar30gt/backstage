@@ -1,7 +1,10 @@
 import "./bottomActions.css";
 
-/** Props of `BottomActions`. */
+/**
+ * Props of `BottomActions`.
+ */
 export interface BottomActionsProps {
+
     /** Actions to pin, usually buttons. The first one goes at the very bottom. */
     children?: React.ReactNode;
 }
@@ -20,9 +23,8 @@ export interface BottomActionsProps {
  * </BottomActions>
  */
 export function BottomActions({ children }: BottomActionsProps) {
-    return (
-        <div className="backstage-bottom-actions">
-            {children}
-        </div>
-    );
+
+    return <div className="backstage-bottom-actions">
+        {children}
+    </div>;
 }

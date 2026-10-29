@@ -30,7 +30,7 @@ export function DeleteAccountButton() {
             label={deleting ? "Deleting account..." : "Delete account"}
             style="primary"
             size="medium"
-            icon="ti-trash"
+            icon="trash"
             destructive
             disabled={deleting}
             onClick={deleteAccount}

@@ -4,15 +4,21 @@ import "./slideStage.css";
  * Which way the items of a `SlideStage` move.
  * - `"enter"`: they slide in from the right.
  * - `"leave"`: they slide out to the left.
+ * - `"still"`: they're already in place, without animation (e.g. showing the same screen again).
  */
-export type SlidePhase = "enter" | "leave";
+export type SlidePhase = "enter" | "leave" | "still";
 
-/** Props of `SlideStage`. */
+/**
+ * Props of `SlideStage`.
+ */
 export interface SlideStageProps {
+
     /** Which way its `SlideItem`s move. */
     phase: SlidePhase;
+
     /** Extra classes for the wrapper. */
     className?: string;
+
     /** Content of the stage, with `SlideItem`s anywhere inside. */
     children?: React.ReactNode;
 }
@@ -30,10 +36,9 @@ export interface SlideStageProps {
  * </SlideStage>
  */
 export function SlideStage({ phase, className = "", children }: SlideStageProps) {
-    return (
-        // The phase is exposed as an attribute, the slides' CSS picks their animation from it
-        <div className={`backstage-slide-stage ${className}`.trim()} data-phase={phase}>
-            {children}
-        </div>
-    );
+
+    // The phase is exposed as an attribute, the slides' CSS picks their animation from it
+    return <div className={`backstage-slide-stage ${className}`.trim()} data-phase={phase}>
+        {children}
+    </div>;
 }

@@ -1,29 +1,57 @@
 import { useEffect, useRef } from "react";
 import { Authentication, AuthUser, Profiles, UserProfile } from "../../../lib/users";
-import { errorMessage } from "../flow";
+import { errorMessage, ProviderStep, takeProviderStep } from "../flow";
 
 /** What to do once the page knows how it was opened. */
 export interface ProviderReturnHandlers {
-    /** Normal visit: not coming back from anywhere. */
+    /** Normal visit: not coming back from anywhere, and not logged in. */
     onVisit: () => void;
+    /** Normal visit of someone already logged in with a profile: nothing to do here. */
+    onAuthenticated: (profile: UserProfile) => void;
     /**
      * Came back logged in from Google, Spotify or a confirmation email.
      * `profile` is `null` when the account has none yet (`/me` gave 404).
      */
     onLoggedIn: (user: AuthUser, profile: UserProfile | null) => void;
-    /** Coming back failed (e.g. the user cancelled), or the profile couldn't be checked. */
-    onError: (message: string) => void;
+    /**
+     * Coming back failed (e.g. the user cancelled, the email already has an account, or there's
+     * no account to log in to), or the profile couldn't be checked. `step` is the screen the log
+     * in started on.
+     */
+    onError: (message: string, step: ProviderStep) => void;
+}
+
+/** Names of the providers, for messages. */
+const PROVIDER_NAMES: Record<string, string> = { google: "Google", spotify: "Spotify" };
+
+/** Message for logging in with an external account that hasn't signed up. */
+function noAccountMessage(user: AuthUser) {
+    const name = PROVIDER_NAMES[user.providers[0]];
+    return `There's no account for this ${name ?? "external"} account yet. Sign up first`;
+}
+
+/** Message for signing up with an external account that already has an account. */
+function takenMessage(user: AuthUser) {
+    const name = PROVIDER_NAMES[user.providers[0]];
+    return `This ${name ?? "external"} account is already in use. Log in with it instead`;
 }
 
 /**
  * Decides how the login page starts. Coming back from Google, Spotify or a confirmation
  * email, it finishes the log in and asks `/me` for the profile, so the page opens on the
- * right screen straight away. A normal visit makes no request.
+ * right screen straight away. A normal visit asks for the profile only if there's a session
+ * (see `Profiles.current`, which closes it if it has no profile).
+ *
+ * Only the sign up screen creates accounts, but Supabase creates one when an unknown Google or
+ * Spotify account logs in. So when it started on the login screen and this log in created the
+ * account, it's deleted and it fails with "no account". The other way round, signing up with an
+ * account that already existed fails with "already in use" and closes the session: that's
+ * what the login screen is for (which goes on to the profile screens if it has no profile).
  *
  * @example
- * useProviderReturn({ onVisit: () => ..., onLoggedIn: (user, profile) => ..., onError: (message) => ... });
+ * useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onError });
  */
-export function useProviderReturn({ onVisit, onLoggedIn, onError }: ProviderReturnHandlers) {
+export function useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onError }: ProviderReturnHandlers) {
     // Only once per page load, even if React runs the effect twice (Strict Mode)
     const started = useRef(false);
 
@@ -31,13 +59,40 @@ export function useProviderReturn({ onVisit, onLoggedIn, onError }: ProviderRetu
         if (started.current) return;
         started.current = true;
 
+        // Read even on a normal visit, so it doesn't linger for the next one
+        const step = takeProviderStep();
+
         (async () => {
+            let user: AuthUser | null;
             try {
-                const user = await Authentication.finishExternalLogIn();
-                if (!user) return onVisit();
-                onLoggedIn(user, await Profiles.me());
+                user = await Authentication.finishExternalLogIn();
             } catch (e) {
-                onError(errorMessage(e));
+                return onError(errorMessage(e), step ?? "login");
+            }
+
+            if (!user) {
+                // Can't be checked (e.g. backend down): show the page anyway
+                const profile = await Profiles.current().catch(() => null);
+                return profile ? onAuthenticated(profile) : onVisit();
+            }
+
+            if (!user.isNew && step === "signup-credentials") {
+                await Authentication.logOut()
+                    .catch((e) => console.warn("Couldn't clear the session:", e));
+                return onError(takenMessage(user), "signup-credentials");
+            }
+
+            try {
+                const profile = await Profiles.me();
+                if (!profile && user.isNew && step === "login") {
+                    // If deleting fails, the session is closed anyway
+                    await Profiles.discardWithoutProfile()
+                        .catch((e) => console.error("Couldn't delete the account Supabase created:", e));
+                    return onError(noAccountMessage(user), "login");
+                }
+                onLoggedIn(user, profile);
+            } catch (e) {
+                onError(errorMessage(e), step ?? "login");
             }
         })();
         // No dependencies: it runs once, on load

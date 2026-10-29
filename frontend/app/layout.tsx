@@ -1,18 +1,26 @@
+import { DM_Sans } from "next/font/google";
 import "./layout.css";
 
-export const metadata = { 
+const dmSans = DM_Sans({
+    subsets: ["latin"],
+    style: ["normal", "italic"],
+    axes: ["opsz"],
+    variable: "--font-dm-sans",
+});
+
+export const metadata = {
     title: "Backstage",
     icons: {
-      icon: [
-        { url: "/favicon.png", media: "(prefers-color-scheme: light)" },
-        { url: "/favicon-alt.png", media: "(prefers-color-scheme: dark)" },
-      ],
+        icon: [
+            { url: "/favicon.png?v=2", media: "(prefers-color-scheme: light)" },
+            { url: "/favicon-alt.png?v=2", media: "(prefers-color-scheme: dark)" },
+        ],
     },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: React.ReactNode; }) {
     return (
-        <html lang="es">
+        <html lang="es" className={dmSans.variable}>
             <head>
                 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
             </head>

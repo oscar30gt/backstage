@@ -8,15 +8,20 @@ import "./slideItem.css";
  */
 export const SLIDE_LEAVE_TOTAL_MS = 600 + 500;
 
-/** Props of `SlideItem`. */
+/**
+ * Props of `SlideItem`.
+ */
 export interface SlideItemProps {
+
     /**
      * Position of the item in the stagger. Each step delays its animation a bit more,
      * so items move one after another. Fractions give tighter gaps (e.g. `i * 0.2`).
      */
     index: number;
+
     /** Extra classes for the wrapper. */
     className?: string;
+
     /** Content that slides. */
     children?: React.ReactNode;
 }
@@ -35,13 +40,12 @@ export interface SlideItemProps {
  * </SlideStage>
  */
 export function SlideItem({ index, className = "", children }: SlideItemProps) {
-    return (
-        <div
-            className={`backstage-slide-item ${className}`.trim()}
-            // The index reaches the CSS as a variable, where it's turned into a delay
-            style={{ "--slide-item-index": index } as CSSProperties}
-        >
-            {children}
-        </div>
-    );
+
+    return <div
+        className={`backstage-slide-item ${className}`.trim()}
+        // The index reaches the CSS as a variable, where it's turned into a delay
+        style={{ "--slide-item-index": index } as CSSProperties}
+    >
+        {children}
+    </div>;
 }

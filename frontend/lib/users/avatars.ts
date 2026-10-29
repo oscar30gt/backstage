@@ -1,6 +1,5 @@
-import { SupabaseClient } from "@supabase/supabase-js";
 import { ImageError, Images } from "../images";
-import { loadSession, withClient } from "../supabase";
+import { Supabase } from "../supabase";
 import { AuthenticationError } from "./authentication";
 
 /**
@@ -18,8 +17,8 @@ function randomUUID(): string {
 }
 
 /** Folder of the logged user in the bucket: their auth id. */
-async function ownFolder(client: SupabaseClient): Promise<string> {
-    const session = await loadSession(client);
+async function ownFolder(): Promise<string> {
+    const session = await Supabase.loadSession();
     if (!session) throw new AuthenticationError("You're not logged in");
     return session.user.id;
 }
@@ -92,17 +91,16 @@ export class Avatars {
     static async upload(picture: Blob | string): Promise<string> {
         const file = typeof picture === "string" ? await readLocal(picture) : picture;
         const webp = await Images.toSquareWebp(file);
-        return withClient(async (client) => {
-            const path = `${await ownFolder(client)}/${randomUUID()}.webp`;
-            const storage = client.storage.from(Avatars.BUCKET);
-            const { error } = await storage.upload(path, webp, {
-                contentType: "image/webp",
-                // A name is never reused, so browsers can keep it for a year
-                cacheControl: "31536000",
-            });
-            check(error, "uploaded");
-            return storage.getPublicUrl(path).data.publicUrl;
+        const client = Supabase.client;
+        const path = `${await ownFolder()}/${randomUUID()}.webp`;
+        const storage = client.storage.from(Avatars.BUCKET);
+        const { error } = await storage.upload(path, webp, {
+            contentType: "image/webp",
+            // A name is never reused, so browsers can keep it for a year
+            cacheControl: "31536000",
         });
+        check(error, "uploaded");
+        return storage.getPublicUrl(path).data.publicUrl;
     }
 
     /**
@@ -128,14 +126,13 @@ export class Avatars {
     static async remove(url: string): Promise<void> {
         const path = Avatars.pathOf(url);
         if (!path) return;
-        await withClient(async (client) => {
-            const folder = await ownFolder(client);
-            // Others' pictures are protected by the policies anyway, this just skips the request
-            if (!path.startsWith(`${folder}/`)) return;
-            const { data, error } = await client.storage.from(Avatars.BUCKET).remove([path]);
-            check(error, "deleted");
-            if (data.length === 0) throw new Error(`The picture couldn't be deleted: ${MISSING_POLICIES}`);
-        });
+        const client = Supabase.client;
+        const folder = await ownFolder();
+        // Others' pictures are protected by the policies anyway, this just skips the request
+        if (!path.startsWith(`${folder}/`)) return;
+        const { data, error } = await client.storage.from(Avatars.BUCKET).remove([path]);
+        check(error, "deleted");
+        if (data.length === 0) throw new Error(`The picture couldn't be deleted: ${MISSING_POLICIES}`);
     }
 
     /**
@@ -146,26 +143,25 @@ export class Avatars {
      */
     static async removeAllExcept(keep: string | null = null): Promise<void> {
         const keepPath = keep && Avatars.pathOf(keep);
-        await withClient(async (client) => {
-            const folder = await ownFolder(client);
-            const storage = client.storage.from(Avatars.BUCKET);
-            // A folder holds one picture, maybe a few leftovers: one page is plenty
-            const { data: files, error } = await storage.list(folder, { limit: 100 });
-            check(error, "deleted");
+        const client = Supabase.client;
+        const folder = await ownFolder();
+        const storage = client.storage.from(Avatars.BUCKET);
+        // A folder holds one picture, maybe a few leftovers: one page is plenty
+        const { data: files, error } = await storage.list(folder, { limit: 100 });
+        check(error, "deleted");
 
-            const paths = files.map((file) => `${folder}/${file.name}`);
-            // The picture to keep was just uploaded here: not seeing it means listing is blocked
-            if (keepPath?.startsWith(`${folder}/`) && !paths.includes(keepPath)) {
-                throw new Error(`Old pictures couldn't be listed: ${MISSING_POLICIES}`);
-            }
+        const paths = files.map((file) => `${folder}/${file.name}`);
+        // The picture to keep was just uploaded here: not seeing it means listing is blocked
+        if (keepPath?.startsWith(`${folder}/`) && !paths.includes(keepPath)) {
+            throw new Error(`Old pictures couldn't be listed: ${MISSING_POLICIES}`);
+        }
 
-            const old = paths.filter((path) => path !== keepPath);
-            if (old.length === 0) return;
-            const removed = await storage.remove(old);
-            check(removed.error, "deleted");
-            if (removed.data.length < old.length) {
-                throw new Error(`${old.length - removed.data.length} of ${old.length} old pictures couldn't be deleted: ${MISSING_POLICIES}`);
-            }
-        });
+        const old = paths.filter((path) => path !== keepPath);
+        if (old.length === 0) return;
+        const removed = await storage.remove(old);
+        check(removed.error, "deleted");
+        if (removed.data.length < old.length) {
+            throw new Error(`${old.length - removed.data.length} of ${old.length} old pictures couldn't be deleted: ${MISSING_POLICIES}`);
+        }
     }
 }

@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { Avatar } from "../../../components/avatar";
 import { Button } from "../../../components/button";
 import { FormError } from "../../../components/forms/formError";
-import { Authentication, AuthUser, Profiles, UserProfile } from "../../../lib/users";
+import { useProfile } from "../../../hooks/useProfile";
+import { Authentication, AuthUser } from "../../../lib/users";
 import { errorMessage } from "../../login/flow";
 import { AvatarForm } from "./components/avatarForm";
 import { CredentialsForm } from "./components/credentialsForm";
@@ -25,43 +26,34 @@ export default function ProfilePage() {
     const router = useRouter();
 
     // undefined while loading, null when there's no such user
-    const [profile, setProfile] = useState<UserProfile | null | undefined>(undefined);
+    const [profile, updateProfile] = useProfile(username);
+    // The logged in user's profile, to know whether this one is theirs
+    const [me] = useProfile();
     // The logged in account, only when this is their own profile
     const [own, setOwn] = useState<AuthUser | null>(null);
     const [error, setError] = useState("");
 
+    // Coming back from linking Google or Spotify, or from an email change link.
     // Only once per page load, even if React runs the effect twice (Strict Mode)
+    const [finished, setFinished] = useState(false);
     const started = useRef(false);
-
     useEffect(() => {
         if (started.current) return;
         started.current = true;
 
-        (async () => {
-            // Coming back from linking Google or Spotify, or from an email change link
-            try {
-                await Authentication.finishExternalLogIn();
-            } catch (e) {
-                setError(errorMessage(e));
-            }
-
-            try {
-                // Session kept by Supabase: /me, logged out if it gives 404.
-                // Own profile: that's all it takes. Someone else's: their public profile too
-                const mine = await Profiles.current();
-                if (mine?.username === username) {
-                    setOwn(await Authentication.getCurrentUser());
-                    setProfile(mine);
-                    return;
-                }
-                setProfile(await Profiles.get(username));
-            } catch (e) {
-                setError(errorMessage(e));
-                setProfile(null);
-            }
-        })();
-        // No dependencies: it runs once, on load
+        Authentication.finishExternalLogIn()
+            .catch((e) => setError(errorMessage(e)))
+            .finally(() => setFinished(true));
     }, []);
+
+    // Read once finished, so it already includes a just linked login option
+    const isOwn = finished && !!me && me.username === username;
+    useEffect(() => {
+        if (!isOwn) return;
+        let current = true;
+        Authentication.getCurrentUser().then((user) => { if (current) setOwn(user); });
+        return () => { current = false; };
+    }, [isOwn]);
 
     async function logOut() {
         await Authentication.logOut();
@@ -78,16 +70,16 @@ export default function ProfilePage() {
     }
 
     return <main id="user-profile">
-        <Avatar name={profile.name} src={profile.avatar} />
+        <Avatar user={profile} size="large" />
         <h1>{profile.name}</h1>
         <p>@{profile.username}</p>
         <FormError message={error} />
 
-        {own && <>
+        {isOwn && own && <>
             <Button label="Log out" style="secondary" size="medium" onClick={logOut} />
 
             <h2>Profile picture</h2>
-            <AvatarForm avatar={profile.avatar} onSaved={setProfile} />
+            <AvatarForm avatar={profile.avatar} onSave={(avatar) => updateProfile((prev) => ({ ...prev, avatar }))} />
 
             <h2>Email and password</h2>
             <CredentialsForm email={own.email} />

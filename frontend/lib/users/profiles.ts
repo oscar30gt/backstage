@@ -112,16 +112,30 @@ export class Profiles {
      * The pictures go only once the account is deleted, so a failed attempt keeps them. The
      * session's token is still valid for a while, which lets Storage accept it; failing to
      * delete them isn't an error for the caller.
-     * @throws {ApiError} 401 if nobody is logged in, 404 if the user has no profile.
+     * @throws {ApiError} 401 if nobody is logged in.
      */
     static async deleteAccount(): Promise<void> {
-        const data = await request<{ message: string }>("/users/me", { method: "DELETE", auth: true });
-        if (!data) throw new ApiError("You have not signed up yet", 404);
+        await request<{ message: string }>("/users/me", { method: "DELETE", auth: true });
 
         await Profiles.deleteOldAvatars(null);
 
         // The account no longer exists: only the session saved in this browser is left
         await Authentication.logOut().catch((e) => console.warn("Couldn't clear the session:", e));
+    }
+
+    /**
+     * Deletes the login account of a user that has no profile, then logs out on this device
+     * (even if deleting fails). For the accounts Supabase creates by itself when someone logs
+     * in with Google or Spotify for the first time, which must only exist when signing up.
+     * Only for users without a profile: the backend would delete the profile too.
+     * @throws {ApiError} if the backend couldn't delete it.
+     */
+    static async discardWithoutProfile(): Promise<void> {
+        try {
+            await request<{ message: string }>("/users/me", { method: "DELETE", auth: true });
+        } finally {
+            await Authentication.logOut().catch((e) => console.warn("Couldn't clear the session:", e));
+        }
     }
 
     /**
