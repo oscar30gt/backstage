@@ -1,6 +1,6 @@
 .backstage-form-error {
     animation: backstage-form-error-in 300ms ease both;
-    color: var(--backstage-form-error-color);
+    color: var(--backstage-color-error);
     font-size: 0.875rem;
     margin: 0;
 }

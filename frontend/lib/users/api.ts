@@ -12,9 +12,10 @@ export class ApiError extends Error {
 
 /**
  * Base URL of the backend API, called straight from the browser (the API allows it with CORS).
- * `NEXT_PUBLIC_API_URL` can point it elsewhere, e.g. `http://localhost:3000/api` for a local copy.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://sisinf-backstage-api.vercel.app/api";
+const API_URL = process.env.NEXT_PUBLIC_API_DOMAIN
+    ? `${process.env.NEXT_PUBLIC_API_DOMAIN}/api`
+    : "https://sisinf-backstage-api.vercel.app/api";
 
 /** Options of `request`. */
 export interface RequestOptions {

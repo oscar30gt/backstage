@@ -15,6 +15,8 @@ export interface SignUpCredentialsStepProps {
     onSignedUp: () => void;
     /** Called once the account is created, if the email must be confirmed before logging in. */
     onNeedsConfirmation: () => void;
+    /** Error from a failed sign up with Google or Spotify, shown under the form. */
+    externalError?: string;
 }
 
 /**
@@ -22,14 +24,14 @@ export interface SignUpCredentialsStepProps {
  * right away; the profile is asked for in the next screens.
  * Google and Spotify are offered below, they come back to the page, which takes it from there.
  */
-export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation }: SignUpCredentialsStepProps) {
+export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation, externalError }: SignUpCredentialsStepProps) {
     // Only needed here, so they aren't shared with the rest of the flow
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const provider = useProviderLogIn();
+    const provider = useProviderLogIn("signup-credentials", externalError);
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();

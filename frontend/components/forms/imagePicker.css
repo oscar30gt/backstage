@@ -1,0 +1,169 @@
+/*
+ * Picture field: preview with the label beside it. The whole label is clickable, the file
+ * input inside it is hidden but stays focusable for keyboards.
+ */
+.backstage-image-picker {
+    /* Height of the preview, its width follows the ratio */
+    --image-picker-size: 2.5rem;
+    --image-picker-ratio: 1;
+
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+
+    > label {
+        align-items: center;
+        cursor: pointer;
+        display: flex;
+        flex: 1;
+        gap: 1rem;
+        min-width: 0;
+    }
+
+    /* Hidden but focusable: the preview shows its focus instead */
+    input {
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    .preview {
+        align-items: center;
+        aspect-ratio: var(--image-picker-ratio);
+        background-color: #d4d4d4;
+        border-radius: 12px;
+        color: #7a7a7a;
+        corner-shape: var(--backstage-corner-shape);
+        display: flex;
+        flex-shrink: 0;
+        font-size: 1.5rem;
+        height: var(--image-picker-size);
+        justify-content: center;
+        overflow: hidden;
+        /* Keeps the picture inside the shape */
+        position: relative;
+        transition: filter 200ms ease;
+
+        /* Photo bubble: always centered on top of the picture */
+        i {
+            align-items: center;
+            background-color: #0006;
+            box-shadow: 0 0 1px #fff6;
+            backdrop-filter: blur(4px);
+            border-radius: 50%;
+            color: #fff;
+            display: flex;
+            font-size: 14px;
+            height: 28px;
+            justify-content: center;
+            left: 50%;
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: filter 200ms ease;
+            width: 28px;
+        }
+
+        &[data-round] {
+            border-radius: 50%;
+            corner-shape: round;
+        }
+
+        /* Fills the shape underneath the bubble */
+        img {
+            height: 100%;
+            inset: 0;
+            object-fit: cover;
+            position: absolute;
+            width: 100%;
+        }
+
+        /* No picture yet: no broken image, just the gray background */
+        img:not([src]),
+        img[src=""] {
+            display: none;
+        }
+    }
+
+    .text {
+        color: var(--backstage-textfield-label);
+        font-size: 1rem;
+        transition: color 200ms ease;
+    }
+
+    > label:hover {
+        .preview i {
+            filter: brightness(1.1);
+        }
+
+        .text {
+            color: var(--backstage-textfield-color);
+        }
+    }
+
+    > label:has(input:focus-visible) .preview {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 2px;
+    }
+
+    /* Spinner over the preview while busy */
+    .spinner {
+        background-color: #0006;
+        border-radius: inherit;
+        inset: 0;
+        position: absolute;
+
+        &::after {
+            animation: backstage-image-picker-spin 800ms linear infinite;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            content: "";
+            height: 40%;
+            inset: 0;
+            margin: auto;
+            position: absolute;
+            width: 40%;
+        }
+    }
+
+    .clear {
+        align-items: center;
+        background: none;
+        border: none;
+        border-radius: 50%;
+        color: var(--backstage-textfield-label);
+        cursor: pointer;
+        display: flex;
+        font-size: 1.15rem;
+        padding: 0.35rem;
+        transition: color 200ms ease;
+
+        &:hover {
+            color: var(--backstage-textfield-color);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: 2px;
+        }
+    }
+
+    &[data-busy] > label {
+        cursor: progress;
+    }
+
+    &[data-disabled] > label {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+}
+
+/* Only the ring spins: the dimmed background stays still */
+@keyframes backstage-image-picker-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

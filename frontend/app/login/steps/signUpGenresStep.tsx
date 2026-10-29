@@ -3,7 +3,7 @@ import { Button } from "../../../components/button";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
-import { Profiles, UserProfile } from "../../../lib/users";
+import { Avatars, Profiles, UserProfile } from "../../../lib/users";
 import { GenreBubble } from "../components/genreBubble";
 import { displayName, errorMessage, FormStepProps, GENRES, MAX_GENRES } from "../flow";
 
@@ -17,11 +17,14 @@ export interface SignUpGenresStepProps extends FormStepProps {
 }
 
 /**
- * Last sign up screen, "Top genres?": pick exactly `MAX_GENRES` genres, then creates the
- * profile in the backend. The account already exists, it was created on the first screen.
+ * Last sign up screen, "Top genres?": pick exactly `MAX_GENRES` genres, then uploads the
+ * picked picture, if any, and creates the profile in the backend.
+ * The account already exists, it was created on the first screen.
  */
 export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepProps) {
-    const [loading, setLoading] = useState(false);
+    // What's being done, shown on the button. Empty when idle
+    const [status, setStatus] = useState("");
+    const loading = status !== "";
     const [error, setError] = useState("");
 
     const { genres } = form;
@@ -35,17 +38,25 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();
-        setLoading(true);
         setError("");
 
         try {
+            let avatar = form.avatar;
+            if (avatar && Avatars.isLocal(avatar)) {
+                setStatus("Uploading picture...");
+                avatar = await Avatars.upload(avatar);
+                // Kept as uploaded, so trying again (e.g. username taken) doesn't upload it twice
+                update({ avatar });
+            }
+
+            setStatus("Creating account...");
             // TODO: send the genres once the backend accepts them, POST /api/users doesn't yet
-            const profile = await Profiles.create({ username: form.username, name: displayName(form), avatar: null });
+            const profile = await Profiles.create({ username: form.username, name: displayName(form), avatar });
             onCreated(profile);
         } catch (e) {
             setError(errorMessage(e));
         } finally {
-            setLoading(false);
+            setStatus("");
         }
     }
 
@@ -74,7 +85,7 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
         <BottomActions>
             <SlideItem index={afterBubbles + 1}>
                 <Button
-                    label={loading ? "Creating account..." : "Create Account"}
+                    label={status || "Create Account"}
                     type="submit"
                     disabled={loading || !full}
                 />

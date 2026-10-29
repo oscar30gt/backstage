@@ -1,57 +1,68 @@
-import { CSSProperties } from "react";
-import Link from "next/link";
+'use client';
+
+import { CSSProperties, useState } from "react";
+import { UserProfile } from "../lib/users";
 import "./avatar.css";
 
-/** Props of `Avatar`. */
+/**
+ * Props of `Avatar`.
+ */
 export interface AvatarProps {
-    /**
-     * Name of the user. Without a picture, its first letter is shown on a vibrant background,
-     * always the same color for the same name. Without name or picture, the avatar is an
-     * empty dashed circle.
-     */
-    name?: string;
-    /** Picture of the user. Takes the place of the initial. */
-    src?: string | null;
-    /** Makes it a link to this page. Without it, clicking does nothing. */
-    href?: string;
-    /** Accessible name when there's no `name`, e.g. "Log in". */
-    label?: string;
-    /** Extra classes for the circle. */
-    className?: string;
-}
 
-/** Hue (0 to 359) picked from a name, so each user keeps their color. */
-function hueOf(name: string) {
-    let hash = 0;
-    for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 360;
-    return hash;
+    /** User whose picture is shown, or `null` for no user (e.g. logged out, or still loading). */
+    user: UserProfile | null;
+
+    /** Diameter: 2rem, 3rem (the default) or 6rem. */
+    size?: "large" | "medium" | "small";
 }
 
 /**
- * Round user picture: their photo, the first letter of their name on a vibrant color,
- * or an empty dashed circle when there's no user (e.g. logged out).
+ * Gradient picked from a username (FNV-1a hash), so each user always gets the same one:
+ * the first hue, how far the second one is from it, and the angle.
+ */
+function gradientOf(username: string): CSSProperties {
+    let hash = 0x811c9dc5;
+    for (const char of username) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+
+    const hue = hash % 360;
+    return {
+        "--avatar-hue-1": hue,
+        "--avatar-hue-2": hue + 40 + (hash >>> 9) % 80,
+        "--avatar-angle": `${(hash >>> 17) % 360}deg`,
+    } as CSSProperties;
+}
+
+/**
+ * Round user picture. It makes no requests: pass the profile the page already has
+ * (e.g. the author that comes with a comment).
+ * - Their photo, if they have one.
+ * - Without photo: the first letter of their name on a gradient, always the same for that user.
+ * - An empty dashed circle when there's no user (`null`).
+ *
+ * It's not a link: wrap it in one when it should lead somewhere.
  *
  * @example
- * <Avatar href="/login" label="Log in" />
- * <Avatar name="Óscar Grimal" src={profile.avatar} />
+ * <Avatar user={profile} size="large" />
+ * <Link href="/login" aria-label="Log in"><Avatar user={null} /></Link>
  */
-export function Avatar({ name, src, href, label, className = "" }: AvatarProps) {
-    const initial = name?.trim().charAt(0).toUpperCase();
-    const empty = !src && !initial;
+export function Avatar({ user, size = "medium" }: AvatarProps) {
 
-    const props = {
-        className: `backstage-avatar ${className}`.trim(),
-        "data-empty": empty ? "" : undefined,
-        // The color comes from the name, the CSS turns the hue into a vibrant background
-        style: initial ? { "--avatar-hue": hueOf(name) } as CSSProperties : undefined,
-    };
-    const content = src
-        // Decorative: the circle itself carries the name
-        ? <img src={src} alt="" />
-        : initial && <span aria-hidden="true">{initial}</span>;
+    // The photo couldn't be shown (broken link): the gradient takes its place
+    const [brokenSrc, setBrokenSrc] = useState<string>();
 
-    if (href) {
-        return <Link href={href} aria-label={name ?? label} {...props}>{content}</Link>;
+    const common = { className: "backstage-avatar", "data-size": size };
+
+    if (!user) return <div {...common} data-state="empty" aria-hidden="true" />;
+
+    if (user.avatar && user.avatar !== brokenSrc) {
+        return <div {...common} data-state="picture" role="img" aria-label={user.name}>
+            {/* Decorative: the circle itself carries the name */}
+            <img src={user.avatar} alt="" onError={() => setBrokenSrc(user.avatar!)} />
+        </div>;
     }
-    return <div role="img" aria-label={name ?? label} {...props}>{content}</div>;
+
+    const initial = (user.name.trim() || user.username).charAt(0).toUpperCase();
+    return <div {...common} data-state="initial" role="img" aria-label={user.name} style={gradientOf(user.username)}>
+        <span aria-hidden="true">{initial}</span>
+    </div>;
 }

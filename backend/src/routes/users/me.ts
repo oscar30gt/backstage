@@ -39,15 +39,15 @@ export const PUT: RequestHandler = async (req, res) => {
 /**
  * DELETE — deletes the profile, everything that depends on it, and the Supabase Auth account.
  * The account is deleted inside the transaction: if that fails, the profile is kept.
+ * Without a profile only the Supabase Auth account is deleted, e.g. one Supabase created when
+ * logging in with Google or Spotify for the first time, which the frontend discards.
  */
 export const DELETE: RequestHandler = async (req, res) => {
     const authId: string = res.locals.userId;
-    const deleted = await Database.asUser(authId, async db => {
-        if (!await UserDAO.deleteByAuthId(db, authId)) return false;
+    await Database.asUser(authId, async db => {
+        await UserDAO.deleteByAuthId(db, authId);
         await deleteSupabaseUser(authId);
-        return true;
     });
-    if (!deleted) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
     res.json({ message: "User deleted successfully" });
 };
 

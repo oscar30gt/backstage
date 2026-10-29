@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
-
 :root {
     --backstage-corner-shape: superellipse(1.4);
     --backstage-primary: #fff;
@@ -16,9 +14,7 @@
     
     --backstage-textfield-border: #fff4;
     --backstage-textfield-label: #fff7;
-    --backstage-textfield-color: #fff;
-
-    --backstage-form-error-color: #d53327;
+    --backstage-textfield-color: var(--backstage-primary);
 
     --backstage-color-error: #d53327;
     --backstage-color-warn: #f5c518;
@@ -28,7 +24,7 @@
 
 * {
     box-sizing: border-box;
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--font-dm-sans), sans-serif;
 }
 
 input:-webkit-autofill,
@@ -41,8 +37,12 @@ input:-webkit-autofill:active {
     transition: background-color 5000s ease-in-out 0s;
 }
 
+a {
+    text-decoration: none;
+}
+
 body {
     margin: 0;
-    background-color: #000;
-    color: #fff;
+    background-color: var(--backstage-background);
+    color: var(--backstage-primary);
 }

@@ -30,7 +30,7 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const provider = useProviderLogIn(externalError);
+    const provider = useProviderLogIn("login", externalError);
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();

@@ -189,9 +189,11 @@ Same fields as `PATCH`, all expected. `name` cannot be `null`, so leaving it out
 
 Deletes the profile of the user that owns the token, along with everything that depends on it (settings, artist profile, posts, comments, follows...), and also deletes its Supabase Auth account. If the account cannot be deleted, nothing is deleted.
 
+If the user has no profile yet, only the Supabase Auth account is deleted. The frontend uses this to discard the account Supabase creates when someone logs in with Google or Spotify without having signed up.
+
 ##### Response
 
-`200`, or `404` if the user has not signed up yet.
+`200`.
 
 ```json
 {

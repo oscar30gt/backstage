@@ -14,6 +14,8 @@ export interface TypewriterProps {
     text: string;
     /** Element to render. */
     as?: "h1" | "h2" | "h3" | "p" | "span";
+    /** Whether to type. When `false`, the text is shown straight away. */
+    animate?: boolean;
     /** Extra classes for the element. */
     className?: string;
 }
@@ -35,14 +37,14 @@ const commonPrefix = (a: string, b: string) => {
  * @example
  * <Typewriter text={leaving ? "" : "Welcome back"} />
  */
-export function Typewriter({ text, as: Tag = "h1", className = "" }: TypewriterProps) {
+export function Typewriter({ text, as: Tag = "h1", animate = true, className = "" }: TypewriterProps) {
     // `full` is the text being typed, `count` how many of its letters are visible
     const [full, setFull] = useState("");
     const [count, setCount] = useState(0);
 
     // Each run schedules a single step towards `text`; the state change triggers the next one
     useEffect(() => {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             setFull(text);
             setCount(text.length);
             return;
@@ -76,7 +78,7 @@ export function Typewriter({ text, as: Tag = "h1", className = "" }: TypewriterP
         const timer = setTimeout(step, delay);
         // If `text` changes mid-step, drop the pending step and plan again from the new state
         return () => clearTimeout(timer);
-    }, [text, full, count]);
+    }, [text, full, count, animate]);
 
     return (
         // Screen readers get the whole text at once instead of letter by letter
