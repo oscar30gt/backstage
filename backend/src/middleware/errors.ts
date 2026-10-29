@@ -4,6 +4,7 @@ import { DuplicateError } from "../lib/daoError.ts";
 // ------- HTTP status codes ------------------------------------------------------------
 
 export const CREATED_201 = 201;
+export const NO_CONTENT_204 = 204;
 export const BAD_REQUEST_400 = 400;
 export const UNAUTHORIZED_401 = 401;
 export const FORBIDDEN_403 = 403;

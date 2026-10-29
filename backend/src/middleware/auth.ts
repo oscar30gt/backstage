@@ -3,29 +3,20 @@ import { getSupabaseUser } from "../lib/supabase.ts";
 import { HttpError, UNAUTHORIZED_401 } from "./errors.ts";
 
 /**
- * Given a session token defined in the `"authorization"` header, 
- * finds the Supabase Auth user it belongs to and saves it in `res.locals.userId`, 
- * which is available for read by the next handlers.
+ * Authentication middleware. Checks the `"authorization"` header for a 
+ * Supabase session token. Resolved user ID is saved in `res.locals.userId`.
+ * Rejects the request with 401 if the token is missing or invalid.
+ * 
+ * Use this middleware for routes that require the user to be logged in.
  */
-export const auth: RequestHandler = async (req, res, next) => {
-    res.locals.userId = null;
-
+export const requireAuth: RequestHandler = async (req, res, next) => {
     const header = req.headers.authorization;
-    if (header === undefined) return next(); // Anonymous request, which is allowed for some endpoints
+    if (header === undefined) throw new HttpError(UNAUTHORIZED_401, "Missing token");
 
     const token = header.match(/^Bearer (.+)$/)?.[1];
     const user = token ? await getSupabaseUser(token) : null;
     if (!user) throw new HttpError(UNAUTHORIZED_401, "Invalid token");
 
     res.locals.userId = user;
-    next();
-};
-
-/** 
- * Automatically rejects a request if no valid user is found in `res.locals.userId`.
- * Meant to be used after the auth middleware, which sets up `res.locals.userId`
- */
-export const requireAuth: RequestHandler = (_, res, next) => {
-    if (res.locals.userId === null) throw new HttpError(UNAUTHORIZED_401, "Missing token");
     next();
 };

@@ -5,7 +5,7 @@ import { Database } from "../../lib/database.ts";
 import { deleteSupabaseUser } from "../../lib/supabase.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { UserDAO, type UserChanges, type UserVO } from "../../tables/users.ts";
-import { isNonemptyString, toProfile } from "./_index.ts";
+import { isNonemptyString, toProfile } from "./index.ts";
 
 /** GET — the profile of the user making the request, even if banned */
 export const GET: RequestHandler = async (req, res) => {

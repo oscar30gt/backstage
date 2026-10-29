@@ -53,7 +53,7 @@ const GET: RequestHandler = async (req, res) => {
 
     // One user more than asked tells whether there is a next page
     const pageSize = Math.min(Math.max(size, 1), MAX_LIMIT);
-    const users = await Database.asUser(res.locals.userId, db => UserDAO.search(db, {
+    const users = await Database.asAnonymous(db => UserDAO.search(db, {
         query: isNonemptyString(q) ? q : null,
         limit: pageSize + 1,
         after: isNonemptyString(after) ? after : null,
@@ -83,6 +83,15 @@ const POST: RequestHandler = async (req, res) => {
 
 export const usersRouter = Router();
 
-usersRouter.route("/").get(GET).post(requireAuth, POST);
-usersRouter.route("/me").all(requireAuth).get(me.GET).patch(me.PATCH).put(me.PUT).delete(me.DELETE); // "me" cannot be a username as usernames are constrained to be at least 3 characters long.
-usersRouter.route("/:username").get(username.GET);   // after /me, so "me" is not taken as a username
+usersRouter.route("/")
+    .get(GET)
+    .post(requireAuth, POST);
+
+usersRouter.route("/me").all(requireAuth) // Before ":username", so "me" is not treated as a username
+    .get(me.GET)
+    .patch(me.PATCH)
+    .put(me.PUT)
+    .delete(me.DELETE);
+    
+usersRouter.route("/:username")
+    .get(username.GET);

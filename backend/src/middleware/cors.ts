@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { NO_CONTENT_204 } from "./errors.ts";
 
 /**
  * Websites allowed to call the API from the browser, from the `CORS_ORIGINS` environment
@@ -19,9 +20,9 @@ const ALLOWED_ORIGINS = new Set(
 const PREFLIGHT_MAX_AGE = 86400;
 
 /**
- * Lets the allowed websites call the API from the browser (CORS).
+ * CORS middleware. Lets the allowed websites call the API from the browser.
  * It also answers the browser's preflight (OPTIONS) requests directly, so they never reach
- * the auth middleware: they carry no token and would be rejected with 401.
+ * further middlewares.
  *
  * Requests from other websites still get their answer, but without the CORS headers,
  * so the browser hides it from the page.
@@ -30,6 +31,7 @@ export const cors: RequestHandler = (req, res, next) => {
     const origin = req.headers.origin;
     if (origin && ALLOWED_ORIGINS.has(origin)) {
         res.setHeader("Access-Control-Allow-Origin", origin);
+
         // The answer depends on the origin, so caches must not share it between websites
         res.setHeader("Vary", "Origin");
     }
@@ -39,5 +41,5 @@ export const cors: RequestHandler = (req, res, next) => {
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     res.setHeader("Access-Control-Max-Age", String(PREFLIGHT_MAX_AGE));
-    res.status(204).end();
+    res.status(NO_CONTENT_204).end();
 };

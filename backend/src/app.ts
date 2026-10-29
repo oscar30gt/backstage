@@ -1,16 +1,19 @@
 import express from "express";
-import { auth } from "./middleware/auth.ts";
 import { cors } from "./middleware/cors.ts";
 import { errorHandler, notFound } from "./middleware/errors.ts";
-import { usersRouter } from "./routes/users/_index.ts";
+import { usersRouter } from "./routes/users/index.ts";
 
 const app = express();
-app.use(cors); // First: preflight requests are answered here, before auth rejects them
+app.use(cors); // Preflight requests are answered here 
+               // before the request reaches the route handler.
+
 app.use(express.json());
 
 // Routes
-app.use("/api", auth);
 app.use("/api/users", usersRouter);
+// app.use("/api/posts", postsRouter);
+// app.use("/api/venues", venuesRouter);
+// ...
 
 // If we arrive here, the route does not exist. throw 404
 app.use(notFound);
