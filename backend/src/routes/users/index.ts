@@ -4,7 +4,6 @@ import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../middleware/errors.ts";
-import { RegistrationService } from "../../services/registrationService.ts";
 import { UserDAO, type UserVO } from "../../tables/users.ts";
 import * as me from "./me.ts";
 import * as username from "./username.ts";
@@ -72,8 +71,11 @@ const POST: RequestHandler = async (req, res) => {
     if (avatar !== null && !isNonemptyString(avatar)) throw new HttpError(BAD_REQUEST_400, "avatar must be non-empty text or null");
 
     const authId: string = res.locals.userId;
-    const vo: UserVO = { username, name, profilePic: avatar, authId };
-    await Database.asUser(authId, db => RegistrationService.register(db, vo));
+    const vo: UserVO = {
+        username, name, profilePic: avatar, authId,
+        settings: {}, artistRequestDate: null, isAdmin: false, banned: false,
+    };
+    await Database.asUser(authId, db => UserDAO.insert(db, vo));
     res.status(CREATED_201).json({ user: toProfile(vo) });
 };
 

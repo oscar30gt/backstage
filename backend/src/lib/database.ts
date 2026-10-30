@@ -17,10 +17,7 @@ pool.on("error", (e) => console.error("Idle database connection lost:", e.messag
  *
  *     const artists = await Database.asUser(uid, db => ArtistDAO.findAll(db));
  *
- *     await Database.asUser(uid, async db => {
- *         await UserDAO.insert(db, user);
- *         await SettingsDAO.insert(db, { owner: user.username });
- *     });
+ *     await Database.asUser(uid, db => UserDAO.insert(db, user));
  */
 export class Database {
 

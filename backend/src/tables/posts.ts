@@ -1,5 +1,8 @@
 import type { Database } from "../lib/database.ts";
 import { PgPostDAO } from "./impl/postgres/posts.ts";
+import { ConcertDAO, type ConcertVO } from "./concerts.ts";
+import { PostMentionDAO } from "./post_mentions.ts";
+import { DAOError } from "../lib/daoError.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -108,3 +111,25 @@ export interface PostDAO {
  * Backed by PostgreSQL (see {@link PgPostDAO}).
  */
 export const PostDAO: PostDAO = new PgPostDAO();
+
+/**
+ * Creates a post and all its dependent rows in the current transaction.
+ */
+export async function createPost(
+    db: Database,
+    vo: Omit<PostVO, "id">,
+    concerts: Omit<ConcertVO, "id" | "post">[],
+    mentioned: string[] = []
+): Promise<number> {
+    if (concerts.length === 0) {
+        throw new DAOError("Could not create the post: it must announce at least one concert");
+    }
+    const id = await PostDAO.insert(db, vo);
+    for (const concert of concerts) {
+        await ConcertDAO.insert(db, { ...concert, post: id });
+    }
+    for (const artist of mentioned) {
+        await PostMentionDAO.insert(db, { post: id, mentioned: artist });
+    }
+    return id;
+}

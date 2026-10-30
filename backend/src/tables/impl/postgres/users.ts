@@ -1,11 +1,13 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { UserChanges, UserDAO, UserSearch, UserVO } from "../../users.ts";
+import type { NewUser, UserChanges, UserDAO, UserSearch, UserVO } from "../../users.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** Columns of the "users" table */
-const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId"`;
+const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId",
+              settings, artist_request_date AS "artistRequestDate",
+              is_admin AS "isAdmin", banned`;
 
 /** Hides banned users */
 const visible = (includeBanned: boolean): string =>
@@ -42,11 +44,44 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async insert(db: Database, vo: UserVO): Promise<void> {
+    async findAll(db: Database, includeBanned = false): Promise<UserVO[]> {
+        return db.query<UserVO>(
+            `SELECT ${COLS} FROM users
+             WHERE ${visible(includeBanned)}
+             ORDER BY username`
+        );
+    }
+
+    async findAdmins(db: Database): Promise<UserVO[]> {
+        return db.query<UserVO>(`SELECT ${COLS} FROM users WHERE is_admin ORDER BY username`);
+    }
+
+    async findBanned(db: Database): Promise<UserVO[]> {
+        return db.query<UserVO>(`SELECT ${COLS} FROM users WHERE banned ORDER BY username`);
+    }
+
+    async isAdmin(db: Database, username: string): Promise<boolean> {
+        const row = await db.queryOne<{ exists: boolean }>(
+            `SELECT EXISTS (SELECT 1 FROM users WHERE username = $1 AND is_admin) AS exists`,
+            [username]
+        );
+        return row!.exists;
+    }
+
+    async isBanned(db: Database, username: string): Promise<boolean> {
+        const row = await db.queryOne<{ exists: boolean }>(
+            `SELECT EXISTS (SELECT 1 FROM users WHERE username = $1 AND banned) AS exists`,
+            [username]
+        );
+        return row!.exists;
+    }
+
+    async insert(db: Database, vo: NewUser): Promise<void> {
         const created = await db.exec(
-            `INSERT INTO users (username, name, profile_pic, auth_id) VALUES ($1, $2, $3, $4)
+            `INSERT INTO users (username, name, profile_pic, auth_id, settings, artist_request_date, is_admin, banned)
+             VALUES ($1, $2, $3, $4, COALESCE($5, '{}'::jsonb), $6, COALESCE($7, false), COALESCE($8, false))
              ON CONFLICT DO NOTHING`,
-            [vo.username, vo.name, vo.profilePic, vo.authId]
+            [vo.username, vo.name, vo.profilePic, vo.authId, vo.settings ?? null, vo.artistRequestDate ?? null, vo.isAdmin ?? null, vo.banned ?? null]
         );
         if (created === 0) throw new DuplicateError(`Couldn't create user "${vo.username}": the username or the authentication account is already registered`);
     }
@@ -55,10 +90,36 @@ export class PgUserDAO implements UserDAO {
         // A field can be set to null, so a flag after each value says whether it was given
         return db.queryOne<UserVO>(
             `UPDATE users SET name = CASE WHEN $3 THEN $2 ELSE name END,
-                              profile_pic = CASE WHEN $5 THEN $4 ELSE profile_pic END
+                              profile_pic = CASE WHEN $5 THEN $4 ELSE profile_pic END,
+                              settings = CASE WHEN $7 THEN $6 ELSE settings END,
+                              artist_request_date = CASE WHEN $9 THEN $8 ELSE artist_request_date END
              WHERE auth_id = $1 RETURNING ${COLS}`,
-            [authId, changes.name ?? null, changes.name !== undefined, changes.profilePic ?? null, changes.profilePic !== undefined]
+            [
+                authId,
+                changes.name ?? null,
+                changes.name !== undefined,
+                changes.profilePic ?? null,
+                changes.profilePic !== undefined,
+                changes.settings ?? null,
+                changes.settings !== undefined,
+                changes.artistRequestDate ?? null,
+                changes.artistRequestDate !== undefined,
+            ]
         );
+    }
+
+    async setAdmin(db: Database, username: string, isAdmin: boolean): Promise<boolean> {
+        return await db.exec(
+            `UPDATE users SET is_admin = $2 WHERE username = $1`,
+            [username, isAdmin]
+        ) > 0;
+    }
+
+    async setBanned(db: Database, username: string, banned: boolean): Promise<boolean> {
+        return await db.exec(
+            `UPDATE users SET banned = $2 WHERE username = $1`,
+            [username, banned]
+        ) > 0;
     }
 
     async deleteByAuthId(db: Database, authId: string): Promise<boolean> {

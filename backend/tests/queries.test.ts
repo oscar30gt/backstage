@@ -13,15 +13,13 @@ import { FollowingDAO } from "../src/tables/following.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
 import { ModerationDAO } from "../src/tables/moderation.ts";
 import { PostMentionDAO } from "../src/tables/post_mentions.ts";
-import { PostDAO, type PostVO } from "../src/tables/posts.ts";
+import { PostDAO, createPost, type PostVO } from "../src/tables/posts.ts";
 import { ReportDAO } from "../src/tables/reports.ts";
 import { SettingsDAO } from "../src/tables/settings.ts";
 import { UserDAO, type UserVO } from "../src/tables/users.ts";
 import { VenueDAO, type VenueVO } from "../src/tables/venues.ts";
 import { WannaGoDAO } from "../src/tables/wanna_go.ts";
-import { PostService } from "../src/services/postService.ts";
 import { DAOError } from "../src/lib/daoError.ts";
-import { RegistrationService } from "../src/services/registrationService.ts";
 import type { Database } from "../src/lib/database.ts";
 
 // Rows the tests start from
@@ -139,7 +137,7 @@ describe("UserDAO", () => {
 
     it("deletes a user by its authentication account", async () => {
         await sequence(async db => {
-            await RegistrationService.register(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
+            await UserDAO.insert(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
             expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(true);
             expect(await UserDAO.findByUsername(db, "newbie")).toBeNull();
             expect(await SettingsDAO.findByOwner(db, "newbie")).toBeNull();
@@ -152,8 +150,8 @@ describe("SettingsDAO and RegistrationService", () => {
 
     it("registers a user together with its settings", async () => {
         await sequence(async db => {
-            await RegistrationService.register(db,
-                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
+            await UserDAO.insert(db,
+                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
             expect(await UserDAO.findByUsername(db, "newbie")).not.toBeNull();
             expect(await SettingsDAO.findByOwner(db, "newbie")).toEqual({ owner: "newbie" });
         }, NEWCOMER);
@@ -449,7 +447,7 @@ describe("PostDAO and PostService", () => {
             await ArtistDAO.insert(db, marcoArtist);
             await setRLS(db, true);
 
-            const id = await PostService.post(db, tour, [concert, concert], ["marco"]);
+            const id = await createPost(db, tour, [concert, concert], ["marco"]);
             expect(await PostMentionDAO.findByPost(db, id)).toEqual([{ post: id, mentioned: "marco" }]);
             expect(await ConcertDAO.findByPost(db, id)).toHaveLength(2);
         }, HUGO);
@@ -462,7 +460,7 @@ describe("PostDAO and PostService", () => {
             await ArtistDAO.insert(db, hugoArtist);
             await setRLS(db, true);
 
-            const id = await PostService.post(db, live, [concert]);
+            const id = await createPost(db, live, [concert]);
             expect(await PostMentionDAO.findByPost(db, id)).toEqual([]);
             expect(await ConcertDAO.findByPost(db, id)).toHaveLength(1);
         }, HUGO);
@@ -475,7 +473,7 @@ describe("PostDAO and PostService", () => {
             await ArtistDAO.insert(db, hugoArtist);
             await setRLS(db, true);
 
-            await expect(PostService.post(db, live, [])).rejects.toThrow(DAOError);
+            await expect(createPost(db, live, [])).rejects.toThrow(DAOError);
             expect(await PostDAO.findByOwner(db, "hugo")).toEqual([]);
         }, HUGO);
     });

@@ -10,7 +10,7 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  *
  * All app users, including artists. Login is handled by Supabase Auth, and
  * auth_id links each user to its Supabase Auth account.
- * Admins and banned users are in the "moderation" table.
+ * Settings, artist requests and moderation flags are stored on the user row.
  *
  * | Column      | Type | Constraints      |
  * | ----------- | ---- | ---------------- |
@@ -18,6 +18,10 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  * | name        | text |                  |
  * | profile_pic | text | Nullable         |
  * | auth_id     | uuid | Unique           |
+ * | settings    | jsonb | Default {}      |
+ * | artist_request_date | timestamptz | Nullable |
+ * | is_admin    | bool | Default false    |
+ * | banned      | bool | Default false    |
  */
 export type UserVO = {
 
@@ -32,6 +36,18 @@ export type UserVO = {
 
     /** Supabase auth ID of the user */
     authId: string;
+
+    /** User profile settings */
+    settings: Record<string, unknown>;
+
+    /** Date when the user requested an artist profile, or null */
+    artistRequestDate: Date | null;
+
+    /** Indicates if the user is an administrator */
+    isAdmin: boolean;
+
+    /** Indicates if the user has been banned */
+    banned: boolean;
 }
 
 
@@ -42,7 +58,13 @@ export type UserVO = {
 export type UserChanges = {
     name?: string | null;
     profilePic?: string | null;
+    settings?: Record<string, unknown>;
+    artistRequestDate?: Date | null;
 };
+
+/** Fields accepted when creating a user; database defaults fill the remaining columns. */
+export type NewUser = Omit<UserVO, "settings" | "artistRequestDate" | "isAdmin" | "banned"> &
+    Partial<Pick<UserVO, "settings" | "artistRequestDate" | "isAdmin" | "banned">>;
 
 
 /** A search of users, one page at a time */
@@ -77,11 +99,32 @@ export interface UserDAO {
     /** Lists the users whose username or name contains the query, ignoring case, one page at a time. */
     search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<UserVO[]>;
 
+    /** Lists all users, sorted by username. */
+    findAll(db: Database, includeBanned?: boolean): Promise<UserVO[]>;
+
+    /** Lists administrators, sorted by username. */
+    findAdmins(db: Database): Promise<UserVO[]>;
+
+    /** Lists banned users, sorted by username. */
+    findBanned(db: Database): Promise<UserVO[]>;
+
+    /** Checks whether a user is an administrator. */
+    isAdmin(db: Database, username: string): Promise<boolean>;
+
+    /** Checks whether a user is banned. */
+    isBanned(db: Database, username: string): Promise<boolean>;
+
+    /** Makes a user an administrator or removes administrator status. */
+    setAdmin(db: Database, username: string, isAdmin: boolean): Promise<boolean>;
+
+    /** Bans or unbans a user. */
+    setBanned(db: Database, username: string, banned: boolean): Promise<boolean>;
+
     /**
      * Inserts a new user
      * @throws DuplicateError if a user with that username or authentication account exists
      */
-    insert(db: Database, vo: UserVO): Promise<void>;
+    insert(db: Database, vo: NewUser): Promise<void>;
 
     /**
      * Updates only the given fields of the user of a Supabase Auth account, in a single query.

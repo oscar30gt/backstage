@@ -14,12 +14,10 @@ import { CommentDAO } from "../src/tables/comments.ts";
 import { ConcertDAO, type ConcertVO } from "../src/tables/concerts.ts";
 import { FollowingDAO } from "../src/tables/following.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
-import { PostDAO, type PostVO } from "../src/tables/posts.ts";
+import { PostDAO, createPost, type PostVO } from "../src/tables/posts.ts";
 import { ReportDAO } from "../src/tables/reports.ts";
 import { UserDAO } from "../src/tables/users.ts";
 import { VenueDAO } from "../src/tables/venues.ts";
-import { PostService } from "../src/services/postService.ts";
-import { RegistrationService } from "../src/services/registrationService.ts";
 
 /** PostgreSQL error codes (SQLSTATE) of the constraint violations */
 const NOT_NULL_VIOLATION = "23502";
@@ -262,12 +260,12 @@ describe("cascades", () => {
 describe("services", () => {
 
     it("rejects registering a username that is taken", async () => {
-        await expect(inScenario(db => RegistrationService.register(db, { ...marco, username: "hugo", profilePic: null, authId: NEWCOMER })))
+        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "hugo", profilePic: null, authId: NEWCOMER })))
             .rejects.toThrow(DuplicateError);
     });
 
     it("rejects a post that mentions a user that is not an artist", async () => {
-        await expect(inScenario(db => PostService.post(db, post, [concert], ["marco"])))
+        await expect(inScenario(db => createPost(db, post, [concert], ["marco"])))
             .rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
@@ -275,7 +273,7 @@ describe("services", () => {
         await expect(inScenario(async db => {
             await UserDAO.insert(db, { ...marco, username: "ana", profilePic: null, authId: NEWCOMER });
             await ArtistDAO.insert(db, { username: "ana", biography: null, genres: [], city: null });
-            await PostService.post(db, post, [concert], ["ana", "ana"]);
+            await createPost(db, post, [concert], ["ana", "ana"]);
         })).rejects.toThrow(DuplicateError);
     });
 });
@@ -285,8 +283,8 @@ describe("transactions", () => {
     // Database.asUser is used on purpose: sequence() always rolls back, and here the rollback is caused by an error
     it("rolls back everything when a later statement fails", async () => {
         await expect(Database.asUser(NEWCOMER, async db => {
-            await RegistrationService.register(db,
-                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
+            await UserDAO.insert(db,
+                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
             throw new Error("something went wrong after registering");
         })).rejects.toThrow("something went wrong after registering");
 
