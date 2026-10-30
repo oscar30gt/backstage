@@ -22,9 +22,9 @@ import type { Database } from "../src/lib/database.ts";
 
 // Rows the tests start from
 
-const oscar: UserVO = { username: "oscar", name: "Óscar Grimal Torres", profilePic: null, authId: OSCAR, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
-const hugo: UserVO = { username: "hugo", name: "Hugo García Sánchez", profilePic: "https://pic", authId: HUGO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
-const marco: UserVO = { username: "marco", name: "Marco Benavides Rubia", profilePic: null, authId: MARCO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
+const oscar: UserVO = { username: "oscar", name: "Óscar Grimal Torres", profilePic: null, authId: OSCAR, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false };
+const hugo: UserVO = { username: "hugo", name: "Hugo García Sánchez", profilePic: "https://pic", authId: HUGO, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false };
+const marco: UserVO = { username: "marco", name: "Marco Benavides Rubia", profilePic: null, authId: MARCO, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false };
 
 const hugoArtist: ArtistVO = { username: "hugo", biography: "Indie rock from Zaragoza.", genres: ["indie", "rock"], city: "Zaragoza" };
 const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: "Huesca" };
@@ -145,6 +145,8 @@ describe("UserDAO", () => {
             });
 
             expect(updated).toEqual({ ...hugo, settings, artistRequestDate: requestDate });
+            expect(await UserDAO.setArtistRequestStatus(db, "hugo", true)).toBe(true);
+            expect((await UserDAO.findByUsername(db, "hugo"))?.artistRequestStatus).toBe(true);
         }, HUGO);
     });
 
@@ -167,7 +169,7 @@ describe("UserDAO", () => {
 
     it("deletes a user by its authentication account", async () => {
         await sequence(async db => {
-            await UserDAO.insert(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
+            await UserDAO.insert(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false });
             expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(true);
             expect(await UserDAO.findByUsername(db, "newbie")).toBeNull();
             expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(false);

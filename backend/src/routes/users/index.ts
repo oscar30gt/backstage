@@ -73,7 +73,7 @@ const POST: RequestHandler = async (req, res) => {
     const authId: string = res.locals.userId;
     const vo: UserVO = {
         username, name, profilePic: avatar, authId,
-        settings: {}, artistRequestDate: null, isAdmin: false, banned: false,
+        settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false,
     };
     await Database.asUser(authId, db => UserDAO.insert(db, vo));
     res.status(CREATED_201).json({ user: toProfile(vo) });

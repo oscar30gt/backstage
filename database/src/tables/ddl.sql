@@ -30,6 +30,7 @@ CREATE TABLE users (
     auth_id             uuid NOT NULL UNIQUE,
     settings            jsonb NOT NULL DEFAULT '{}'::jsonb,
     artist_request_date timestamptz,
+    artist_request_status boolean NOT NULL DEFAULT false,
     is_admin boolean NOT NULL DEFAULT false,
     banned   boolean NOT NULL DEFAULT false,
     CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$')

@@ -62,6 +62,7 @@ describe("tables/ddl.sql", () => {
             { table_name: "users", column_name: "auth_id" },
             { table_name: "users", column_name: "settings" },
             { table_name: "users", column_name: "artist_request_date" },
+            { table_name: "users", column_name: "artist_request_status" },
             { table_name: "users", column_name: "is_admin" },
             { table_name: "users", column_name: "banned" },
         ]);

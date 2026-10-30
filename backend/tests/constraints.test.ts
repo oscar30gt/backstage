@@ -284,7 +284,7 @@ describe("transactions", () => {
     it("rolls back everything when a later statement fails", async () => {
         await expect(Database.asUser(NEWCOMER, async db => {
             await UserDAO.insert(db,
-                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
+                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false });
             throw new Error("something went wrong after registering");
         })).rejects.toThrow("something went wrong after registering");
 

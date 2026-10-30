@@ -7,6 +7,7 @@ import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 /** Columns of the "users" table */
 const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId",
               settings, artist_request_date AS "artistRequestDate",
+              artist_request_status AS "artistRequestStatus",
               is_admin AS "isAdmin", banned`;
 
 /** Hides banned users */
@@ -78,10 +79,16 @@ export class PgUserDAO implements UserDAO {
 
     async insert(db: Database, vo: NewUser): Promise<void> {
         const created = await db.exec(
-            `INSERT INTO users (username, name, profile_pic, auth_id, settings, artist_request_date, is_admin, banned)
-             VALUES ($1, $2, $3, $4, COALESCE($5, '{}'::jsonb), $6, COALESCE($7, false), COALESCE($8, false))
+            `INSERT INTO users (username, name, profile_pic, auth_id, settings, artist_request_date,
+                                artist_request_status, is_admin, banned)
+             VALUES ($1, $2, $3, $4, COALESCE($5, '{}'::jsonb), $6, COALESCE($7, false),
+                     COALESCE($8, false), COALESCE($9, false))
              ON CONFLICT DO NOTHING`,
-            [vo.username, vo.name, vo.profilePic, vo.authId, vo.settings ?? null, vo.artistRequestDate ?? null, vo.isAdmin ?? null, vo.banned ?? null]
+            [
+                vo.username, vo.name, vo.profilePic, vo.authId, vo.settings ?? null,
+                vo.artistRequestDate ?? null, vo.artistRequestStatus ?? null,
+                vo.isAdmin ?? null, vo.banned ?? null,
+            ]
         );
         if (created === 0) throw new DuplicateError(`Couldn't create user "${vo.username}": the username or the authentication account is already registered`);
     }
@@ -119,6 +126,13 @@ export class PgUserDAO implements UserDAO {
         return await db.exec(
             `UPDATE users SET banned = $2 WHERE username = $1`,
             [username, banned]
+        ) > 0;
+    }
+
+    async setArtistRequestStatus(db: Database, username: string, status: boolean): Promise<boolean> {
+        return await db.exec(
+            `UPDATE users SET artist_request_status = $2 WHERE username = $1`,
+            [username, status]
         ) > 0;
     }
 

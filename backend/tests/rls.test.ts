@@ -21,9 +21,9 @@ import { WannaGoDAO } from "../src/tables/wanna_go.ts";
 
 // Rows the tests start from
 
-const oscar: UserVO = { username: "oscar", name: "Óscar", profilePic: null, authId: OSCAR, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
-const hugo: UserVO = { username: "hugo", name: "Hugo", profilePic: null, authId: HUGO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
-const marco: UserVO = { username: "marco", name: "Marco", profilePic: null, authId: MARCO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
+const oscar: UserVO = { username: "oscar", name: "Óscar", profilePic: null, authId: OSCAR, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false };
+const hugo: UserVO = { username: "hugo", name: "Hugo", profilePic: null, authId: HUGO, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false };
+const marco: UserVO = { username: "marco", name: "Marco", profilePic: null, authId: MARCO, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false };
 
 const hugoArtist: ArtistVO = { username: "hugo", biography: null, genres: [], city: null };
 const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: null };

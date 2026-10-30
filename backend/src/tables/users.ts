@@ -20,6 +20,7 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  * | auth_id     | uuid | Unique           |
  * | settings    | jsonb | Default {}      |
  * | artist_request_date | timestamptz | Nullable |
+ * | artist_request_status | bool | Default false |
  * | is_admin    | bool | Default false    |
  * | banned      | bool | Default false    |
  */
@@ -43,6 +44,9 @@ export type UserVO = {
     /** Date when the user requested an artist profile, or null */
     artistRequestDate: Date | null;
 
+    /** Whether the artist request has been accepted */
+    artistRequestStatus: boolean;
+
     /** Indicates if the user is an administrator */
     isAdmin: boolean;
 
@@ -63,8 +67,8 @@ export type UserChanges = {
 };
 
 /** Fields accepted when creating a user; database defaults fill the remaining columns. */
-export type NewUser = Omit<UserVO, "settings" | "artistRequestDate" | "isAdmin" | "banned"> &
-    Partial<Pick<UserVO, "settings" | "artistRequestDate" | "isAdmin" | "banned">>;
+export type NewUser = Omit<UserVO, "settings" | "artistRequestDate" | "artistRequestStatus" | "isAdmin" | "banned"> &
+    Partial<Pick<UserVO, "settings" | "artistRequestDate" | "artistRequestStatus" | "isAdmin" | "banned">>;
 
 
 /** A search of users, one page at a time */
@@ -119,6 +123,9 @@ export interface UserDAO {
 
     /** Bans or unbans a user. */
     setBanned(db: Database, username: string, banned: boolean): Promise<boolean>;
+
+    /** Accepts or rejects a user's artist request. */
+    setArtistRequestStatus(db: Database, username: string, status: boolean): Promise<boolean>;
 
     /**
      * Inserts a new user
