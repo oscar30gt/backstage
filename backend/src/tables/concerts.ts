@@ -90,6 +90,6 @@ export interface ConcertDAO {
 
 /**
  * The DAO for the "concerts" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgConcertDAO}).
+ * Backed by PostgreSQL (see `PgConcertDAO`).
  */
 export const ConcertDAO: ConcertDAO = new PgConcertDAO();

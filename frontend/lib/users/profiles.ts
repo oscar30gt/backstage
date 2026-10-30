@@ -12,6 +12,14 @@ export interface UserProfile {
     avatar: string | null;
 }
 
+/** Profile of the logged user, as `/api/users/me` returns it: the public profile, its role and its settings. */
+export interface UserAccount extends UserProfile {
+    /** Whether the user is an admin. */
+    isAdmin: boolean;
+    /** Settings saved by the frontend, a JSON object of up to 4 KB. */
+    settings: Record<string, unknown>;
+}
+
 /** Data to create a profile. */
 export interface NewUserProfile {
     /** 3 to 30 lowercase letters, digits or underscores, see `Profiles.USERNAME_PATTERN`. */
@@ -32,6 +40,12 @@ export interface ProfileChanges {
 
 /** How the backend wraps a single profile. */
 type ProfileResponse = { user: UserProfile };
+
+/** How the backend wraps the profile of the logged user. */
+type AccountResponse = { user: UserAccount };
+
+/** HTTP status of the backend for a banned account: it acts as if it was not logged in. */
+const BANNED = 403;
 
 /**
  * Profiles stored in the backend (the `users` table, `/api/users`).
@@ -62,10 +76,10 @@ export class Profiles {
      * Changes the profile of the logged user. Only the fields sent are changed.
      * @returns the profile as saved.
      * @throws {ApiError} 400 if a field isn't valid, 401 if nobody is logged in,
-     * 404 if the user has no profile yet.
+     * 403 if the account is banned, 404 if the user has no profile yet.
      */
-    static async update(changes: ProfileChanges): Promise<UserProfile> {
-        const data = await request<ProfileResponse>("/users/me", { method: "PATCH", auth: true, body: changes });
+    static async update(changes: ProfileChanges): Promise<UserAccount> {
+        const data = await request<AccountResponse>("/users/me", { method: "PATCH", auth: true, body: changes });
         if (!data) throw new ApiError("You have not signed up yet", 404);
         return data.user;
     }
@@ -112,10 +126,10 @@ export class Profiles {
      * The pictures go only once the account is deleted, so a failed attempt keeps them. The
      * session's token is still valid for a while, which lets Storage accept it; failing to
      * delete them isn't an error for the caller.
-     * @throws {ApiError} 401 if nobody is logged in.
+     * @throws {ApiError} 401 if nobody is logged in, 403 if the account is banned.
      */
     static async deleteAccount(): Promise<void> {
-        await request<{ message: string }>("/users/me", { method: "DELETE", auth: true });
+        await request<void>("/users/me", { method: "DELETE", auth: true });
 
         await Profiles.deleteOldAvatars(null);
 
@@ -132,7 +146,7 @@ export class Profiles {
      */
     static async discardWithoutProfile(): Promise<void> {
         try {
-            await request<{ message: string }>("/users/me", { method: "DELETE", auth: true });
+            await request<void>("/users/me", { method: "DELETE", auth: true });
         } finally {
             await Authentication.logOut().catch((e) => console.warn("Couldn't clear the session:", e));
         }
@@ -151,24 +165,33 @@ export class Profiles {
     }
 
     /**
-     * Profile of the logged user.
+     * Profile of the logged user. A banned account can't use the app, so its session is
+     * closed here before throwing.
      * @returns the profile, or `null` if the user hasn't created it yet.
-     * @throws {ApiError} 401 if nobody is logged in.
+     * @throws {ApiError} 401 if nobody is logged in, 403 if the account is banned (its
+     * message, "Your account is banned", can be shown).
      */
-    static async me(): Promise<UserProfile | null> {
-        const data = await request<ProfileResponse>("/users/me", { auth: true });
-        return data?.user ?? null;
+    static async me(): Promise<UserAccount | null> {
+        try {
+            const data = await request<AccountResponse>("/users/me", { auth: true });
+            return data?.user ?? null;
+        } catch (e) {
+            if (e instanceof ApiError && e.status === BANNED) {
+                await Authentication.logOut().catch((e) => console.warn("Couldn't clear the session:", e));
+            }
+            throw e;
+        }
     }
 
     /**
      * Profile of the session Supabase kept open, for pages that load it (home, profiles...).
      * Without a session there's no request. A session without a profile (someone who left
-     * halfway through signing up) or that the backend rejects is closed here, so logging in
-     * again takes them back to the profile screens.
+     * halfway through signing up), that the backend rejects, or of a banned account is closed
+     * here, so logging in again takes them back to the profile screens (or says they're banned).
      * Don't use it while signing up: there the profile doesn't exist yet on purpose.
      * @returns the profile, or `null` if logged out (or just logged out here).
      */
-    static async current(): Promise<UserProfile | null> {
+    static async current(): Promise<UserAccount | null> {
         if (!await Authentication.getSessionToken()) return null;
 
         try {
@@ -176,18 +199,30 @@ export class Profiles {
             if (!profile) await Authentication.logOut();
             return profile;
         } catch (e) {
-            if (!(e instanceof ApiError && e.status === 401)) throw e;
-            await Authentication.logOut();
+            if (!(e instanceof ApiError && (e.status === 401 || e.status === BANNED))) throw e;
+            // me() already closed the session of a banned account
+            if (e.status === 401) await Authentication.logOut();
             return null;
         }
     }
 
     /**
      * Public profile of any user. Doesn't need a session.
-     * @returns the profile, or `null` if there is no such user (i.e. the username is free).
+     * @returns the profile, or `null` if there is no such user or it is banned. To know whether
+     * a username is free, use `isUsernameAvailable`: banned users still have theirs.
      */
     static async get(username: string): Promise<UserProfile | null> {
         const data = await request<ProfileResponse>(`/users/${encodeURIComponent(username)}`);
         return data?.user ?? null;
+    }
+
+    /**
+     * Whether a username can be used to sign up: nobody has it, banned users included.
+     * Doesn't need a session.
+     * @throws {ApiError} 400 if it isn't valid (see `USERNAME_PATTERN`).
+     */
+    static async isUsernameAvailable(username: string): Promise<boolean> {
+        const data = await request<{ available: boolean }>(`/users/${encodeURIComponent(username)}/username-available`);
+        return data?.available ?? false;
     }
 }

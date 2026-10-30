@@ -12,17 +12,17 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  * auth_id links each user to its Supabase Auth account.
  * Settings, artist requests and moderation flags are stored on the user row.
  *
- * | Column      | Type | Constraints      |
- * | ----------- | ---- | ---------------- |
- * | username    | text | Primary          |
- * | name        | text |                  |
- * | profile_pic | text | Nullable         |
- * | auth_id     | uuid | Unique           |
- * | settings    | jsonb | Default {}      |
- * | artist_request_date | timestamptz | Nullable |
- * | artist_request_status | bool | Default false |
- * | is_admin    | bool | Default false    |
- * | banned      | bool | Default false    |
+ * | Column                | Type        | Constraints                  |
+ * | --------------------- | ----------- | ---------------------------- |
+ * | username              | text        | Primary                      |
+ * | name                  | text        | Up to 50 chars               |
+ * | profile_pic           | text        | Nullable, up to 2048 chars   |
+ * | auth_id               | uuid        | Unique                       |
+ * | settings              | jsonb       | Default {}, object up to 4KB |
+ * | artist_request_date   | timestamptz | Nullable, set if pending     |
+ * | artist_request_status | bool        | Default false                |
+ * | is_admin              | bool        | Default false                |
+ * | banned                | bool        | Default false                |
  */
 export type UserVO = {
 
@@ -38,13 +38,13 @@ export type UserVO = {
     /** Supabase auth ID of the user */
     authId: string;
 
-    /** User profile settings */
+    /** User settings, a JSON object */
     settings: Record<string, unknown>;
 
-    /** Date when the user requested an artist profile, or null */
+    /** When the user asked for an artist profile, or null if there is no request */
     artistRequestDate: Date | null;
 
-    /** Whether the artist request has been accepted */
+    /** Whether the artist request is pending. False when there is none, or it was rejected (the date is kept) */
     artistRequestStatus: boolean;
 
     /** Indicates if the user is an administrator */
@@ -58,12 +58,12 @@ export type UserVO = {
 /**
  * The fields a user can change on their own profile. Missing ones stay as they are.
  * null empties the field, which the database rejects for those that are not nullable (name).
+ * settings are merged: its first level keys replace the stored ones, and the rest are kept.
  */
 export type UserChanges = {
     name?: string | null;
     profilePic?: string | null;
     settings?: Record<string, unknown>;
-    artistRequestDate?: Date | null;
 };
 
 /** Fields accepted when creating a user; database defaults fill the remaining columns. */
@@ -82,6 +82,9 @@ export type UserSearch = {
 
     /** Username after which the page starts, or null for the first page */
     after: string | null;
+
+    /** Only banned (true) or not banned (false) users. Missing to list both */
+    banned?: boolean;
 }
 
 
@@ -103,29 +106,23 @@ export interface UserDAO {
     /** Lists the users whose username or name contains the query, ignoring case, one page at a time. */
     search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<UserVO[]>;
 
-    /** Lists all users, sorted by username. */
-    findAll(db: Database, includeBanned?: boolean): Promise<UserVO[]>;
-
-    /** Lists administrators, sorted by username. */
-    findAdmins(db: Database): Promise<UserVO[]>;
-
-    /** Lists banned users, sorted by username. */
-    findBanned(db: Database): Promise<UserVO[]>;
-
-    /** Checks whether a user is an administrator. */
-    isAdmin(db: Database, username: string): Promise<boolean>;
-
-    /** Checks whether a user is banned. */
-    isBanned(db: Database, username: string): Promise<boolean>;
-
-    /** Makes a user an administrator or removes administrator status. */
+    /**
+     * Makes a user an administrator or removes administrator status.
+     * @returns whether there is such user
+     */
     setAdmin(db: Database, username: string, isAdmin: boolean): Promise<boolean>;
 
-    /** Bans or unbans a user. */
+    /**
+     * Bans or unbans a user.
+     * @returns whether there is such user
+     */
     setBanned(db: Database, username: string, banned: boolean): Promise<boolean>;
 
-    /** Accepts or rejects a user's artist request. */
-    setArtistRequestStatus(db: Database, username: string, status: boolean): Promise<boolean>;
+    /**
+     * Sets the artist request of a user: its date and whether it is pending.
+     * @returns whether there is such user
+     */
+    setArtistRequest(db: Database, username: string, date: Date | null, pending: boolean): Promise<boolean>;
 
     /**
      * Inserts a new user
@@ -149,6 +146,6 @@ export interface UserDAO {
 
 /**
  * The DAO for the "users" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgUserDAO}).
+ * Backed by PostgreSQL (see `PgUserDAO`).
  */
 export const UserDAO: UserDAO = new PgUserDAO();

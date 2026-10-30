@@ -14,7 +14,7 @@ Each folder has its own `README.md` with setup instructions.
 
 - `frontend/`: the web app.
 - `backend/`: API and data layer.
-- `database/`: schemas, tables, row level security policies, roles and seed data.
+- `database/`: schemas, tables, roles and seed data.
 - `docs/`: images and prototypes of how the application is expected to look.
 
 ## Stack

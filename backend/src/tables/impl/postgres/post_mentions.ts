@@ -11,7 +11,7 @@ const COLS = "post, mentioned";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, postNotBanned("post_mentions.post"), userNotBanned("post_mentions.mentioned"));
 
-/** PostgreSQL implementation of {@link PostMentionDAO}. */
+/** PostgreSQL implementation of `PostMentionDAO`. */
 export class PgPostMentionDAO implements PostMentionDAO {
 
     async findByPost(db: Database, post: number, includeBanned = false): Promise<PostMentionVO[]> {

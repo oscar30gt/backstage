@@ -10,7 +10,7 @@ const COLS = "id, author, post, date, content, parent";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("comments.author"), postNotBanned("comments.post"));
 
-/** PostgreSQL implementation of {@link CommentDAO}. */
+/** PostgreSQL implementation of `CommentDAO`. */
 export class PgCommentDAO implements CommentDAO {
 
     async findById(db: Database, id: number, includeBanned = false): Promise<CommentVO | null> {

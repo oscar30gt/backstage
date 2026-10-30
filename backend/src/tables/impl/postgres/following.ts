@@ -11,7 +11,7 @@ const COLS = "follower, followed, date";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("following.follower"), userNotBanned("following.followed"));
 
-/** PostgreSQL implementation of {@link FollowingDAO}. */
+/** PostgreSQL implementation of `FollowingDAO`. */
 export class PgFollowingDAO implements FollowingDAO {
 
     async findByFollower(db: Database, follower: string, includeBanned = false): Promise<FollowingVO[]> {

@@ -33,8 +33,8 @@ export function useUsernameAvailability(username: string): UsernameAvailability 
 
         const timer = setTimeout(async () => {
             try {
-                const user = await Profiles.get(username);
-                if (!stale) setAvailability(user ? "taken" : "available");
+                const available = await Profiles.isUsernameAvailable(username);
+                if (!stale) setAvailability(available ? "available" : "taken");
             } catch {
                 if (!stale) setAvailability("unknown");
             }

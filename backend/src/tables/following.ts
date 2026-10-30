@@ -63,6 +63,6 @@ export interface FollowingDAO {
 
 /**
  * The DAO for the "following" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgFollowingDAO}).
+ * Backed by PostgreSQL (see `PgFollowingDAO`).
  */
 export const FollowingDAO: FollowingDAO = new PgFollowingDAO();

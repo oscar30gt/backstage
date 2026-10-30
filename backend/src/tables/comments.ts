@@ -82,6 +82,6 @@ export interface CommentDAO {
 
 /**
  * The DAO for the "comments" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgCommentDAO}).
+ * Backed by PostgreSQL (see `PgCommentDAO`).
  */
 export const CommentDAO: CommentDAO = new PgCommentDAO();

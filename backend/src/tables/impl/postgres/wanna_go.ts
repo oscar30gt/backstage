@@ -11,7 +11,7 @@ const COLS = "who, concert, date";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("wanna_go.who"), concertNotBanned("wanna_go.concert"));
 
-/** PostgreSQL implementation of {@link WannaGoDAO}. */
+/** PostgreSQL implementation of `WannaGoDAO`. */
 export class PgWannaGoDAO implements WannaGoDAO {
 
     async findByUser(db: Database, who: string, includeBanned = false): Promise<WannaGoVO[]> {

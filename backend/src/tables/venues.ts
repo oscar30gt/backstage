@@ -63,14 +63,12 @@ export interface VenueDAO {
 
     /**
      * Updates a venue, identified by its id.
-     * Row level security has no UPDATE policy for venues, so for app users this updates nothing.
      * @returns whether the venue exists
      */
     update(db: Database, vo: VenueVO): Promise<boolean>;
 
     /**
      * Deletes a venue given its id. Its concerts are kept without a venue.
-     * Row level security has no DELETE policy for venues, so for app users this deletes nothing.
      * @returns whether the venue existed
      */
     delete(db: Database, id: number): Promise<boolean>;
@@ -78,6 +76,6 @@ export interface VenueDAO {
 
 /**
  * The DAO for the "venues" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgVenueDAO}).
+ * Backed by PostgreSQL (see `PgVenueDAO`).
  */
 export const VenueDAO: VenueDAO = new PgVenueDAO();

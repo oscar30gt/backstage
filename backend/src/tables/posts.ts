@@ -108,7 +108,7 @@ export interface PostDAO {
 
 /**
  * The DAO for the "posts" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgPostDAO}).
+ * Backed by PostgreSQL (see `PgPostDAO`).
  */
 export const PostDAO: PostDAO = new PgPostDAO();
 

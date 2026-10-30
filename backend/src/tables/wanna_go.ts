@@ -62,6 +62,6 @@ export interface WannaGoDAO {
 
 /**
  * The DAO for the "wanna_go" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgWannaGoDAO}).
+ * Backed by PostgreSQL (see `PgWannaGoDAO`).
  */
 export const WannaGoDAO: WannaGoDAO = new PgWannaGoDAO();

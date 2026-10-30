@@ -11,7 +11,7 @@ const COLS = "liker, liked, date";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("likes.liker"), postNotBanned("likes.liked"));
 
-/** PostgreSQL implementation of {@link LikeDAO}. */
+/** PostgreSQL implementation of `LikeDAO`. */
 export class PgLikeDAO implements LikeDAO {
 
     async findByPost(db: Database, post: number, includeBanned = false): Promise<LikeVO[]> {

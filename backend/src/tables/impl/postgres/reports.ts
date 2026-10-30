@@ -11,7 +11,7 @@ const COLS = "id, reporter, account, post, comment, concert, reason, date";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("reports.reporter"), userNotBanned("reports.account"), postNotBanned("reports.post"), commentNotBanned("reports.comment"), concertNotBanned("reports.concert"));
 
-/** PostgreSQL implementation of {@link ReportDAO}. */
+/** PostgreSQL implementation of `ReportDAO`. */
 export class PgReportDAO implements ReportDAO {
 
     async findById(db: Database, id: number, includeBanned = false): Promise<ReportVO | null> {

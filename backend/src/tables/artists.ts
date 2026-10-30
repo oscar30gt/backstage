@@ -69,6 +69,6 @@ export interface ArtistDAO {
 
 /**
  * The DAO for the "artists" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgArtistDAO}).
+ * Backed by PostgreSQL (see `PgArtistDAO`).
  */
 export const ArtistDAO: ArtistDAO = new PgArtistDAO();

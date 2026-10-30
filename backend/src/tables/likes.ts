@@ -65,6 +65,6 @@ export interface LikeDAO {
 
 /**
  * The DAO for the "likes" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgLikeDAO}).
+ * Backed by PostgreSQL (see `PgLikeDAO`).
  */
 export const LikeDAO: LikeDAO = new PgLikeDAO();

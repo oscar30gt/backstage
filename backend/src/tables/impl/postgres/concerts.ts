@@ -11,7 +11,7 @@ const COLS = `id, post, venue, start_time AS "startTime", end_time AS "endTime",
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, postNotBanned("concerts.post"));
 
-/** PostgreSQL implementation of {@link ConcertDAO}. */
+/** PostgreSQL implementation of `ConcertDAO`. */
 export class PgConcertDAO implements ConcertDAO {
 
     async findById(db: Database, id: number, includeBanned = false): Promise<ConcertVO | null> {

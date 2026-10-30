@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Unique Supabase client for the process.
- * Created when first needed via {@link client}, so this module can be loaded without the key (e.g. by the tests)
+ * Created when first needed via `client`, so this module can be loaded without the key (e.g. by the tests)
  */
 let currentClient: SupabaseClient | null = null;
 
@@ -21,8 +21,8 @@ function client(): SupabaseClient {
 // ------- Supabase Auth System ---------------------------------------------------------
 
 /**
- * Finds the Supabase Auth user a token belongs to.
- * @returns the user, or null if the token is invalid or expired
+ * Finds the Supabase Auth account a token belongs to.
+ * @returns the auth id of the account, or null if the token is invalid or expired
  * @throws if Supabase Auth could not be reached
  */
 export async function getSupabaseUser(token: string): Promise<string | null> {
@@ -31,10 +31,7 @@ export async function getSupabaseUser(token: string): Promise<string | null> {
         if (error.status && error.status < 500) return null;
         throw error;
     }
-
-    if (!data.user) return null;
-
-    return data.user.id;
+    return data.user?.id ?? null;
 }
 
 /**

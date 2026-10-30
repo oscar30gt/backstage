@@ -4,8 +4,7 @@
 export const SCHEMA = "sisinf_tests";
 
 /**
- * Role the tests connect as (.tests.env). It owns the tables, but is not a superuser
- * and RLS is forced (policies.sql), so the policies apply to it.
+ * Role the tests connect as (.tests.env). It owns the tables, but is not a superuser.
  */
 export const TESTS_ROLE = "backstage_tests";
 

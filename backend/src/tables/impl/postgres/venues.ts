@@ -8,7 +8,7 @@ const COLS = `id, name,
               json_build_object('latitude',  ST_Y(coordinates::geometry),
                                 'longitude', ST_X(coordinates::geometry)) AS coordinates`;
 
-/** PostgreSQL implementation of {@link VenueDAO}. */
+/** PostgreSQL implementation of `VenueDAO`. */
 export class PgVenueDAO implements VenueDAO {
 
     async findById(db: Database, id: number): Promise<VenueVO | null> {

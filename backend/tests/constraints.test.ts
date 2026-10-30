@@ -1,10 +1,10 @@
 // Breaks the constraints of the tables through the DAOs, and checks the errors, cascades and rollbacks.
-// RLS is off, so the constraint is what rejects the row.
+// The constraint is what rejects the row.
 // Repeated rows throw a DuplicateError from the DAO; any other constraint error comes straight from the database.
 
 import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
-import { sequence, setRLS } from "./utils/db.ts";
+import { sequence } from "./utils/db.ts";
 import { HUGO, MARCO, NEWCOMER } from "./utils/constants.ts";
 import { Database } from "../src/lib/database.ts";
 import { DAOError, DuplicateError } from "../src/lib/daoError.ts";
@@ -44,7 +44,6 @@ const noTarget = { reporter: "marco", account: null, post: null, comment: null, 
  */
 function inScenario<T>(work: (db: Database, ids: { postId: number; concertId: number }) => Promise<T>): Promise<T> {
     return sequence(async db => {
-        await setRLS(db, false);
         await UserDAO.insert(db, hugo);
         await UserDAO.insert(db, marco);
         await ArtistDAO.insert(db, { username: "hugo", biography: null, genres: [], city: null });
@@ -106,6 +105,34 @@ describe("check constraints", () => {
             await expect(inScenario(db => UserDAO.insert(db, { ...marco, username, authId: NEWCOMER })))
                 .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_username_format" });
         }
+    });
+
+    it("rejects a name longer than 50 characters", async () => {
+        await expect(inScenario(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(51) })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_name_length" });
+        expect(await inScenario(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(50) }))).not.toBeNull();
+    });
+
+    it("rejects a profile picture longer than 2048 characters", async () => {
+        await expect(inScenario(db => UserDAO.updateByAuthId(db, HUGO, { profilePic: "a".repeat(2049) })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_profile_pic_length" });
+    });
+
+    it("rejects settings over 4 KB, even when they grow by merging", async () => {
+        await expect(inScenario(async db => {
+            await UserDAO.updateByAuthId(db, HUGO, { settings: { a: "x".repeat(2500) } });
+            await UserDAO.updateByAuthId(db, HUGO, { settings: { b: "x".repeat(2500) } });
+        })).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_settings_size" });
+    });
+
+    it("rejects settings that are not an object", async () => {
+        await expect(inScenario(db => UserDAO.insert(db, { ...marco, username: "other", authId: NEWCOMER, settings: 5 as unknown as {} })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_settings_size" });
+    });
+
+    it("rejects a pending artist request without date", async () => {
+        await expect(inScenario(db => UserDAO.setArtistRequest(db, "hugo", null, true)))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_artist_request_pending" });
     });
 
     it("rejects a rating outside 0-5", async () => {
@@ -280,14 +307,14 @@ describe("services", () => {
 
 describe("transactions", () => {
 
-    // Database.asUser is used on purpose: sequence() always rolls back, and here the rollback is caused by an error
+    // Database.transaction is used on purpose: sequence() always rolls back, and here the rollback is caused by an error
     it("rolls back everything when a later statement fails", async () => {
-        await expect(Database.asUser(NEWCOMER, async db => {
+        await expect(Database.transaction(async db => {
             await UserDAO.insert(db,
                 { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false });
             throw new Error("something went wrong after registering");
         })).rejects.toThrow("something went wrong after registering");
 
-        expect(await Database.asAnonymous(db => UserDAO.findByUsername(db, "newbie"))).toBeNull();
+        expect(await Database.transaction(db => UserDAO.findByUsername(db, "newbie"))).toBeNull();
     });
 });

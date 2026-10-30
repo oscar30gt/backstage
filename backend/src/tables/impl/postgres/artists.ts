@@ -11,7 +11,7 @@ const COLS = "username, biography, genres, city";
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("artists.username"));
 
-/** PostgreSQL implementation of {@link ArtistDAO}. */
+/** PostgreSQL implementation of `ArtistDAO`. */
 export class PgArtistDAO implements ArtistDAO {
 
     async findByUsername(db: Database, username: string, includeBanned = false): Promise<ArtistVO | null> {

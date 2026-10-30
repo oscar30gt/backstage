@@ -3,7 +3,7 @@
 
 import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
-import { sequence, setRLS } from "./utils/db.ts";
+import { sequence } from "./utils/db.ts";
 import { SCHEMA, TESTS_ROLE } from "./utils/constants.ts";
 
 /** Every table of ddl.sql */
@@ -20,10 +20,10 @@ const count = async (sql: string, params: unknown[] = []): Promise<number> => (a
 
 describe("init/roles.sql and init/schemas.sql", () => {
 
-    it("give a tests role that cannot bypass RLS", async () => {
+    it("give a tests role that is not a superuser", async () => {
         expect(await query(
-            `SELECT current_user AS name, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user`
-        )).toEqual([{ name: TESTS_ROLE, rolsuper: false, rolbypassrls: false }]);
+            `SELECT current_user AS name, rolsuper FROM pg_roles WHERE rolname = current_user`
+        )).toEqual([{ name: TESTS_ROLE, rolsuper: false }]);
     });
 
     it("keep the tests role out of the other schemas", async () => {
@@ -32,7 +32,7 @@ describe("init/roles.sql and init/schemas.sql", () => {
     });
 });
 
-describe("tables/ddl.sql", () => {
+describe("ddl.sql", () => {
 
     it("creates every table, owned by the tests role", async () => {
         const rows = await query(`SELECT tablename, tableowner FROM pg_tables WHERE schemaname = $1 ORDER BY tablename`, [SCHEMA]);
@@ -40,9 +40,7 @@ describe("tables/ddl.sql", () => {
     });
 
     it("leaves the tables empty", async () => {
-        // With RLS on, private report rows would not be counted
         await sequence(async db => {
-            await setRLS(db, false);
             for (const table of TABLES) {
                 expect((await db.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n, table).toBe(0);
             }
@@ -72,33 +70,5 @@ describe("tables/ddl.sql", () => {
         expect(await count(
             `SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'idx_%'`, [SCHEMA]
         )).toBe(17);
-    });
-});
-
-describe("tables/policies.sql", () => {
-
-    it("enables and forces RLS on every table", async () => {
-        const rows = await query(
-            `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
-             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-             WHERE n.nspname = $1 AND c.relkind = 'r' ORDER BY c.relname`, [SCHEMA]
-        );
-        expect(rows).toEqual(TABLES.map(t => ({ relname: t, relrowsecurity: true, relforcerowsecurity: true })));
-    });
-
-    it("gives every table a SELECT policy", async () => {
-        const rows = await query(
-            `SELECT DISTINCT tablename FROM pg_policies
-             WHERE schemaname = $1 AND cmd IN ('SELECT', 'ALL') ORDER BY tablename`, [SCHEMA]
-        );
-        expect(rows.map(r => r.tablename)).toEqual(TABLES);
-    });
-
-    it("creates the helper functions", async () => {
-        const rows = await query(
-            `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-             WHERE n.nspname = $1 ORDER BY p.proname`, [SCHEMA]
-        );
-        expect(rows.map(r => r.proname)).toEqual(["app_is_admin", "app_owns_post", "app_uid", "app_user"]);
     });
 });

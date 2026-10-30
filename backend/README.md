@@ -1,6 +1,6 @@
 # Backend
 
-_Backstage_'s backend is a JSON REST API written in _TypeScript_ with _Express_, following a DAO/VO model. It connects to the PostgreSQL [database](../database/README.md) through a `pg` connection pool and runs every request as the calling user, so the row level security policies apply.
+_Backstage_'s backend is a JSON REST API written in _TypeScript_ with _Express_, following a DAO/VO model. It connects to the PostgreSQL [database](../database/README.md) through a `pg` connection pool. The DAOs only read and write rows: who can do what is checked by the middleware and the routes.
 
 See the [API Reference](./API_REFERENCE.md) for the endpoints.
 
@@ -10,14 +10,13 @@ See the [API Reference](./API_REFERENCE.md) for the endpoints.
 | --------------------------- | --------------------------------------------------------------------------- |
 | `src/app.ts`                | Builds the _Express_ app (Vercel's entry point).                            |
 | `src/dev.ts`                | Starts the app locally.                                                     |
-| `src/routes/`               | API endpoints, grouped by resource.                                         |
-| `src/middleware/`           | Code around the endpoints: token authentication, error-to-HTTP translation. |
-| `src/services/`             | Operations that involve several tables.                                     |
+| `src/routes/`               | API endpoints, one file per path: `/api/users/me` is `users/me/index.ts`.   |
+| `src/middleware/`           | Code around endpoints: auth, admin check, CORS, error-to-HTTP translation.  |
 | `src/tables/`               | One file per table: its VO, the DAO interface and the exported DAO.         |
 | `src/tables/impl/postgres/` | PostgreSQL implementations of the DAOs.                                     |
 | `src/utils/`                | SQL helpers shared by the DAO implementations.                              |
 | `src/lib/`                  | Shared infrastructure: database connection pool, _Supabase_ client.         |
-| `tests/`                    | _Vitest_ tests: database setup, constraints, queries and RLS.               |
+| `tests/`                    | _Vitest_ tests: database setup, constraints and queries.                    |
 
 ## Setup
 

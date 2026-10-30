@@ -11,7 +11,7 @@ import { SCHEMA, TESTS_ROLE } from "./constants.ts";
 const sqlScript = (path: string): string =>
     readFileSync(new URL(`../../../database/src/${path}`, import.meta.url), "utf8");
 
-beforeAll(() => Database.asAnonymous(async db => {
+beforeAll(() => Database.transaction(async db => {
     // The role and schema come from the connection: check them, never change them
     const { role, schema } = (await db.queryOne<{ role: string; schema: string | null }>(
         "SELECT current_user AS role, current_schema() AS schema"
@@ -22,13 +22,12 @@ beforeAll(() => Database.asAnonymous(async db => {
 
     // A previous run may have left tables behind
     await db.exec(sqlScript("drop.sql"));
-    await db.exec(sqlScript("tables/ddl.sql"));
-    await db.exec(sqlScript("tables/policies.sql"));
+    await db.exec(sqlScript("ddl.sql"));
 }));
 
 afterAll(async () => {
     try {
-        await Database.asAnonymous(db => db.exec(sqlScript("drop.sql")));
+        await Database.transaction(db => db.exec(sqlScript("drop.sql")));
     } finally {
         await Database.end();
     }

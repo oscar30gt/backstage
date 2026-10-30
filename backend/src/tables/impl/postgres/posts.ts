@@ -11,7 +11,7 @@ const COLS = `id, title, description, banner_pic AS "bannerPic", theme_color AS 
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("posts.owner"));
 
-/** PostgreSQL implementation of {@link PostDAO}. */
+/** PostgreSQL implementation of `PostDAO`. */
 export class PgPostDAO implements PostDAO {
 
     async findById(db: Database, id: number, includeBanned = false): Promise<PostVO | null> {

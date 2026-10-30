@@ -1,0 +1,122 @@
+// Helpers shared by the routes under /api/users. Not a route: it only converts, validates and finds users.
+
+import type { Database } from "../../lib/database.ts";
+import { assertNotBanned } from "../../middleware/auth.ts";
+import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
+import { UserDAO, type UserVO } from "../../tables/users.ts";
+
+
+// -------- Responses ------------------------------------------------------------------
+
+
+/**
+ * What the API shows of a user: never its auth id
+ * Auth id is not sensitive, but it is for internal use and useless to the client.
+ */
+export type UserRes = {
+    username: string;
+    name: string;
+    avatar: string | null;
+};
+
+/**
+ * What the API shows of a user to admins: the public profile, plus the moderation flags.
+ */
+export type ModeratedUserRes = UserRes & {
+    isAdmin: boolean;
+    banned: boolean;
+};
+
+/**
+ * What the API shows of a user to itself: the public profile, plus its role and its settings.
+ * It is never banned: banned users cannot see their account.
+ */
+export type AccountRes = UserRes & {
+    isAdmin: boolean;
+    settings: Record<string, unknown>;
+};
+
+/**
+ * Converts a UserVO to what the API shows of a user.
+ */
+export function toProfile({ username, name, profilePic }: UserVO): UserRes {
+    return { username, name, avatar: profilePic };
+}
+
+/**
+ * Converts a UserVO to what the API shows of a user to admins.
+ */
+export function toModerated(user: UserVO): ModeratedUserRes {
+    return { ...toProfile(user), isAdmin: user.isAdmin, banned: user.banned };
+}
+
+/**
+ * Converts a UserVO to what the API shows of a user to itself.
+ */
+export function toAccount(user: UserVO): AccountRes {
+    return { ...toProfile(user), isAdmin: user.isAdmin, settings: user.settings };
+}
+
+/**
+ * What the API shows of the artist request of a user. A request is one of:
+ *
+ * | State    | Date | Status | Meaning                                                     |
+ * | -------- | ---- | ------ | ----------------------------------------------------------- |
+ * | None     | null | false  | The user has not asked, or deleted its request.             |
+ * | Pending  | set  | true   | Waiting for an admin.                                       |
+ * | Rejected | set  | false  | An admin rejected it. The user must delete it to ask again. |
+ *
+ * Accepting a request clears it (None) and creates an empty artist profile.
+ */
+export function toArtistRequest({ artistRequestDate, artistRequestStatus }: Pick<UserVO, "artistRequestDate" | "artistRequestStatus">) {
+    return { artistRequestDate, artistRequestStatus };
+}
+
+// -------- Validation -----------------------------------------------------------------
+
+/**
+ * Whether the value is a string with something other than whitespace.
+ */
+export const isNonemptyString = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+/**
+ * Whether the value is a JSON object: not null, nor an array.
+ */
+export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+// -------- Users of the request -------------------------------------------------------
+
+/**
+ * The user making the request. Used by the routes under /api/users/me.
+ * @throws HttpError 404 if it has not signed up yet
+ * @throws HttpError 403 if it is banned
+ */
+export async function findMe(db: Database, authId: string): Promise<UserVO> {
+    const user = await UserDAO.findByAuthId(db, authId, true);
+    if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
+    assertNotBanned(user);
+    return user;
+}
+
+/**
+ * The user in the path. Used by the routes under /api/users/:username.
+ * @param includeBanned whether banned users are found too. The admin routes find them, to moderate them
+ * @throws HttpError 404 if there is no such user
+ */
+export async function findUser(db: Database, username: string, includeBanned = true): Promise<UserVO> {
+    const user = await UserDAO.findByUsername(db, username, includeBanned);
+    if (!user) throw new HttpError(NOT_FOUND_404, "User not found");
+    return user;
+}
+
+/**
+ * Whether the user making the request is an admin, for the public routes that show more to admins.
+ * Banned admins are not: they act as if they were not logged in.
+ * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
+ */
+export async function viewerIsAdmin(db: Database, authId: string | undefined): Promise<boolean> {
+    if (authId === undefined) return false;
+    const viewer = await UserDAO.findByAuthId(db, authId);
+    return viewer?.isAdmin ?? false;
+}

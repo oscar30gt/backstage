@@ -20,7 +20,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_DOMAIN
 /** Options of `request`. */
 export interface RequestOptions {
     /** HTTP method. Defaults to GET. */
-    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
     /** Sent as JSON. */
     body?: unknown;
     /** Send the session token. Throws a 401 `ApiError` if nobody is logged in. */
@@ -30,8 +30,8 @@ export interface RequestOptions {
 /**
  * Sends a request to the backend.
  * @param path path after `/api`, e.g. `/users/me`.
- * @returns the response body, or `null` on 404.
- * @throws {ApiError} if the backend answers with an error.
+ * @returns the response body, or `null` on 404 and on 204 (no body).
+ * @throws {ApiError} if the backend answers with an error (e.g. 403 when the account is banned).
  */
 export async function request<T>(path: string, { method = "GET", body, auth = false }: RequestOptions = {}): Promise<T | null> {
     const headers: Record<string, string> = {};
@@ -47,7 +47,7 @@ export async function request<T>(path: string, { method = "GET", body, auth = fa
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (response.status === 404) return null;
+    if (response.status === 404 || response.status === 204) return null;
 
     // Errors come as { "error": "..." }
     const data = await response.json().catch(() => ({}));

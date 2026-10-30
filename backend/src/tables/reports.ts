@@ -100,6 +100,6 @@ export interface ReportDAO {
 
 /**
  * The DAO for the "reports" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgReportDAO}).
+ * Backed by PostgreSQL (see `PgReportDAO`).
  */
 export const ReportDAO: ReportDAO = new PgReportDAO();

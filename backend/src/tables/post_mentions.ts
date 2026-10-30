@@ -55,6 +55,6 @@ export interface PostMentionDAO {
 
 /**
  * The DAO for the "post_mentions" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgPostMentionDAO}).
+ * Backed by PostgreSQL (see `PgPostMentionDAO`).
  */
 export const PostMentionDAO: PostMentionDAO = new PgPostMentionDAO();

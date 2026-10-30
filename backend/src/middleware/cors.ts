@@ -38,7 +38,7 @@ export const cors: RequestHandler = (req, res, next) => {
 
     if (req.method !== "OPTIONS") return next();
 
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     res.setHeader("Access-Control-Max-Age", String(PREFLIGHT_MAX_AGE));
     res.status(NO_CONTENT_204).end();

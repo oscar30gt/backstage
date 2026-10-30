@@ -37,15 +37,23 @@ export const errorHandler: ErrorRequestHandler = (e, _, res, next) => {
     res.status(status).json({ error });
 };
 
+/** Message for a username that does not follow the format of the database */
+export const INVALID_USERNAME = "Invalid username: use 3 to 30 lowercase letters, digits or underscores";
+
+/** Messages for the CHECK constraints that user input can break */
+const CONSTRAINT_MESSAGES: Record<string, string> = {
+    users_username_format: INVALID_USERNAME,
+    users_name_length: "name must be at most 50 characters",
+    users_profile_pic_length: "avatar must be at most 2048 characters",
+    users_settings_size: "settings must be at most 4 KB",
+};
+
 /** The status and message of an error */
 function describe(e: any): [number, string] {
     if (e instanceof HttpError) return [e.status, e.message];
     if (e instanceof DuplicateError) return [CONFLICT_409, e.message];
     if (e?.type === "entity.parse.failed") return [BAD_REQUEST_400, "Invalid JSON body"];    // from express.json()
-    if (e?.code === "42501") return [FORBIDDEN_403, "Not allowed"];                          // row level security denied the write
-    if (e?.constraint === "users_username_format") {
-        return [BAD_REQUEST_400, "Invalid username: use 3 to 30 lowercase letters, digits or underscores"];
-    }
+    if (typeof e?.constraint === "string" && Object.hasOwn(CONSTRAINT_MESSAGES, e.constraint)) return [BAD_REQUEST_400, CONSTRAINT_MESSAGES[e.constraint]];
     if (e?.code === "23502") return [BAD_REQUEST_400, `${e.column} is required`];            // null in a NOT NULL column
     if (e?.code === "22P02") return [BAD_REQUEST_400, "Invalid value"];                      // malformed value, e.g. not a uuid
     return [INTERNAL_SERVER_ERROR_500, "Internal error"];

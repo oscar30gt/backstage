@@ -33,7 +33,13 @@ CREATE TABLE users (
     artist_request_status boolean NOT NULL DEFAULT false,
     is_admin boolean NOT NULL DEFAULT false,
     banned   boolean NOT NULL DEFAULT false,
-    CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$')
+    CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$'),
+    CONSTRAINT users_name_length CHECK (char_length(name) <= 50),
+    CONSTRAINT users_profile_pic_length CHECK (char_length(profile_pic) <= 2048),
+    -- Settings are a JSON object of at most 4 KB, so a user cannot fill the database with them
+    CONSTRAINT users_settings_size CHECK (jsonb_typeof(settings) = 'object' AND octet_length(settings::text) <= 4096),
+    -- A pending request always has a date
+    CONSTRAINT users_artist_request_pending CHECK (NOT artist_request_status OR artist_request_date IS NOT NULL)
 );
 
 -- Artists are users with an artist profile (specialization of base users).

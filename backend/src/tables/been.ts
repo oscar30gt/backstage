@@ -66,6 +66,6 @@ export interface BeenDAO {
 
 /**
  * The DAO for the "been" table: the instance to import and use.
- * Backed by PostgreSQL (see {@link PgBeenDAO}).
+ * Backed by PostgreSQL (see `PgBeenDAO`).
  */
 export const BeenDAO: BeenDAO = new PgBeenDAO();

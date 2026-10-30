@@ -11,49 +11,37 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
 pool.on("error", (e) => console.error("Idle database connection lost:", e.message));
 
 /**
- * A connection inside a transaction, run on behalf of a user. Only Database.asUser creates them.
+ * A connection inside a transaction. Only Database.transaction creates them.
  *
  * Usage:
  *
- *     const artists = await Database.asUser(uid, db => ArtistDAO.findAll(db));
+ *     const artists = await Database.transaction(db => ArtistDAO.findAll(db));
  *
- *     await Database.asUser(uid, db => UserDAO.insert(db, user));
+ *     await Database.transaction(async db => {
+ *         await UserDAO.setArtistRequest(db, username, null, false);
+ *         await ArtistDAO.insert(db, artist);
+ *     });
  */
 export class Database {
 
     readonly #client: PoolClient;
 
-    // Private constructor: only Database.asUser creates them
+    // Private constructor: only Database.transaction creates them
     private constructor(client: PoolClient) {
         this.#client = client;
     }
 
     /**
-     * Runs `work` in a transaction as an anonymous user (no Supabase Auth user).
+     * Runs `work` in a transaction.
      * It is committed if `work` succeeds and rolled back if it throws.
      * @param work the function to run in the transaction, given a Database instance
      * @returns what `work` returns
      */
-    static async asAnonymous<T>(work: (db: Database) => Promise<T>): Promise<T> {
-        return Database.asUser(null, work);
-    }
-
-    /**
-     * Runs `work` in a transaction as the given Supabase Auth user (null = anonymous).
-     * It is committed if `work` succeeds and rolled back if it throws.
-     * @param userId the Supabase Auth user ID, or null for anonymous
-     * @param work the function to run in the transaction, given a Database instance
-     * @returns what `work` returns
-     */
-    static async asUser<T>(userId: string | null, work: (db: Database) => Promise<T>): Promise<T> {
+    static async transaction<T>(work: (db: Database) => Promise<T>): Promise<T> {
         const client = await pool.connect();
 
         try {
             await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-
-            // Set current user for row-level security policies.
-            // User is forgotten at COMMIT/ROLLBACK, before the connection is reused.
-            await client.query("SELECT set_config('app.user_id', $1, true)", [userId ?? ""]);
             const result = await work(new Database(client));
 
             await client.query("COMMIT");
