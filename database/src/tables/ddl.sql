@@ -30,14 +30,9 @@ CREATE TABLE users (
     auth_id             uuid NOT NULL UNIQUE,
     settings            jsonb NOT NULL DEFAULT '{}'::jsonb,
     artist_request_date timestamptz,
-    CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$')
-);
-
--- Moderation flags, set by admins only. Users without a row are normal users.
-CREATE TABLE moderation (
-    username text PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
     is_admin boolean NOT NULL DEFAULT false,
-    banned   boolean NOT NULL DEFAULT false
+    banned   boolean NOT NULL DEFAULT false,
+    CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$')
 );
 
 -- Artists are users with an artist profile (specialization of base users).

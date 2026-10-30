@@ -20,14 +20,10 @@ END $$;
 -- ---------------------------------------------------------------------------
 
 -- A fan who is also an admin, and two users who are artists
-INSERT INTO users (username, name, auth_id) VALUES
-    ('oscar', 'Óscar Grimal Torres',   '00000000-0000-0000-0000-000000000001'),
-    ('hugo',  'Hugo García Sánchez',   '00000000-0000-0000-0000-000000000002'),
-    ('marco', 'Marco Benavides Rubia', '00000000-0000-0000-0000-000000000003');
-
--- Only the admin has a moderation row; the others are normal users
-INSERT INTO moderation (username, is_admin) VALUES
-    ('oscar', true);
+INSERT INTO users (username, name, auth_id, is_admin) VALUES
+    ('oscar', 'Óscar Grimal Torres',   '00000000-0000-0000-0000-000000000001', true),
+    ('hugo',  'Hugo García Sánchez',   '00000000-0000-0000-0000-000000000002', false),
+    ('marco', 'Marco Benavides Rubia', '00000000-0000-0000-0000-000000000003', false);
 
 -- One artist with genres and one without
 INSERT INTO artists (username, biography, genres, city) VALUES
@@ -102,7 +98,6 @@ WHERE p.title = 'Gira de otoño';
 -- ---------------------------------------------------------------------------
 
 SELECT 'users' AS table_name, count(*) AS rows, 3 AS expected FROM users
-UNION ALL SELECT 'moderation',    count(*), 1 FROM moderation
 UNION ALL SELECT 'artists',       count(*), 2 FROM artists
 UNION ALL SELECT 'following',     count(*), 2 FROM following
 UNION ALL SELECT 'venues',        count(*), 2 FROM venues

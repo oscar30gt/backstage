@@ -35,10 +35,10 @@ CREATE OR REPLACE FUNCTION app_user() RETURNS text
 LANGUAGE sql STABLE
 AS $$ SELECT username FROM users WHERE auth_id = app_uid() $$;
 
--- Whether the current user is an admin (users without a moderation row are not)
+-- Whether the current user is an admin
 CREATE OR REPLACE FUNCTION app_is_admin() RETURNS boolean
 LANGUAGE sql STABLE
-AS $$ SELECT coalesce((SELECT is_admin FROM moderation WHERE username = app_user()), false) $$;
+AS $$ SELECT coalesce((SELECT is_admin FROM users WHERE username = app_user()), false) $$;
 
 -- Whether the given post belongs to the current user
 CREATE OR REPLACE FUNCTION app_owns_post(post_id bigint) RETURNS boolean
@@ -65,8 +65,7 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- auth_id is compared with app_uid(), not username with app_user(): while signing up
 -- the profile does not exist yet, so app_user() is still NULL.
--- Only the owner can edit or delete a profile, not even admins: they moderate
--- through the moderation table instead.
+-- Only the owner can edit or delete a profile, not even admins.
 
 CREATE POLICY users_select ON users FOR SELECT
     USING (true);
@@ -80,26 +79,6 @@ CREATE POLICY users_update ON users FOR UPDATE
 
 CREATE POLICY users_delete ON users FOR DELETE
     USING (auth_id = (SELECT app_uid()));
-
--- ---------------------------------------------------------------------------
--- moderation: belongs to admins. Anyone can see who is an admin or banned.
--- ---------------------------------------------------------------------------
--- Only admins can add, change or remove rows, so nobody can make themselves admin
--- or unban themselves. The first admin has to be added with a role that bypasses RLS.
--- No recursion: app_is_admin() reads moderation, which only runs moderation_select.
-
-CREATE POLICY moderation_select ON moderation FOR SELECT
-    USING (true);
-
-CREATE POLICY moderation_insert_admin ON moderation FOR INSERT
-    WITH CHECK ((SELECT app_is_admin()));
-
-CREATE POLICY moderation_update_admin ON moderation FOR UPDATE
-    USING ((SELECT app_is_admin()))
-    WITH CHECK ((SELECT app_is_admin()));
-
-CREATE POLICY moderation_delete_admin ON moderation FOR DELETE
-    USING ((SELECT app_is_admin()));
 
 -- ---------------------------------------------------------------------------
 -- artists: belongs to username
@@ -149,7 +128,7 @@ CREATE POLICY posts_update ON posts FOR UPDATE
 CREATE POLICY posts_delete ON posts FOR DELETE
     USING (owner = (SELECT app_user()));
 
--- Admins can delete any post (moderation)
+-- Admins can delete any post
 CREATE POLICY posts_delete_admin ON posts FOR DELETE
     USING ((SELECT app_is_admin()));
 
@@ -215,7 +194,7 @@ CREATE POLICY comments_update ON comments FOR UPDATE
 CREATE POLICY comments_delete ON comments FOR DELETE
     USING (author = (SELECT app_user()));
 
--- Admins can delete any comment (moderation)
+-- Admins can delete any comment
 CREATE POLICY comments_delete_admin ON comments FOR DELETE
     USING ((SELECT app_is_admin()));
 
@@ -250,7 +229,7 @@ CREATE POLICY reports_update ON reports FOR UPDATE
 CREATE POLICY reports_delete ON reports FOR DELETE
     USING (reporter = (SELECT app_user()));
 
--- Admins can see, change and delete any report (moderation)
+-- Admins can see, change and delete any report
 CREATE POLICY reports_select_admin ON reports FOR SELECT
     USING ((SELECT app_is_admin()));
 

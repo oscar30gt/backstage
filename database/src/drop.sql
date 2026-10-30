@@ -10,6 +10,6 @@ END $$;
 
 -- Children first; CASCADE also removes whatever depends on each table
 DROP TABLE IF EXISTS wanna_go, been, reports, post_mentions, likes, comments, concerts,
-                     venues, posts, following, moderation, artists, users CASCADE;
+                     venues, posts, following, artists, users CASCADE;
 
 -- Other entities can be dropped here...
