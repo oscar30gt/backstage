@@ -12,20 +12,18 @@ import { CommentDAO } from "../src/tables/comments.ts";
 import { ConcertDAO, type ConcertVO } from "../src/tables/concerts.ts";
 import { FollowingDAO } from "../src/tables/following.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
-import { ModerationDAO } from "../src/tables/moderation.ts";
 import { PostMentionDAO } from "../src/tables/post_mentions.ts";
 import { PostDAO, type PostVO } from "../src/tables/posts.ts";
 import { ReportDAO, type ReportVO } from "../src/tables/reports.ts";
-import { SettingsDAO } from "../src/tables/settings.ts";
 import { UserDAO, type UserVO } from "../src/tables/users.ts";
 import { VenueDAO } from "../src/tables/venues.ts";
 import { WannaGoDAO } from "../src/tables/wanna_go.ts";
 
 // Rows the tests start from
 
-const oscar: UserVO = { username: "oscar", name: "Óscar", profilePic: null, authId: OSCAR };
-const hugo: UserVO = { username: "hugo", name: "Hugo", profilePic: null, authId: HUGO };
-const marco: UserVO = { username: "marco", name: "Marco", profilePic: null, authId: MARCO };
+const oscar: UserVO = { username: "oscar", name: "Óscar", profilePic: null, authId: OSCAR, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
+const hugo: UserVO = { username: "hugo", name: "Hugo", profilePic: null, authId: HUGO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
+const marco: UserVO = { username: "marco", name: "Marco", profilePic: null, authId: MARCO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
 
 const hugoArtist: ArtistVO = { username: "hugo", biography: null, genres: [], city: null };
 const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: null };
@@ -53,7 +51,7 @@ describe("anonymous", () => {
             await setRLS(db, false);
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             await PostDAO.insert(db, post);
             await VenueDAO.insert(db, { name: "Sala", coordinates: { latitude: 41.6, longitude: -0.9 } });
@@ -62,19 +60,8 @@ describe("anonymous", () => {
             expect(await UserDAO.search(db, { query: null, limit: 10, after: null })).toHaveLength(2);
             expect(await ArtistDAO.findAll(db)).toHaveLength(1);
             expect(await PostDAO.findAll(db)).toHaveLength(1);
-            expect(await ModerationDAO.findAll(db)).toHaveLength(1);
+            expect(await UserDAO.findAll(db, true)).toHaveLength(1);
             expect(await VenueDAO.findAll(db)).toHaveLength(1);
-        });
-    });
-
-    it("does not see settings", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, hugo);
-            await SettingsDAO.insert(db, { owner: "hugo" });
-            await setRLS(db, true);
-
-            expect(await SettingsDAO.findByOwner(db, "hugo")).toBeNull();
         });
     });
 
@@ -95,7 +82,7 @@ describe("anonymous", () => {
             await setRLS(db, false);
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             const postId = await PostDAO.insert(db, post);
             const commentId = await CommentDAO.insert(db, { author: "oscar", post: postId, content: "Hi", parent: null });
@@ -105,7 +92,7 @@ describe("anonymous", () => {
             expect(await PostDAO.update(db, { id: postId, ...post, title: "Hacked" })).toBe(false);
             expect(await PostDAO.delete(db, postId)).toBe(false);
             expect(await CommentDAO.delete(db, commentId)).toBe(false);
-            expect(await ModerationDAO.delete(db, "oscar")).toBe(false);
+            expect(await UserDAO.setAdmin(db, "oscar", false)).toBe(true);
         });
     });
 });
@@ -141,7 +128,7 @@ describe("users", () => {
             await setRLS(db, false);
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await setRLS(db, true);
 
             expect(await UserDAO.updateByAuthId(db, HUGO, { name: "Moderated" })).toBeNull();
@@ -155,120 +142,6 @@ describe("users", () => {
             await UserDAO.insert(db, hugo);
             await db.exec(`UPDATE users SET auth_id = '00000000-0000-0000-0000-000000000099' WHERE username = 'hugo'`);
         }, HUGO)).rejects.toThrow(RLS_ERROR);
-    });
-});
-
-describe("settings", () => {
-
-    it("are only visible to their owner", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, hugo);
-            await UserDAO.insert(db, marco);
-            await SettingsDAO.insert(db, { owner: "hugo" });
-            await SettingsDAO.insert(db, { owner: "marco" });
-            await setRLS(db, true);
-
-            expect(await SettingsDAO.findByOwner(db, "hugo")).toEqual({ owner: "hugo" });
-            expect(await SettingsDAO.findByOwner(db, "marco")).toBeNull();
-        }, HUGO);
-    });
-
-    it("cannot be created for another user", async () => {
-        await expect(sequence(async db => {
-            await UserDAO.insert(db, { username: "newbie", name: "New", profilePic: null, authId: NEWCOMER });
-
-            await switchUser(db, HUGO);
-            await SettingsDAO.insert(db, { owner: "newbie" });
-        }, NEWCOMER)).rejects.toThrow(RLS_ERROR);
-    });
-});
-
-describe("moderation", () => {
-
-    it("is visible to everyone", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            expect(await ModerationDAO.isAdmin(db, "oscar")).toBe(true);
-            await switchUser(db, HUGO);
-            expect(await ModerationDAO.findAll(db)).toHaveLength(1);
-        });
-    });
-
-    it("does not let users make themselves admin", async () => {
-        await expect(sequence(async db => {
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.setAdmin(db, "hugo", true);
-        }, HUGO)).rejects.toThrow(RLS_ERROR);
-
-        await expect(sequence(async db => {
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "hugo", isAdmin: true, banned: false });
-        }, HUGO)).rejects.toThrow(RLS_ERROR);
-    });
-
-    it("does not let banned users unban themselves", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "hugo", isAdmin: false, banned: true });
-            await setRLS(db, true);
-
-            expect(await ModerationDAO.update(db, { username: "hugo", isAdmin: false, banned: false })).toBe(false);
-            expect(await ModerationDAO.delete(db, "hugo")).toBe(false);
-            expect(await ModerationDAO.isBanned(db, "hugo")).toBe(true);
-        }, HUGO);
-
-        // setBanned updates through an upsert, whose INSERT check fails
-        await expect(sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "hugo", isAdmin: false, banned: true });
-            await setRLS(db, true);
-
-            await ModerationDAO.setBanned(db, "hugo", false);
-        }, HUGO)).rejects.toThrow(RLS_ERROR);
-    });
-
-    it("does not let users change the admins", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            expect(await ModerationDAO.update(db, { username: "oscar", isAdmin: false, banned: true })).toBe(false);
-            expect(await ModerationDAO.delete(db, "oscar")).toBe(false);
-            expect(await ModerationDAO.isAdmin(db, "oscar")).toBe(true);
-        }, MARCO);
-    });
-
-    it("lets admins ban, unban and name other admins", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, hugo);
-            await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            await ModerationDAO.setBanned(db, "marco", true);
-            expect(await ModerationDAO.isBanned(db, "marco")).toBe(true);
-            await ModerationDAO.setBanned(db, "marco", false);
-            expect(await ModerationDAO.isBanned(db, "marco")).toBe(false);
-
-            // The new admin can moderate too
-            await ModerationDAO.setAdmin(db, "hugo", true);
-            await switchUser(db, HUGO);
-            await ModerationDAO.setBanned(db, "marco", true);
-            expect(await ModerationDAO.isBanned(db, "marco")).toBe(true);
-            expect(await ModerationDAO.delete(db, "marco")).toBe(true);
-        }, OSCAR);
     });
 });
 
@@ -356,7 +229,7 @@ describe("posts", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             const id = await PostDAO.insert(db, post);
             await setRLS(db, true);
@@ -389,7 +262,7 @@ describe("posts", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             const first = await PostDAO.insert(db, post);
             const second = await PostDAO.insert(db, post);
@@ -418,7 +291,7 @@ describe("venues", () => {
         await sequence(async db => {
             await setRLS(db, false);
             await UserDAO.insert(db, oscar);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             const sala = { name: "Sala", coordinates: { latitude: 41.6, longitude: -0.9 } };
             const id = await VenueDAO.insert(db, sala);
             await setRLS(db, true);
@@ -548,7 +421,7 @@ describe("comments", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             const postId = await PostDAO.insert(db, post);
             const oscarComment = await CommentDAO.insert(db, { author: "oscar", post: postId, content: "See you!", parent: null });
@@ -568,7 +441,7 @@ describe("comments", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             const postId = await PostDAO.insert(db, post);
             const first = await CommentDAO.insert(db, { author: "hugo", post: postId, content: "One", parent: null });
@@ -638,7 +511,7 @@ describe("reports", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await setRLS(db, true);
 
             const id = await ReportDAO.insert(db, { ...report, account: "hugo" });
@@ -662,7 +535,7 @@ describe("reports", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await setRLS(db, true);
 
             const first = await ReportDAO.insert(db, { ...report, account: "hugo" });

@@ -11,11 +11,9 @@ import { CommentDAO } from "../src/tables/comments.ts";
 import { ConcertDAO, type ConcertVO } from "../src/tables/concerts.ts";
 import { FollowingDAO } from "../src/tables/following.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
-import { ModerationDAO } from "../src/tables/moderation.ts";
 import { PostMentionDAO } from "../src/tables/post_mentions.ts";
 import { PostDAO, createPost, type PostVO } from "../src/tables/posts.ts";
 import { ReportDAO } from "../src/tables/reports.ts";
-import { SettingsDAO } from "../src/tables/settings.ts";
 import { UserDAO, type UserVO } from "../src/tables/users.ts";
 import { VenueDAO, type VenueVO } from "../src/tables/venues.ts";
 import { WannaGoDAO } from "../src/tables/wanna_go.ts";
@@ -24,9 +22,9 @@ import type { Database } from "../src/lib/database.ts";
 
 // Rows the tests start from
 
-const oscar: UserVO = { username: "oscar", name: "Óscar Grimal Torres", profilePic: null, authId: OSCAR };
-const hugo: UserVO = { username: "hugo", name: "Hugo García Sánchez", profilePic: "https://pic", authId: HUGO };
-const marco: UserVO = { username: "marco", name: "Marco Benavides Rubia", profilePic: null, authId: MARCO };
+const oscar: UserVO = { username: "oscar", name: "Óscar Grimal Torres", profilePic: null, authId: OSCAR, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
+const hugo: UserVO = { username: "hugo", name: "Hugo García Sánchez", profilePic: "https://pic", authId: HUGO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
+const marco: UserVO = { username: "marco", name: "Marco Benavides Rubia", profilePic: null, authId: MARCO, settings: {}, artistRequestDate: null, isAdmin: false, banned: false };
 
 const hugoArtist: ArtistVO = { username: "hugo", biography: "Indie rock from Zaragoza.", genres: ["indie", "rock"], city: "Zaragoza" };
 const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: "Huesca" };
@@ -135,120 +133,45 @@ describe("UserDAO", () => {
         }, HUGO);
     });
 
+    it("updates settings and the artist request date", async () => {
+        await sequence(async db => {
+            await UserDAO.insert(db, hugo);
+            const requestDate = new Date("2026-10-30T08:00:00.000Z");
+            const settings = { notifications: true, theme: "dark" };
+
+            const updated = await UserDAO.updateByAuthId(db, HUGO, {
+                settings,
+                artistRequestDate: requestDate,
+            });
+
+            expect(updated).toEqual({ ...hugo, settings, artistRequestDate: requestDate });
+        }, HUGO);
+    });
+
+    it("lists and changes administrators and banned users", async () => {
+        await sequence(async db => {
+            await setRLS(db, false);
+            await UserDAO.insert(db, oscar);
+            await UserDAO.insert(db, hugo);
+            await UserDAO.insert(db, marco);
+            expect(await UserDAO.setAdmin(db, "oscar", true)).toBe(true);
+            expect(await UserDAO.setBanned(db, "marco", true)).toBe(true);
+            await setRLS(db, true);
+
+            expect((await UserDAO.findAdmins(db)).map(user => user.username)).toEqual(["oscar"]);
+            expect((await UserDAO.findBanned(db)).map(user => user.username)).toEqual(["marco"]);
+            expect(await UserDAO.isAdmin(db, "oscar")).toBe(true);
+            expect(await UserDAO.isBanned(db, "marco")).toBe(true);
+        });
+    });
+
     it("deletes a user by its authentication account", async () => {
         await sequence(async db => {
             await UserDAO.insert(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
             expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(true);
             expect(await UserDAO.findByUsername(db, "newbie")).toBeNull();
-            expect(await SettingsDAO.findByOwner(db, "newbie")).toBeNull();
             expect(await UserDAO.deleteByAuthId(db, NEWCOMER)).toBe(false);
         }, NEWCOMER);
-    });
-});
-
-describe("SettingsDAO and RegistrationService", () => {
-
-    it("registers a user together with its settings", async () => {
-        await sequence(async db => {
-            await UserDAO.insert(db,
-                { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER, settings: {}, artistRequestDate: null, isAdmin: false, banned: false });
-            expect(await UserDAO.findByUsername(db, "newbie")).not.toBeNull();
-            expect(await SettingsDAO.findByOwner(db, "newbie")).toEqual({ owner: "newbie" });
-        }, NEWCOMER);
-    });
-
-    it("inserts in settings", async () => {
-        await sequence(async db => {
-            await UserDAO.insert(db, { username: "newbie", name: "New User", profilePic: null, authId: NEWCOMER });
-            await SettingsDAO.insert(db, { owner: "newbie" });
-            expect(await SettingsDAO.findByOwner(db, "newbie")).toEqual({ owner: "newbie" });
-        }, NEWCOMER);
-    });
-});
-
-describe("ModerationDAO", () => {
-
-    it("finds the moderation flags of a user", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            expect(await ModerationDAO.findByUsername(db, "oscar")).toEqual({ username: "oscar", isAdmin: true, banned: false });
-            expect(await ModerationDAO.findByUsername(db, "hugo")).toBeNull();
-        });
-    });
-
-    it("lists all rows, admins and banned users", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, hugo);
-            await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await ModerationDAO.insert(db, { username: "marco", isAdmin: false, banned: true });
-            await setRLS(db, true);
-
-            expect(sorted(await ModerationDAO.findAll(db), "username")).toEqual(["marco", "oscar"]);
-            expect(sorted(await ModerationDAO.findAdmins(db), "username")).toEqual(["oscar"]);
-            expect(sorted(await ModerationDAO.findBanned(db), "username")).toEqual(["marco"]);
-        });
-    });
-
-    it("checks whether a user is admin or banned", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            expect(await ModerationDAO.isAdmin(db, "oscar")).toBe(true);
-            expect(await ModerationDAO.isAdmin(db, "hugo")).toBe(false);
-            expect(await ModerationDAO.isBanned(db, "oscar")).toBe(false);
-            expect(await ModerationDAO.isBanned(db, "nobody")).toBe(false);
-        });
-    });
-
-    it("bans and makes admin with setBanned and setAdmin, with or without a row", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            await ModerationDAO.setBanned(db, "hugo", true);
-            expect(await ModerationDAO.findByUsername(db, "hugo")).toEqual({ username: "hugo", isAdmin: false, banned: true });
-
-            // Updates the existing row, keeping banned
-            await ModerationDAO.setAdmin(db, "hugo", true);
-            expect(await ModerationDAO.findByUsername(db, "hugo")).toEqual({ username: "hugo", isAdmin: true, banned: true });
-            expect(sorted(await ModerationDAO.findBanned(db), "username")).toEqual(["hugo"]);
-        }, OSCAR);
-    });
-
-    it("inserts, updates and deletes a row", async () => {
-        await sequence(async db => {
-            await setRLS(db, false);
-            await UserDAO.insert(db, oscar);
-            await UserDAO.insert(db, hugo);
-            await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
-            await setRLS(db, true);
-
-            await ModerationDAO.insert(db, { username: "marco", isAdmin: false, banned: true });
-            expect(await ModerationDAO.isBanned(db, "marco")).toBe(true);
-
-            expect(await ModerationDAO.update(db, { username: "marco", isAdmin: true, banned: false })).toBe(true);
-            expect(await ModerationDAO.isAdmin(db, "marco")).toBe(true);
-            expect(await ModerationDAO.update(db, { username: "hugo", isAdmin: true, banned: false })).toBe(false);
-
-            expect(await ModerationDAO.delete(db, "marco")).toBe(true);
-            expect(await ModerationDAO.findByUsername(db, "marco")).toBeNull();
-        }, OSCAR);
     });
 });
 
@@ -835,7 +758,7 @@ describe("includeBanned", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             await ArtistDAO.insert(db, marcoArtist);
             await FollowingDAO.insert(db, { follower: "oscar", followed: "hugo" });
@@ -852,9 +775,8 @@ describe("includeBanned", () => {
             await CommentDAO.insert(db, { author: "hugo", post: liveId, content: "Thanks!", parent: rootId });
             await BeenDAO.insert(db, { who: "oscar", concert: liveConcert, rating: 5 });
             await WannaGoDAO.insert(db, { who: "oscar", concert: tourConcert });
+            await UserDAO.setBanned(db, "hugo", true);
             await setRLS(db, true);
-
-            await ModerationDAO.setBanned(db, "hugo", true);
 
             // Hidden by default...
             expect(sorted(await allUsers(db), "username")).toEqual(["marco", "oscar"]);
@@ -899,7 +821,7 @@ describe("includeBanned", () => {
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
             await UserDAO.insert(db, marco);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             await ArtistDAO.insert(db, marcoArtist);
             await FollowingDAO.insert(db, { follower: "oscar", followed: "hugo" });
@@ -907,10 +829,10 @@ describe("includeBanned", () => {
             await PostDAO.insert(db, live);
             const tourId = await PostDAO.insert(db, tour);
             await PostMentionDAO.insert(db, { post: tourId, mentioned: "marco" });
+            await UserDAO.setBanned(db, "marco", true);
             await setRLS(db, true);
 
             await ReportDAO.insert(db, { reporter: "oscar", account: "marco", post: null, comment: null, concert: null, reason: null });
-            await ModerationDAO.setBanned(db, "marco", true);
 
             expect(sorted(await FollowingDAO.findByFollowed(db, "hugo"), "follower")).toEqual(["oscar"]);
             expect(await PostMentionDAO.findByPost(db, tourId)).toEqual([]);
@@ -927,14 +849,13 @@ describe("includeBanned", () => {
             await setRLS(db, false);
             await UserDAO.insert(db, oscar);
             await UserDAO.insert(db, hugo);
-            await ModerationDAO.insert(db, { username: "oscar", isAdmin: true, banned: false });
+            await UserDAO.setAdmin(db, "oscar", true);
             await ArtistDAO.insert(db, hugoArtist);
             const postId = await PostDAO.insert(db, live);
             const rootId = await CommentDAO.insert(db, { author: "oscar", post: postId, content: "See you there!", parent: null });
             await CommentDAO.insert(db, { author: "hugo", post: postId, content: "Thanks!", parent: rootId });
+            await UserDAO.setBanned(db, "oscar", true);
             await setRLS(db, true);
-
-            await ModerationDAO.setBanned(db, "oscar", true);
             expect((await CommentDAO.findByPost(db, postId)).map(c => c.author)).toEqual(["hugo"]);
         }, OSCAR);
     });

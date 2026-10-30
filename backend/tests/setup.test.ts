@@ -8,8 +8,8 @@ import { SCHEMA, TESTS_ROLE } from "./utils/constants.ts";
 
 /** Every table of ddl.sql */
 const TABLES = [
-    "artists", "been", "comments", "concerts", "following", "likes", "moderation",
-    "post_mentions", "posts", "reports", "settings", "users", "venues", "wanna_go",
+    "artists", "been", "comments", "concerts", "following", "likes",
+    "post_mentions", "posts", "reports", "users", "venues", "wanna_go",
 ];
 
 /** Runs a query and returns its rows */
@@ -40,7 +40,7 @@ describe("tables/ddl.sql", () => {
     });
 
     it("leaves the tables empty", async () => {
-        // With RLS on, private rows (settings, reports) would not be counted
+        // With RLS on, private report rows would not be counted
         await sequence(async db => {
             await setRLS(db, false);
             for (const table of TABLES) {
@@ -49,20 +49,21 @@ describe("tables/ddl.sql", () => {
         });
     });
 
-    it("keeps is_admin and banned out of users, in moderation", async () => {
+    it("stores settings and moderation flags in users", async () => {
         const columns = await query(
             `SELECT table_name, column_name FROM information_schema.columns
-             WHERE table_schema = $1 AND table_name IN ('users', 'moderation')
+             WHERE table_schema = $1 AND table_name = 'users'
              ORDER BY table_name, ordinal_position`, [SCHEMA]
         );
         expect(columns).toEqual([
-            { table_name: "moderation", column_name: "username" },
-            { table_name: "moderation", column_name: "is_admin" },
-            { table_name: "moderation", column_name: "banned" },
             { table_name: "users", column_name: "username" },
             { table_name: "users", column_name: "name" },
             { table_name: "users", column_name: "profile_pic" },
             { table_name: "users", column_name: "auth_id" },
+            { table_name: "users", column_name: "settings" },
+            { table_name: "users", column_name: "artist_request_date" },
+            { table_name: "users", column_name: "is_admin" },
+            { table_name: "users", column_name: "banned" },
         ]);
     });
 
