@@ -16,7 +16,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- Users, settings and artists
+-- Users, profile settings and artists
 -- ---------------------------------------------------------------------------
 
 -- A fan who is also an admin, and two users who are artists
@@ -28,10 +28,6 @@ INSERT INTO users (username, name, auth_id) VALUES
 -- Only the admin has a moderation row; the others are normal users
 INSERT INTO moderation (username, is_admin) VALUES
     ('oscar', true);
-
--- Every user has exactly one settings row
-INSERT INTO settings (owner)
-SELECT username FROM users;
 
 -- One artist with genres and one without
 INSERT INTO artists (username, biography, genres, city) VALUES
@@ -106,7 +102,6 @@ WHERE p.title = 'Gira de otoño';
 -- ---------------------------------------------------------------------------
 
 SELECT 'users' AS table_name, count(*) AS rows, 3 AS expected FROM users
-UNION ALL SELECT 'settings',      count(*), 3 FROM settings
 UNION ALL SELECT 'moderation',    count(*), 1 FROM moderation
 UNION ALL SELECT 'artists',       count(*), 2 FROM artists
 UNION ALL SELECT 'following',     count(*), 2 FROM following

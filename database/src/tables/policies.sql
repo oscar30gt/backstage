@@ -102,20 +102,6 @@ CREATE POLICY moderation_delete_admin ON moderation FOR DELETE
     USING ((SELECT app_is_admin()));
 
 -- ---------------------------------------------------------------------------
--- settings: belongs to owner. Private, and deleted together with its user.
--- ---------------------------------------------------------------------------
-
-CREATE POLICY settings_select ON settings FOR SELECT
-    USING (owner = (SELECT app_user()));
-
-CREATE POLICY settings_insert ON settings FOR INSERT
-    WITH CHECK (owner = (SELECT app_user()));
-
-CREATE POLICY settings_update ON settings FOR UPDATE
-    USING (owner = (SELECT app_user()))
-    WITH CHECK (owner = (SELECT app_user()));
-
--- ---------------------------------------------------------------------------
 -- artists: belongs to username
 -- ---------------------------------------------------------------------------
 

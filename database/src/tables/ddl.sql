@@ -24,17 +24,13 @@ END $$;
 -- All app users, including artists.
 -- Authentication is handled via Supabase Auth, which generates a unique auth_id for each user.
 CREATE TABLE users (
-    username    text PRIMARY KEY, -- Immutable, lowercase, 3-30 letters/digits/underscores
-    name        text NOT NULL,
-    profile_pic text,
-    auth_id     uuid NOT NULL UNIQUE,
+    username            text PRIMARY KEY, -- Immutable, lowercase, 3-30 letters/digits/underscores
+    name                text NOT NULL,
+    profile_pic         text,
+    auth_id             uuid NOT NULL UNIQUE,
+    settings            jsonb NOT NULL DEFAULT '{}'::jsonb,
+    artist_request_date timestamptz,
     CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$')
-);
-
--- User settings, exactly one row per user (1:1).
-CREATE TABLE settings (
-    owner text PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE
-    -- Extra configuration columns can be added here in the future
 );
 
 -- Moderation flags, set by admins only. Users without a row are normal users.
