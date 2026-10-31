@@ -35,7 +35,7 @@ export const GET: RequestHandler = async (req, res) => {
         return [artists, await ArtistDAO.count(db, filter)] as const;
     });
 
-    const page = toPage(artists, pageSize);
+    const page = toPage(artists, pageSize, "username");
     res.json({ following: page.rows, total, nextCursor: page.nextCursor });
 };
 

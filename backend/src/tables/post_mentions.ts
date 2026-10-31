@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgPostMentionDAO } from "./impl/postgres/post_mentions.ts";
 
 
@@ -29,9 +30,19 @@ export type PostMentionVO = {
 
 /**
  * Data Access Object (DAO) interface for the "post_mentions" table.
- * Reads hide banned users and their content, unless includeBanned is true.
+ * The mentions of a post are read through `PostDAO` (`PostDetails.mentions`).
  */
-export interface PostMentionDAO {}
+export interface PostMentionDAO {
+
+    // ---- Writes ----
+
+    /**
+     * Mentions the artists in a post, in a single query. Usernames that are not of a visible
+     * artist (not banned) are skipped, and so are repeated ones.
+     * @returns the usernames of the artists mentioned, sorted
+     */
+    insertAll(db: Database, post: number, mentioned: string[]): Promise<string[]>;
+}
 
 /**
  * The DAO for the "post_mentions" table: the instance to import and use.

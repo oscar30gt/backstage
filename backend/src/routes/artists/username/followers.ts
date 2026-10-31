@@ -26,7 +26,7 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
         const total = await UserDAO.count(db, filter);
         if (viewer?.username !== artist.username) return { total };
 
-        const page = toPage(await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }), pageSize);
+        const page = toPage(await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }), pageSize, "username");
         return { followers: page.rows.map(toProfile), total, nextCursor: page.nextCursor };
     });
     res.json(body);

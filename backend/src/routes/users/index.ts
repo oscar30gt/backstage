@@ -27,7 +27,7 @@ export const GET: RequestHandler = async (req, res) => {
         return [isAdmin, users, await UserDAO.count(db, filter, isAdmin)] as const;
     });
 
-    const page = toPage(users, pageSize);
+    const page = toPage(users, pageSize, "username");
     res.json({ users: page.rows.map(isAdmin ? toModerated : toProfile), total, nextCursor: page.nextCursor });
 };
 

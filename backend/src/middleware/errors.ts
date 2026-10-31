@@ -48,12 +48,18 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
     users_settings_size: "settings must be at most 4 KB",
 };
 
+/** Messages for the foreign keys that user input can break, which point to something that does not exist */
+const MISSING_REFERENCE_MESSAGES: Record<string, string> = {
+    concerts_venue_fkey: "Venue not found",
+};
+
 /** The status and message of an error */
 function describe(e: any): [number, string] {
     if (e instanceof HttpError) return [e.status, e.message];
     if (e instanceof DuplicateError) return [CONFLICT_409, e.message];
     if (e?.type === "entity.parse.failed") return [BAD_REQUEST_400, "Invalid JSON body"];    // from express.json()
     if (typeof e?.constraint === "string" && Object.hasOwn(CONSTRAINT_MESSAGES, e.constraint)) return [BAD_REQUEST_400, CONSTRAINT_MESSAGES[e.constraint]];
+    if (e?.code === "23503" && Object.hasOwn(MISSING_REFERENCE_MESSAGES, e.constraint)) return [NOT_FOUND_404, MISSING_REFERENCE_MESSAGES[e.constraint]];
     if (e?.code === "23502") return [BAD_REQUEST_400, `${e.column} is required`];            // null in a NOT NULL column
     if (e?.code === "22P02") return [BAD_REQUEST_400, "Invalid value"];                      // malformed value, e.g. not a uuid
     return [INTERNAL_SERVER_ERROR_500, "Internal error"];

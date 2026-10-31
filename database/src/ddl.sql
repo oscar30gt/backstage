@@ -73,13 +73,15 @@ CREATE TABLE posts (
     genre            text,
     age_rating       smallint,
     comments_enabled boolean NOT NULL DEFAULT true,
-    owner            text NOT NULL REFERENCES artists(username) ON DELETE CASCADE
+    owner            text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
+    creation_date    timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Places where concerts take place. Coordinates are stored as a
 -- geography point so distances are computed in meters.
+-- Ids are not generated: they come from the external API the venue is taken from.
 CREATE TABLE venues (
-    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id          bigint PRIMARY KEY,
     name        text NOT NULL,
     coordinates geography(Point, 4326) NOT NULL
 );
@@ -89,7 +91,7 @@ CREATE TABLE concerts (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     post        bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     venue       bigint REFERENCES venues(id) ON DELETE SET NULL,
-    start_time  timestamp NOT NULL,
+    start_time  timestamp NOT NULL, -- Dates are relative to the venue's timezone so everyone sees the same time.
     end_time    timestamp,
     min_price   smallint,
     max_price   smallint,
@@ -176,7 +178,7 @@ CREATE TABLE wanna_go (
 -- gets its own index. The rest support foreign key joins and frequent filters.
 
 CREATE INDEX idx_posts_owner             ON posts(owner);               -- findByOwner, findByArtist
-CREATE INDEX idx_posts_genre             ON posts(genre);               -- findByGenre
+CREATE INDEX idx_posts_genre             ON posts(genre);               -- genres filter of posts
 CREATE INDEX idx_concerts_post           ON concerts(post);             -- findByPost, findSingle, findTours
 CREATE INDEX idx_concerts_venue          ON concerts(venue);            -- ON DELETE SET NULL of venues
 CREATE INDEX idx_comments_author         ON comments(author);           -- ON DELETE CASCADE of users

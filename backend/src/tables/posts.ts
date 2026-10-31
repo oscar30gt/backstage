@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgPostDAO } from "./impl/postgres/posts.ts";
 
 
@@ -9,17 +10,18 @@ import { PgPostDAO } from "./impl/postgres/posts.ts";
  *
  * Posts created by artists. A post announces one concert (single) or several (tour).
  *
- * | Column           | Type     | Constraints          |
- * | ---------------- | -------- | -------------------- |
- * | id               | int8     | Primary, Identity    |
- * | title            | text     |                      |
- * | description      | text     | Nullable             |
- * | banner_pic       | text     | Nullable             |
- * | theme_color      | text     | Default '#000000'    |
- * | genre            | text     | Nullable             |
- * | age_rating       | smallint | Nullable             |
- * | comments_enabled | bool     | Default true         |
- * | owner            | text     | FK artists(username) |
+ * | Column           | Type        | Constraints               |
+ * | ---------------- | ----------- | ------------------------- |
+ * | id               | int8        | Primary, Identity         |
+ * | title            | text        |                           |
+ * | description      | text        | Nullable                  |
+ * | banner_pic       | text        | Nullable                  |
+ * | theme_color      | text        | Default '#000000'         |
+ * | genre            | text        | Nullable                  |
+ * | age_rating       | smallint    | Nullable                  |
+ * | comments_enabled | bool        | Default true              |
+ * | owner            | text        | FK artists(username)      |
+ * | creation_date    | timestamptz | Default CURRENT_TIMESTAMP |
  */
 export type PostVO = {
 
@@ -49,6 +51,57 @@ export type PostVO = {
 
     /** Username of the artist who created the post (FK) */
     owner: string;
+
+    /** When the post was created */
+    creationDate: Date;
+}
+
+/** Fields accepted when creating a post; the database generates the id and the creation date */
+export type NewPost = Omit<PostVO, "id" | "creationDate">;
+
+/**
+ * A post with its mentions and the number of its concerts, read in the same query.
+ */
+export type PostDetails = PostVO & {
+
+    /** Usernames of the artists mentioned in the post, sorted. Banned artists are left out */
+    mentions: string[];
+
+    /** Number of concerts of the post */
+    concertCount: number;
+}
+
+
+/** The posts a search matches, on every page */
+export type PostFilter = {
+
+    /** Only the posts owned by, or mentioning, at least one of these artists. Null to list every post */
+    artists: string[] | null;
+
+    /** Only the posts created on this UTC day (YYYY-MM-DD) or later. Null for no limit */
+    createdFrom: string | null;
+
+    /** Only the posts created on this UTC day (YYYY-MM-DD) or before. Null for no limit */
+    createdUntil: string | null;
+
+    /** Only the posts without age rating, or with one up to this age. Null for every age */
+    maxAgeRating: number | null;
+
+    /** Only the posts with one of these genres. Null to list every genre */
+    genres: string[] | null;
+
+    /** Only the tours (several concerts) or the singles (one concert). Null to list both */
+    type: "tour" | "single" | null;
+}
+
+/** A search of posts, one page at a time */
+export type PostSearch = PostFilter & {
+
+    /** Maximum number of posts in the page */
+    limit: number;
+
+    /** Id of the post after which the page starts, or null for the first page */
+    after: number | null;
 }
 
 
@@ -60,7 +113,39 @@ export type PostVO = {
  * Reads hide banned users and their content, unless includeBanned is true.
  * Lists are sorted by id, newest first.
  */
-export interface PostDAO {}
+export interface PostDAO {
+
+    // ---- Reads ----
+
+    /** Finds a post given its id, with its mentions and number of concerts, or null if there is none */
+    findById(db: Database, id: number, includeBanned?: boolean): Promise<PostDetails | null>;
+
+    /**
+     * Lists the posts that match the search, with their mentions and number of concerts, one page at a time.
+     * @returns the list of posts
+     */
+    search(db: Database, search: PostSearch): Promise<PostDetails[]>;
+
+    /**
+     * Counts the posts that match the filter, on every page.
+     * @returns the number of posts
+     */
+    count(db: Database, filter: PostFilter): Promise<number>;
+
+    // ---- Writes ----
+
+    /**
+     * Inserts a new post. Its owner must be an artist.
+     * @returns the post, with its generated id and creation date
+     */
+    insert(db: Database, post: NewPost): Promise<PostVO>;
+
+    /**
+     * Deletes a post, along with everything that references it (concerts, mentions, comments...).
+     * @returns whether there was such post
+     */
+    delete(db: Database, id: number): Promise<boolean>;
+}
 
 /**
  * The DAO for the "posts" table: the instance to import and use.

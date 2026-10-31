@@ -33,7 +33,7 @@ export const GET: RequestHandler = async (req, res) => {
         return [artists, await ArtistDAO.count(db, filter, isAdmin)] as const;
     });
 
-    const page = toPage(artists, pageSize);
+    const page = toPage(artists, pageSize, "username");
     res.json({ artists: page.rows, total, nextCursor: page.nextCursor });
 };
 

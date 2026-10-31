@@ -2,8 +2,12 @@
 
 import { Database } from "../../src/lib/database.ts";
 import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
+import { ConcertDAO, type NewConcert } from "../../src/tables/concerts.ts";
 import { FollowingDAO } from "../../src/tables/following.ts";
+import { PostDAO, type NewPost } from "../../src/tables/posts.ts";
+import { PostMentionDAO } from "../../src/tables/post_mentions.ts";
 import { UserDAO, type UserVO } from "../../src/tables/users.ts";
+import { VenueDAO, type VenueVO } from "../../src/tables/venues.ts";
 
 /** Every table of ddl.sql */
 export const TABLES = [
@@ -41,6 +45,23 @@ export const admin: UserVO = { ...oscar, isAdmin: true };
 export const hugoArtist: ArtistVO = { username: "hugo", biography: "Indie rock from Zaragoza.", genres: ["indie", "rock"], city: "Zaragoza" };
 export const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: "Huesca" };
 
+/** A venue in Zaragoza */
+export const ebro: VenueVO = { id: 1, name: "Sala del Ebro", coordinates: { latitude: 41.6488, longitude: -0.8891 } };
+
+/** A venue in Huesca, about 66 km from ebro */
+export const alto: VenueVO = { id: 2, name: "Auditorio Alto", coordinates: { latitude: 42.1401, longitude: -0.4089 } };
+
+/** A post of hugo, with every optional field empty */
+export const hugoPost: NewPost = {
+    title: "Hugo en directo", description: null, bannerPic: null, themeColor: "#000000",
+    genre: null, ageRating: null, commentsEnabled: true, owner: "hugo",
+};
+
+/** A concert at ebro, with only the required fields */
+export const ebroConcert: Omit<NewConcert, "post"> = {
+    venue: 1, startTime: "2027-01-15T21:00:00", endTime: null, minPrice: null, maxPrice: null, ticketsUrl: null,
+};
+
 /** Inserts the users, in one transaction */
 export const givenUsers = (...users: UserVO[]): Promise<void> =>
     Database.transaction(async db => {
@@ -57,6 +78,24 @@ export const givenArtists = (...artists: ArtistVO[]): Promise<void> =>
 export const givenFollows = (...follows: [string, string][]): Promise<void> =>
     Database.transaction(async db => {
         for (const [follower, followed] of follows) await FollowingDAO.insert(db, follower, followed);
+    });
+
+/** Inserts the venues, in one transaction */
+export const givenVenues = (...venues: VenueVO[]): Promise<void> =>
+    Database.transaction(async db => {
+        for (const vo of venues) await VenueDAO.insert(db, vo);
+    });
+
+/**
+ * Inserts a post with its concerts and mentions, in one transaction. Its owner, venues and mentioned artists must exist.
+ * @returns the id of the post
+ */
+export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = [ebroConcert], mentions: string[] = []): Promise<number> =>
+    Database.transaction(async db => {
+        const { id } = await PostDAO.insert(db, post);
+        await ConcertDAO.insertAll(db, concerts.map(concert => ({ ...concert, post: id })));
+        if (mentions.length > 0) await PostMentionDAO.insertAll(db, id, mentions);
+        return id;
     });
 
 /** Reads a user, banned or not, in its own transaction */

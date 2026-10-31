@@ -1,0 +1,216 @@
+// The Posts section of API_REFERENCE.md: the search, creation and deletion of posts.
+
+import { describe, expect, it, vi } from "vitest";
+import { useTestDatabase } from "./utils/test-database.ts";
+import { startApi } from "./utils/api.ts";
+import {
+    HUGO, MARCO, NEWCOMER, OSCAR, admin, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues,
+    hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
+} from "./utils/sample-data.ts";
+
+vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
+
+const testDb = useTestDatabase(import.meta.url);
+const request = startApi();
+
+/** oscar as a fan, hugo and marco as artists, and the venue ebro */
+async function givenWorld(): Promise<void> {
+    await givenUsers(oscar, hugo, marco);
+    await givenArtists(hugoArtist, marcoArtist);
+    await givenVenues(ebro);
+}
+
+/** What the API should answer about hugoPost, with the given id and number of dates */
+const hugoPostRes = (id: number, dates = 1) => ({
+    id, title: "Hugo en directo", description: null, banner: null, theme: "#000000", genre: null, ageRating: null,
+    commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates,
+});
+
+describe("GET /posts", () => {
+
+    const ids = (res: { body: { posts: { id: number }[] } }) => res.body.posts.map(p => p.id);
+
+    it("lists every post newest first, with the total", async () => {
+        await givenWorld();
+        await givenPost(hugoPost);
+        await givenPost(hugoPost);
+        expect(await request("GET", "/posts")).toEqual({
+            status: 200, body: { posts: [hugoPostRes(2), hugoPostRes(1)], total: 2, nextCursor: null },
+        });
+    });
+
+    it("pages with limit and the cursor, keeping the total of every page", async () => {
+        await givenWorld();
+        await givenPost(hugoPost);
+        await givenPost(hugoPost);
+        const first = await request("GET", "/posts?limit=1");
+        expect([ids(first), first.body.total, first.body.nextCursor]).toEqual([[2], 2, 2]);
+        const second = await request("GET", "/posts?limit=1&after=2");
+        expect([ids(second), second.body.total, second.body.nextCursor]).toEqual([[1], 2, null]);
+    });
+
+    it("filters by artists, creation days, age rating, genres and type", async () => {
+        await givenWorld();
+        const rock = await givenPost({ ...hugoPost, genre: "rock", ageRating: 18 });
+        const tour = await givenPost(hugoPost, [ebroConcert, ebroConcert], ["marco"]);
+        const marcos = await givenPost({ ...hugoPost, owner: "marco", genre: "pop" });
+        await testDb.admin.query(`UPDATE sisinf_dev.posts SET creation_date = '2026-10-30T12:00:00Z' WHERE id = $1`, [rock]);
+
+        expect(ids(await request("GET", "/posts?artists=marco"))).toEqual([marcos, tour]);
+        expect(ids(await request("GET", "/posts?artists=MARCO,%20nobody"))).toEqual([marcos, tour]);
+        expect(ids(await request("GET", "/posts?published_after=2026-10-30&published_before=2026-10-30"))).toEqual([rock]);
+        expect(ids(await request("GET", "/posts?published_before=2026-10-29"))).toEqual([]);
+        expect(ids(await request("GET", "/posts?max_age_rating=16"))).toEqual([marcos, tour]);
+        expect(ids(await request("GET", "/posts?genres=ROCK,pop"))).toEqual([marcos, rock]);
+        expect(ids(await request("GET", "/posts?type=tour"))).toEqual([tour]);
+        expect(ids(await request("GET", "/posts?type=single&artists=hugo"))).toEqual([rock]);
+    });
+
+    it("hides the posts of banned artists, even from admins", async () => {
+        await givenUsers(admin, { ...hugo, banned: true });
+        await givenArtists(hugoArtist);
+        await givenVenues(ebro);
+        await givenPost(hugoPost);
+        expect((await request("GET", "/posts", { token: OSCAR })).body).toEqual({ posts: [], total: 0, nextCursor: null });
+    });
+
+    it("answers 400 if a parameter is not valid, or one is repeated", async () => {
+        for (const query of [
+            "limit=abc", "after=abc", "published_after=2026-02-30", "published_before=30-10-2026",
+            "max_age_rating=adult", "type=album", "genres=a&genres=b",
+        ]) {
+            expect((await request("GET", `/posts?${query}`)).status, query).toBe(400);
+        }
+    });
+});
+
+describe("POST /posts", () => {
+
+    const body = {
+        title: "Gira de otoño", description: "Two dates across Aragón.", banner: "https://example.com/gira.png",
+        theme: "#1a2b3c", genre: " Indie ", ageRating: 16, commentsEnabled: false, mentions: ["marco"],
+        dates: [
+            { venue: 1, startTime: "2027-03-08T20:00:00Z", endTime: "2027-03-08T22:00", minPrice: 15, maxPrice: 30, ticketsUrl: "https://example.com/t" },
+            { venue: 1, startTime: "2027-03-01T20:00:00" },
+        ],
+    };
+
+    it("creates the post with its dates and mentions, and returns it", async () => {
+        await givenWorld();
+        const res = await request("POST", "/posts", { token: HUGO, body });
+        const post = {
+            id: 1, title: body.title, description: body.description, banner: body.banner, theme: body.theme,
+            genre: "indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
+            mentions: ["marco"], dates: 2,
+        };
+        expect(res).toEqual({ status: 201, body: { post } });
+        expect((await request("GET", "/posts/1")).body).toEqual({ post });
+
+        // The time zone is dropped: times are the local time of the venue
+        const { rows } = await testDb.admin.query(`SELECT to_char(start_time, 'YYYY-MM-DD HH24:MI') AS start FROM sisinf_dev.concerts WHERE id = 1`);
+        expect(rows).toEqual([{ start: "2027-03-08 20:00" }]);
+    });
+
+    it("fills the optional fields with their defaults", async () => {
+        await givenWorld();
+        const res = await request("POST", "/posts", { token: HUGO, body: { title: "Hugo en directo", theme: "#000000", dates: [{ venue: 1, startTime: "2027-01-15T21:00" }] } });
+        expect(res).toEqual({ status: 201, body: { post: hugoPostRes(1) } });
+    });
+
+    it("answers 400 if a field is missing or not valid", async () => {
+        await givenWorld();
+        const date = body.dates[1];
+        for (const changes of [
+            { title: undefined }, { title: "" }, { description: "" }, { banner: "x".repeat(2049) }, { theme: "black" },
+            { theme: "#12345" }, { genre: 5 }, { ageRating: -1 }, { ageRating: 100 }, { ageRating: 1.5 }, { commentsEnabled: "no" },
+            { mentions: "marco" }, { mentions: [""] }, { mentions: Array(21).fill("marco") },
+            { dates: undefined }, { dates: [] }, { dates: Array(101).fill(date) }, { dates: [{ ...date, venue: undefined }] },
+            { dates: [{ ...date, venue: "1" }] }, { dates: [{ ...date, startTime: undefined }] },
+            { dates: [{ ...date, startTime: "2027-02-30T20:00" }] }, { dates: [{ ...date, startTime: "tomorrow" }] },
+            { dates: [{ ...date, endTime: "2027-03-01T19:00" }] }, { dates: [{ ...date, minPrice: -1 }] },
+            { dates: [{ ...date, maxPrice: 40000 }] }, { dates: [{ ...date, minPrice: 30, maxPrice: 15 }] },
+            { dates: [{ ...date, ticketsUrl: "" }] }, { mentions: ["hugo"] },
+        ]) {
+            const res = await request("POST", "/posts", { token: HUGO, body: { ...body, ...changes } });
+            expect(res.status, JSON.stringify(changes).slice(0, 100)).toBe(400);
+        }
+        expect((await request("GET", "/posts")).body.total).toBe(0);
+    });
+
+    it("answers 401 without token, 403 to banned users and non-artists, and 404 if the user has not signed up", async () => {
+        await givenWorld();
+        const BANNED = "00000000-0000-0000-0000-000000000009";
+        await givenUsers({ ...oscar, username: "banned", authId: BANNED, banned: true });
+        expect((await request("POST", "/posts", { body })).status).toBe(401);
+        expect((await request("POST", "/posts", { token: BANNED, body })).status).toBe(403);
+        expect(await request("POST", "/posts", { token: OSCAR, body })).toEqual({ status: 403, body: { error: "Only artists can create posts" } });
+        expect((await request("POST", "/posts", { token: NEWCOMER, body })).status).toBe(404);
+    });
+
+    it("answers 404 if a venue or a mentioned artist does not exist, creating nothing", async () => {
+        await givenWorld();
+        expect(await request("POST", "/posts", { token: HUGO, body: { ...body, dates: [{ ...body.dates[0], venue: 9 }] } }))
+            .toEqual({ status: 404, body: { error: "Venue not found" } });
+        for (const mentions of [["nobody"], ["oscar"]]) {
+            expect(await request("POST", "/posts", { token: HUGO, body: { ...body, mentions } }), mentions[0])
+                .toEqual({ status: 404, body: { error: "Mentioned artist not found" } });
+        }
+        expect((await request("GET", "/posts")).body.total).toBe(0);
+    });
+});
+
+describe("GET /posts/:id", () => {
+
+    it("returns the post", async () => {
+        await givenWorld();
+        const id = await givenPost(hugoPost);
+        expect(await request("GET", `/posts/${id}`)).toEqual({ status: 200, body: { post: hugoPostRes(id) } });
+    });
+
+    it("answers 404 if there is no such post, the id is not valid, or its owner is banned", async () => {
+        await givenUsers(admin, { ...hugo, banned: true });
+        await givenArtists(hugoArtist);
+        await givenVenues(ebro);
+        const id = await givenPost(hugoPost);
+        for (const path of [`/posts/${id}`, "/posts/9", "/posts/abc"]) {
+            expect(await request("GET", path, { token: OSCAR }), path).toEqual({ status: 404, body: { error: "Post not found" } });
+        }
+    });
+});
+
+describe("DELETE /posts/:id", () => {
+
+    it("deletes the post, for its owner", async () => {
+        await givenWorld();
+        const id = await givenPost(hugoPost);
+        expect(await request("DELETE", `/posts/${id}`, { token: HUGO })).toEqual({ status: 204, body: null });
+        expect((await request("GET", `/posts/${id}`)).status).toBe(404);
+    });
+
+    it("deletes any post for admins, even of banned artists", async () => {
+        await givenUsers(admin, { ...hugo, banned: true });
+        await givenArtists(hugoArtist);
+        await givenVenues(ebro);
+        const id = await givenPost(hugoPost);
+        expect((await request("DELETE", `/posts/${id}`, { token: OSCAR })).status).toBe(204);
+    });
+
+    it("answers 404 to other users, and if there is no such post", async () => {
+        await givenWorld();
+        const id = await givenPost(hugoPost);
+        expect(await request("DELETE", `/posts/${id}`, { token: MARCO })).toEqual({ status: 404, body: { error: "Post not found" } });
+        expect((await request("DELETE", `/posts/${id}`, { token: OSCAR })).status).toBe(404);
+        expect((await request("DELETE", "/posts/9", { token: HUGO })).status).toBe(404);
+        expect((await request("GET", `/posts/${id}`)).status).toBe(200);
+    });
+
+    it("answers 401 without token, 403 to banned users and 404 if the user has not signed up", async () => {
+        await givenUsers({ ...hugo, banned: true });
+        await givenArtists(hugoArtist);
+        await givenVenues(ebro);
+        const id = await givenPost(hugoPost);
+        expect((await request("DELETE", `/posts/${id}`)).status).toBe(401);
+        expect((await request("DELETE", `/posts/${id}`, { token: HUGO })).status).toBe(403);
+        expect((await request("DELETE", `/posts/${id}`, { token: NEWCOMER })).status).toBe(404);
+    });
+});

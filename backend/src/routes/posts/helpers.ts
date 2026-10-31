@@ -1,0 +1,159 @@
+// Helpers shared by the routes under /api/posts. Not a route: it only converts, validates and finds posts.
+
+import type { Database } from "../../lib/database.ts";
+import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
+import type { NewConcert } from "../../tables/concerts.ts";
+import { PostDAO, type NewPost, type PostDetails } from "../../tables/posts.ts";
+import { toGenres } from "../artists/helpers.ts";
+import { parseId } from "../pagination.ts";
+import { isNonemptyString } from "../users/helpers.ts";
+
+
+// -------- Responses ------------------------------------------------------------------
+
+
+/**
+ * What the API shows of a post: the same for everyone.
+ */
+export type PostRes = {
+    id: number;
+    title: string;
+    description: string | null;
+    banner: string | null;
+    theme: string;
+    genre: string | null;
+    ageRating: number | null;
+    commentsEnabled: boolean;
+    owner: string;
+    creationDate: Date;
+    mentions: string[];
+    dates: number;
+};
+
+/**
+ * Converts a post with its mentions and number of concerts to what the API shows of a post.
+ */
+export function toPostRes(post: PostDetails): PostRes {
+    return {
+        id: post.id, title: post.title, description: post.description, banner: post.bannerPic, theme: post.themeColor,
+        genre: post.genre, ageRating: post.ageRating, commentsEnabled: post.commentsEnabled, owner: post.owner,
+        creationDate: post.creationDate, mentions: post.mentions, dates: post.concertCount,
+    };
+}
+
+// -------- Validation -----------------------------------------------------------------
+
+/** Most concerts a post can have */
+const MAX_DATES = 100;
+
+/** Most artists a post can mention */
+const MAX_MENTIONS = 20;
+
+/** Longest URL accepted, as for avatars */
+const MAX_URL_LENGTH = 2048;
+
+/** Highest age rating */
+const MAX_AGE_RATING = 99;
+
+/** Highest ticket price (the column is a smallint) */
+const MAX_PRICE = 32767;
+
+/** A hex color, e.g. #1a2b3c */
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+/** A date and time, with optional seconds and time zone (which is ignored) */
+const DATE_TIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
+
+/** Whether a day and time (YYYY-MM-DDTHH:MM...) exist in the calendar, read as UTC. e.g. not February 30 */
+const exists = (day: string, time = "00:00"): boolean => {
+    const date = new Date(`${day}T${time}Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day);
+};
+
+/** Whether the value is missing, null, or non-empty text up to `maxLength` characters */
+const isOptionalText = (value: unknown, maxLength = Infinity): boolean =>
+    value === undefined || value === null || (isNonemptyString(value) && value.length <= maxLength);
+
+/** Whether the value is missing, null, or an integer from 0 to `max` */
+const isOptionalInteger = (value: unknown, max: number): boolean =>
+    value === undefined || value === null || (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max);
+
+/**
+ * Reads a date and time in the local time of the venue, dropping its time zone if sent.
+ * @returns the date and time as YYYY-MM-DDTHH:MM[:SS], and its value to compare it
+ * @throws HttpError 400 if it is not one
+ */
+function readLocalTime(value: unknown, field: string): { text: string; time: number } {
+    const match = typeof value === "string" ? value.match(DATE_TIME) : null;
+    const [, day, time, seconds = ""] = match ?? [];
+    if (!match || !exists(day, time + seconds)) throw new HttpError(BAD_REQUEST_400, `${field} must be a date and time (YYYY-MM-DDTHH:MM:SS)`);
+    return { text: `${day}T${time}${seconds}`, time: Date.parse(`${day}T${time}${seconds}Z`) };
+}
+
+/**
+ * Reads one of the dates of a post: a concert, without its post.
+ * @throws HttpError 400 if a field is not valid
+ */
+function readDate(value: unknown, index: number): Omit<NewConcert, "post"> {
+    const field = (name: string) => `dates[${index}].${name}`;
+    const date = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+    const { venue, startTime, endTime = null, minPrice = null, maxPrice = null, ticketsUrl = null } = date;
+
+    if (!Number.isSafeInteger(venue) || (venue as number) <= 0) throw new HttpError(BAD_REQUEST_400, `${field("venue")} must be the id of a venue`);
+    const start = readLocalTime(startTime, field("startTime"));
+    const end = endTime === null ? null : readLocalTime(endTime, field("endTime"));
+    if (end !== null && end.time < start.time) throw new HttpError(BAD_REQUEST_400, `${field("endTime")} must not be before startTime`);
+    if (!isOptionalInteger(minPrice, MAX_PRICE)) throw new HttpError(BAD_REQUEST_400, `${field("minPrice")} must be an integer from 0 to ${MAX_PRICE}, or null`);
+    if (!isOptionalInteger(maxPrice, MAX_PRICE)) throw new HttpError(BAD_REQUEST_400, `${field("maxPrice")} must be an integer from 0 to ${MAX_PRICE}, or null`);
+    if (minPrice !== null && maxPrice !== null && (minPrice as number) > (maxPrice as number)) throw new HttpError(BAD_REQUEST_400, `${field("minPrice")} must not be above maxPrice`);
+    if (!isOptionalText(ticketsUrl, MAX_URL_LENGTH)) throw new HttpError(BAD_REQUEST_400, `${field("ticketsUrl")} must be non-empty text up to ${MAX_URL_LENGTH} characters, or null`);
+
+    return {
+        venue: venue as number, startTime: start.text, endTime: end?.text ?? null,
+        minPrice: minPrice as number | null, maxPrice: maxPrice as number | null, ticketsUrl: ticketsUrl as string | null,
+    };
+}
+
+/**
+ * Reads the body of a new post: the post without its owner, the usernames it mentions and its dates.
+ * @throws HttpError 400 if a field is missing or not valid
+ */
+export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; mentions: string[]; dates: Omit<NewConcert, "post">[] } {
+    const {
+        title, description = null, banner = null, theme, genre = null, ageRating = null,
+        commentsEnabled = true, mentions = [], dates,
+    } = (body ?? {}) as Record<string, unknown>;
+
+    if (!isNonemptyString(title)) throw new HttpError(BAD_REQUEST_400, "title is required");
+    if (!isOptionalText(description)) throw new HttpError(BAD_REQUEST_400, "description must be non-empty text or null");
+    if (!isOptionalText(banner, MAX_URL_LENGTH)) throw new HttpError(BAD_REQUEST_400, `banner must be non-empty text up to ${MAX_URL_LENGTH} characters, or null`);
+    if (typeof theme !== "string" || !HEX_COLOR.test(theme)) throw new HttpError(BAD_REQUEST_400, "theme must be a hex color, e.g. #1a2b3c");
+    if (!isOptionalText(genre)) throw new HttpError(BAD_REQUEST_400, "genre must be non-empty text or null");
+    if (!isOptionalInteger(ageRating, MAX_AGE_RATING)) throw new HttpError(BAD_REQUEST_400, `ageRating must be an integer from 0 to ${MAX_AGE_RATING}, or null`);
+    if (typeof commentsEnabled !== "boolean") throw new HttpError(BAD_REQUEST_400, "commentsEnabled must be true or false");
+    if (!Array.isArray(mentions) || !mentions.every(isNonemptyString) || mentions.length > MAX_MENTIONS) throw new HttpError(BAD_REQUEST_400, `mentions must be a list of up to ${MAX_MENTIONS} usernames`);
+    if (!Array.isArray(dates) || dates.length === 0 || dates.length > MAX_DATES) throw new HttpError(BAD_REQUEST_400, `dates must be a list of 1 to ${MAX_DATES} concerts`);
+
+    return {
+        post: {
+            title, description: description as string | null, bannerPic: banner as string | null, themeColor: theme,
+            genre: genre === null ? null : toGenres([genre as string])[0], ageRating: ageRating as number | null, commentsEnabled,
+        },
+        mentions: [...new Set(mentions)],
+        dates: dates.map(readDate),
+    };
+}
+
+// -------- Posts of the request -------------------------------------------------------
+
+/**
+ * The post in the path. Used by the routes under /api/posts/:id.
+ * @param includeBanned whether the posts of banned artists are found too
+ * @throws HttpError 404 if there is no such post, or the id is not a positive integer
+ */
+export async function findPost(db: Database, id: string, includeBanned = false): Promise<PostDetails> {
+    const postId = parseId(id);
+    const post = postId === null ? null : await PostDAO.findById(db, postId, includeBanned);
+    if (!post) throw new HttpError(NOT_FOUND_404, "Post not found");
+    return post;
+}

@@ -1,4 +1,6 @@
+import type { Database } from "../lib/database.ts";
 import { PgConcertDAO } from "./impl/postgres/concerts.ts";
+import type { Coordinates } from "./venues.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -9,6 +11,9 @@ import { PgConcertDAO } from "./impl/postgres/concerts.ts";
  *
  * Individual concert dates of a post (1:N). Deleting a venue keeps its concerts.
  * A concert cannot end before it starts.
+ *
+ * Times are the local time of the venue, without time zone, so everyone sees the same time.
+ * They are kept as text (YYYY-MM-DDTHH:MM:SS): a Date would move them to the time zone of the server.
  *
  * | Column      | Type      | Constraints             |
  * | ----------- | --------- | ----------------------- |
@@ -32,11 +37,11 @@ export type ConcertVO = {
     /** ID of the venue where the concert takes place (FK), null if unknown or deleted */
     venue: number | null;
 
-    /** When the concert starts */
-    startTime: Date;
+    /** When the concert starts, in the local time of the venue */
+    startTime: string;
 
-    /** When the concert ends */
-    endTime: Date | null;
+    /** When the concert ends, in the local time of the venue */
+    endTime: string | null;
 
     /** Cheapest ticket price */
     minPrice: number | null;
@@ -48,16 +53,77 @@ export type ConcertVO = {
     ticketsUrl: string | null;
 }
 
+/** Fields accepted when creating a concert; the database generates the id */
+export type NewConcert = Omit<ConcertVO, "id">;
+
+
+/** The concerts a search matches, on every page */
+export type ConcertFilter = {
+
+    /** Only the concerts of this post. Null for every post */
+    post: number | null;
+
+    /** Only the concerts at this venue. Null for every venue */
+    venue: number | null;
+
+    /** Only the concerts at venues at most `maxDistance` meters away from `center`. Null for everywhere */
+    near: { center: Coordinates; maxDistance: number } | null;
+
+    /** Only the concerts starting on this day (YYYY-MM-DD, local time of the venue) or later. Null for no limit */
+    startsFrom: string | null;
+
+    /** Only the concerts starting on this day (YYYY-MM-DD, local time of the venue) or before. Null for no limit */
+    startsUntil: string | null;
+}
+
+/** A search of concerts, one page at a time */
+export type ConcertSearch = ConcertFilter & {
+
+    /** Maximum number of concerts in the page */
+    limit: number;
+
+    /** Id of the concert after which the page starts, or null for the first page */
+    after: number | null;
+}
+
 
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
 /**
  * Data Access Object (DAO) interface for the "concerts" table.
- * Reads hide banned users and their content, unless includeBanned is true.
- * Lists are sorted by start time.
+ * Reads always hide the concerts of the posts of banned artists.
+ * Lists are sorted by start time (then id, as times may repeat).
  */
-export interface ConcertDAO {}
+export interface ConcertDAO {
+
+    // ---- Reads ----
+
+    /** Finds a concert given its id, or null if there is none */
+    findById(db: Database, id: number): Promise<ConcertVO | null>;
+
+    /**
+     * Lists the concerts that match the search, one page at a time.
+     * A page after a concert that no longer exists is empty.
+     * @returns the list of concerts
+     */
+    search(db: Database, search: ConcertSearch): Promise<ConcertVO[]>;
+
+    /**
+     * Counts the concerts that match the filter, on every page.
+     * @returns the number of concerts
+     */
+    count(db: Database, filter: ConcertFilter): Promise<number>;
+
+    // ---- Writes ----
+
+    /**
+     * Inserts the concerts, in a single query. Their posts must exist.
+     * @returns the number of concerts created
+     * @throws the foreign key violation of the database (concerts_venue_fkey) if a venue does not exist
+     */
+    insertAll(db: Database, concerts: NewConcert[]): Promise<number>;
+}
 
 /**
  * The DAO for the "concerts" table: the instance to import and use.
