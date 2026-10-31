@@ -1,5 +1,5 @@
 // /api/users/:username/artist-request — reviews the artist request of a user. Admins only.
-// The states of a request are described in toArtistRequest.
+// The states of a request are described in ArtistRequestRes (helpers.ts).
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";

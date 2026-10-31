@@ -1,0 +1,272 @@
+// The Users section of API_REFERENCE.md: sign up, profiles, search and username availability.
+
+import { describe, expect, it, vi } from "vitest";
+import { useTestDatabase } from "./utils/test-database.ts";
+import { account, moderated, profile, startApi } from "./utils/api.ts";
+import { deleteSupabaseUser } from "./utils/supabase-mock.ts";
+import {
+    HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, marco, oscar, readUser,
+} from "./utils/sample-data.ts";
+import { Database } from "../src/lib/database.ts";
+import { ArtistDAO } from "../src/tables/artists.ts";
+
+vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
+
+useTestDatabase(import.meta.url);
+const request = startApi();
+
+describe("POST /users (sign up)", () => {
+
+    const body = { username: "newbie", name: "New User" };
+
+    it("creates the profile of the account, with the defaults", async () => {
+        const res = await request("POST", "/users", { token: NEWCOMER, body });
+        expect(res).toEqual({ status: 201, body: { user: { ...body, avatar: null } } });
+        expect(await readUser("newbie")).toEqual({
+            ...body, profilePic: null, authId: NEWCOMER,
+            settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false,
+        });
+    });
+
+    it("saves the avatar", async () => {
+        const res = await request("POST", "/users", { token: NEWCOMER, body: { ...body, avatar: "https://example.com/new.png" } });
+        expect(res.body.user.avatar).toBe("https://example.com/new.png");
+    });
+
+    it("answers 400 if a field is missing or not valid", async () => {
+        for (const invalid of [{ name: "New" }, { username: "newbie" }, { ...body, name: " " }, { ...body, avatar: "" }, { ...body, avatar: 5 }]) {
+            expect((await request("POST", "/users", { token: NEWCOMER, body: invalid })).status, JSON.stringify(invalid)).toBe(400);
+        }
+        expect(await readUser("newbie")).toBeNull();
+    });
+
+    it("answers 400 with the rule a field breaks", async () => {
+        const errors = async (changes: object) => (await request("POST", "/users", { token: NEWCOMER, body: { ...body, ...changes } })).body;
+        expect(await errors({ username: "New User" })).toEqual({ error: expect.stringMatching(/^Invalid username/) });
+        expect(await errors({ name: "a".repeat(51) })).toEqual({ error: "name must be at most 50 characters" });
+        expect(await errors({ avatar: "a".repeat(2049) })).toEqual({ error: "avatar must be at most 2048 characters" });
+    });
+
+    it("answers 401 without token or with an invalid one", async () => {
+        expect((await request("POST", "/users", { body })).status).toBe(401);
+        expect((await request("POST", "/users", { token: "invalid", body })).status).toBe(401);
+    });
+
+    it("answers 409 if the username is taken, or the account already signed up", async () => {
+        await givenUsers(hugo);
+        expect((await request("POST", "/users", { token: NEWCOMER, body: { ...body, username: "hugo" } })).status).toBe(409);
+        expect((await request("POST", "/users", { token: HUGO, body })).status).toBe(409);
+    });
+});
+
+describe("GET /users/:username", () => {
+
+    it("returns the public profile to anyone", async () => {
+        await givenUsers(hugo, marco);
+        expect(await request("GET", "/users/hugo")).toEqual({ status: 200, body: { user: profile(hugo) } });
+        expect(await request("GET", "/users/hugo", { token: MARCO })).toEqual({ status: 200, body: { user: profile(hugo) } });
+    });
+
+    it("adds the moderation flags for admins", async () => {
+        await givenUsers(admin, hugo);
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: moderated(hugo) });
+    });
+
+    it("finds banned users only for admins", async () => {
+        const banned = { ...hugo, banned: true };
+        await givenUsers(admin, banned, marco);
+        expect((await request("GET", "/users/hugo")).status).toBe(404);
+        expect((await request("GET", "/users/hugo", { token: MARCO })).status).toBe(404);
+        expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 200, body: { user: moderated(banned) } });
+    });
+
+    it("treats banned admins as anyone", async () => {
+        await givenUsers({ ...admin, banned: true }, hugo);
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: profile(hugo) });
+    });
+
+    it("answers 401 with an invalid token", async () => {
+        await givenUsers(hugo);
+        expect((await request("GET", "/users/hugo", { token: "invalid" })).status).toBe(401);
+    });
+
+    it("answers 404 if there is no such user", async () => {
+        expect(await request("GET", "/users/nobody")).toEqual({ status: 404, body: { error: "User not found" } });
+    });
+});
+
+describe("GET /users/me", () => {
+
+    it("returns the account of the token", async () => {
+        const user = { ...hugo, settings: { theme: "dark" } };
+        await givenUsers(user);
+        expect(await request("GET", "/users/me", { token: HUGO })).toEqual({ status: 200, body: { user: account(user) } });
+    });
+
+    it("answers 401 without token or with an invalid one", async () => {
+        expect((await request("GET", "/users/me")).status).toBe(401);
+        expect((await request("GET", "/users/me", { token: "invalid" })).status).toBe(401);
+    });
+
+    it("answers 403 to banned users", async () => {
+        await givenUsers({ ...hugo, banned: true });
+        expect((await request("GET", "/users/me", { token: HUGO })).status).toBe(403);
+    });
+
+    it("answers 404 if the account has not signed up", async () => {
+        expect((await request("GET", "/users/me", { token: NEWCOMER })).status).toBe(404);
+    });
+});
+
+describe("PATCH /users/me", () => {
+
+    it("changes only the fields sent", async () => {
+        await givenUsers(hugo);
+        expect((await request("PATCH", "/users/me", { token: HUGO, body: { name: "Hugo G." } })).body)
+            .toEqual({ user: account({ ...hugo, name: "Hugo G." }) });
+        expect((await request("PATCH", "/users/me", { token: HUGO, body: { avatar: null } })).body)
+            .toEqual({ user: account({ ...hugo, name: "Hugo G.", profilePic: null }) });
+    });
+
+    it("merges the first level keys of the settings", async () => {
+        await givenUsers({ ...hugo, settings: { theme: "dark", lang: "es" } });
+        const res = await request("PATCH", "/users/me", { token: HUGO, body: { settings: { theme: "light" } } });
+        expect(res.body.user.settings).toEqual({ theme: "light", lang: "es" });
+    });
+
+    it("answers 400 if no field is sent, or one is not valid", async () => {
+        await givenUsers(hugo);
+        const invalid = [
+            {}, { name: "" }, { name: null }, { name: "a".repeat(51) }, { avatar: "" }, { avatar: "a".repeat(2049) },
+            { settings: [] }, { settings: "dark" }, { settings: { a: "x".repeat(4100) } },
+        ];
+        for (const body of invalid) {
+            expect((await request("PATCH", "/users/me", { token: HUGO, body })).status, JSON.stringify(body).slice(0, 40)).toBe(400);
+        }
+        expect(await readUser("hugo")).toEqual(hugo);
+    });
+
+    it("answers 401 without token", async () => {
+        expect((await request("PATCH", "/users/me", { body: { name: "Hugo" } })).status).toBe(401);
+    });
+
+    it("answers 403 to banned users, without changing them", async () => {
+        const banned = { ...hugo, banned: true };
+        await givenUsers(banned);
+        expect((await request("PATCH", "/users/me", { token: HUGO, body: { name: "Hugo G." } })).status).toBe(403);
+        expect(await readUser("hugo")).toEqual(banned);
+    });
+
+    it("answers 404 if the account has not signed up", async () => {
+        expect((await request("PATCH", "/users/me", { token: NEWCOMER, body: { name: "New" } })).status).toBe(404);
+    });
+});
+
+describe("DELETE /users/me", () => {
+
+    it("deletes the profile, what depends on it and the Supabase Auth account", async () => {
+        await givenUsers(hugo, marco);
+        await givenArtists(hugoArtist);
+
+        expect(await request("DELETE", "/users/me", { token: HUGO })).toEqual({ status: 204, body: null });
+        expect(await readUser("hugo")).toBeNull();
+        expect(await Database.transaction(db => ArtistDAO.findByUsername(db, "hugo", true))).toBeNull();
+        expect(await readUser("marco")).not.toBeNull();
+        expect(deleteSupabaseUser).toHaveBeenCalledExactlyOnceWith(HUGO);
+    });
+
+    it("deletes only the Supabase Auth account if there is no profile", async () => {
+        expect((await request("DELETE", "/users/me", { token: NEWCOMER })).status).toBe(204);
+        expect(deleteSupabaseUser).toHaveBeenCalledExactlyOnceWith(NEWCOMER);
+    });
+
+    it("deletes nothing if the Supabase Auth account cannot be deleted", async () => {
+        await givenUsers(hugo);
+        deleteSupabaseUser.mockRejectedValueOnce(new Error("Supabase is down"));
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        expect(await request("DELETE", "/users/me", { token: HUGO })).toEqual({ status: 500, body: { error: "Internal error" } });
+        expect(await readUser("hugo")).toEqual(hugo);
+        log.mockRestore();
+    });
+
+    it("answers 401 without token", async () => {
+        expect((await request("DELETE", "/users/me")).status).toBe(401);
+        expect(deleteSupabaseUser).not.toHaveBeenCalled();
+    });
+
+    it("answers 403 to banned users, without deleting anything", async () => {
+        await givenUsers({ ...hugo, banned: true });
+        expect((await request("DELETE", "/users/me", { token: HUGO })).status).toBe(403);
+        expect(await readUser("hugo")).not.toBeNull();
+        expect(deleteSupabaseUser).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /users (search)", () => {
+
+    const usernames = (res: { body: { users: { username: string }[] } }) => res.body.users.map(u => u.username);
+
+    it("lists every user sorted by username, with their public profiles", async () => {
+        await givenUsers(oscar, marco, hugo);
+        expect(await request("GET", "/users")).toEqual({
+            status: 200, body: { users: [profile(hugo), profile(marco), profile(oscar)], nextCursor: null },
+        });
+    });
+
+    it("searches the username and the name, ignoring case", async () => {
+        await givenUsers(oscar, marco, hugo);
+        expect(usernames(await request("GET", "/users?q=MA"))).toEqual(["marco", "oscar"]);
+        expect(usernames(await request("GET", "/users?q=%20hugo%20"))).toEqual(["hugo"]);
+    });
+
+    it("pages with limit and the cursor of the previous page", async () => {
+        await givenUsers(oscar, marco, hugo);
+        const first = await request("GET", "/users?limit=2");
+        expect([usernames(first), first.body.nextCursor]).toEqual([["hugo", "marco"], "marco"]);
+        const second = await request("GET", "/users?limit=2&after=marco");
+        expect([usernames(second), second.body.nextCursor]).toEqual([["oscar"], null]);
+    });
+
+    it("clamps limit between 1 and 100", async () => {
+        await givenUsers(oscar, marco, hugo);
+        expect(usernames(await request("GET", "/users?limit=0"))).toEqual(["hugo"]);
+        expect(usernames(await request("GET", "/users?limit=1000"))).toHaveLength(3);
+    });
+
+    it("lists banned users only to admins, with the moderation flags", async () => {
+        const banned = { ...marco, banned: true };
+        await givenUsers(admin, banned, hugo);
+        expect(usernames(await request("GET", "/users"))).toEqual(["hugo", "oscar"]);
+        expect(usernames(await request("GET", "/users?banned=true"))).toEqual([]);
+        expect((await request("GET", "/users", { token: OSCAR })).body.users).toEqual([moderated(hugo), moderated(banned), moderated(admin)]);
+        expect(usernames(await request("GET", "/users?banned=true", { token: OSCAR }))).toEqual(["marco"]);
+        expect(usernames(await request("GET", "/users?banned=false", { token: OSCAR }))).toEqual(["hugo", "oscar"]);
+    });
+
+    it("answers 400 if limit or banned are not valid, or a parameter is repeated", async () => {
+        for (const query of ["limit=abc", "limit=1.5", "banned=yes", "q=a&q=b"]) {
+            expect((await request("GET", `/users?${query}`)).status, query).toBe(400);
+        }
+    });
+
+    it("answers 401 with an invalid token", async () => {
+        expect((await request("GET", "/users", { token: "invalid" })).status).toBe(401);
+    });
+});
+
+describe("GET /users/:username/username-available", () => {
+
+    it("says whether nobody has the username, banned users included", async () => {
+        await givenUsers(hugo, { ...marco, banned: true });
+        expect(await request("GET", "/users/newbie/username-available")).toEqual({ status: 200, body: { available: true } });
+        expect((await request("GET", "/users/hugo/username-available")).body).toEqual({ available: false });
+        expect((await request("GET", "/users/marco/username-available")).body).toEqual({ available: false });
+    });
+
+    it("answers 400 if the username is not valid", async () => {
+        for (const username of ["ab", "Hugo", "dot.ted", "a".repeat(31)]) {
+            expect((await request("GET", `/users/${username}/username-available`)).status, username).toBe(400);
+        }
+    });
+});

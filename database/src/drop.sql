@@ -3,8 +3,8 @@
 -- Security guard to prevent accidental execution on the production schema (sisinf_app).
 DO $$
 BEGIN
-    IF current_schema() NOT IN ('sisinf_tests', 'sisinf_dev') THEN
-        RAISE EXCEPTION 'drop.sql only runs on sisinf_tests and sisinf_dev (current schema: %)', current_schema();
+    IF current_schema() <> 'sisinf_dev' THEN
+        RAISE EXCEPTION 'drop.sql only runs on sisinf_dev (current schema: %)', current_schema();
     END IF;
 END $$;
 

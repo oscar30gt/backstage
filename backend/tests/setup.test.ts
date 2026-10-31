@@ -1,74 +1,149 @@
-// Checks what the table scripts built.
-// Plain SQL, since there is no DAO for this.
+// Checks what database/src/init and ddl.sql build, and what each role can do.
+// Plain SQL as postgres: there is no DAO for this.
 
-import "./utils/preamble.ts";
 import { describe, expect, it } from "vitest";
-import { sequence } from "./utils/db.ts";
-import { SCHEMA, TESTS_ROLE } from "./utils/constants.ts";
+import { useTestDatabase } from "./utils/test-database.ts";
+import { ROLES, sqlScript } from "./utils/admin.ts";
+import { TABLES } from "./utils/sample-data.ts";
 
-/** Every table of ddl.sql */
-const TABLES = [
-    "artists", "been", "comments", "concerts", "following", "likes",
-    "post_mentions", "posts", "reports", "users", "venues", "wanna_go",
-];
+// Both schemas get their tables, to check the privileges of each role on its own
+const db = useTestDatabase(import.meta.url, { schemas: ["sisinf_app", "sisinf_dev"], reset: false });
 
-/** Runs a query and returns its rows */
-const query = (sql: string, params: unknown[] = []) => sequence(db => db.query(sql, params));
+/** Runs a query as postgres and returns its rows */
+const query = async (sql: string, params: unknown[] = []) => (await db.admin.query(sql, params)).rows;
 
-/** Runs a `SELECT count(*)::int AS n ...` query and returns n */
-const count = async (sql: string, params: unknown[] = []): Promise<number> => (await query(sql, params))[0].n;
+/**
+ * Runs `work` as `role`, working on `schema`, in a transaction that is always rolled back.
+ * Each call is its own transaction, so a query that fails does not affect the next ones.
+ */
+async function asRole<T>(role: string, schema: string, work: () => Promise<T>): Promise<T> {
+    await db.admin.query("BEGIN");
+    try {
+        await db.admin.query(`SET LOCAL ROLE ${role}`);
+        await db.admin.query(`SET LOCAL search_path TO ${schema}, extensions`);
+        return await work();
+    } finally {
+        await db.admin.query("ROLLBACK");
+    }
+}
 
-describe("init/roles.sql and init/schemas.sql", () => {
+/** Runs a script as postgres on `schema`, and restores the search path afterwards */
+async function runOn(schema: string, script: string): Promise<void> {
+    await db.admin.query(`SET search_path TO ${schema}`);
+    try {
+        await db.admin.query(sqlScript(script));
+    } finally {
+        await db.admin.query(`SET search_path TO sisinf_dev, extensions`);
+    }
+}
 
-    it("give a tests role that is not a superuser", async () => {
+describe("init/roles.sql", () => {
+
+    it("creates the two roles, which can log in but cannot manage the server", async () => {
         expect(await query(
-            `SELECT current_user AS name, rolsuper FROM pg_roles WHERE rolname = current_user`
-        )).toEqual([{ name: TESTS_ROLE, rolsuper: false }]);
+            `SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole
+             FROM pg_roles WHERE rolname LIKE 'backstage%' ORDER BY rolname`
+        )).toEqual(ROLES.map(rolname => ({ rolname, rolcanlogin: true, rolsuper: false, rolcreatedb: false, rolcreaterole: false })));
     });
 
-    it("keep the tests role out of the other schemas", async () => {
-        await expect(query(`SELECT * FROM sisinf_dev.users`))
-            .rejects.toThrow(/permission denied for schema sisinf_dev/);
+    it("makes each role work on its own schema by default", async () => {
+        const settings = await query(
+            `SELECT r.rolname, s.setconfig FROM pg_db_role_setting s JOIN pg_roles r ON r.oid = s.setrole
+             WHERE r.rolname LIKE 'backstage%' ORDER BY r.rolname`
+        );
+        expect(settings).toEqual([
+            { rolname: "backstage_app", setconfig: ["search_path=sisinf_app, extensions, public"] },
+            { rolname: "backstage_dev", setconfig: ["search_path=sisinf_dev, extensions, public"] },
+        ]);
+    });
+
+    it("lets postgres act as both roles", async () => {
+        for (const role of ROLES) {
+            expect(await asRole(role, "public", () => query(`SELECT current_user AS role`))).toEqual([{ role }]);
+        }
+    });
+});
+
+describe("init/schemas.sql", () => {
+
+    it("creates the schemas, owned by postgres", async () => {
+        expect(await query(
+            `SELECT nspname, pg_get_userbyid(nspowner) AS owner FROM pg_namespace
+             WHERE nspname LIKE 'sisinf%' OR nspname = 'extensions' ORDER BY nspname`
+        )).toEqual([
+            { nspname: "extensions", owner: "postgres" },
+            { nspname: "sisinf_app", owner: "postgres" },
+            { nspname: "sisinf_dev", owner: "postgres" },
+        ]);
+    });
+
+    it("installs PostGIS in the extensions schema", async () => {
+        expect(await query(
+            `SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'postgis'`
+        )).toEqual([{ extname: "postgis", nspname: "extensions" }]);
     });
 });
 
 describe("ddl.sql", () => {
 
-    it("creates every table, owned by the tests role", async () => {
-        const rows = await query(`SELECT tablename, tableowner FROM pg_tables WHERE schemaname = $1 ORDER BY tablename`, [SCHEMA]);
-        expect(rows).toEqual(TABLES.map(t => ({ tablename: t, tableowner: TESTS_ROLE })));
+    it.each(["sisinf_app", "sisinf_dev"])("creates every table in %s, owned by postgres", async schema => {
+        expect(await query(`SELECT tablename, tableowner FROM pg_tables WHERE schemaname = $1 ORDER BY tablename`, [schema]))
+            .toEqual(TABLES.map(tablename => ({ tablename, tableowner: "postgres" })));
     });
 
-    it("leaves the tables empty", async () => {
-        await sequence(async db => {
-            for (const table of TABLES) {
-                expect((await db.query(`SELECT count(*)::int AS n FROM ${table}`))[0].n, table).toBe(0);
-            }
+    it.each(["sisinf_app", "sisinf_dev"])("creates the indexes in %s", async schema => {
+        expect(await query(`SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'idx_%'`, [schema]))
+            .toEqual([{ n: 17 }]);
+    });
+
+    it("refuses to run outside the backstage schemas", async () => {
+        await expect(runOn("public", "ddl.sql")).rejects.toThrow(/only works for sisinf schemas/);
+    });
+});
+
+describe("seed.sql and drop.sql", () => {
+
+    it("refuse to run on production", async () => {
+        await expect(runOn("sisinf_app", "seed.sql")).rejects.toThrow(/only runs on sisinf_dev/);
+        await expect(runOn("sisinf_app", "drop.sql")).rejects.toThrow(/only runs on sisinf_dev/);
+        expect(await query(`SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'sisinf_app'`)).toEqual([{ n: TABLES.length }]);
+    });
+});
+
+describe.each([
+    { role: "backstage_app", own: "sisinf_app", other: "sisinf_dev" },
+    { role: "backstage_dev", own: "sisinf_dev", other: "sisinf_app" },
+])("$role", ({ role, own, other }) => {
+
+    it(`reads and writes rows in ${own}, generated ids included`, async () => {
+        await asRole(role, own, async () => {
+            await query(`INSERT INTO users (username, name, auth_id) VALUES ('hugo', 'Hugo', gen_random_uuid())`);
+            await query(`INSERT INTO artists (username) VALUES ('hugo')`);
+            const [{ id }] = await query(`INSERT INTO posts (title, owner) VALUES ('Live', 'hugo') RETURNING id`);
+            expect(typeof id).toBe("number");
+
+            await query(`UPDATE users SET name = 'Hugo G.' WHERE username = 'hugo'`);
+            expect(await query(`SELECT name FROM users`)).toEqual([{ name: "Hugo G." }]);
+            await query(`DELETE FROM users WHERE username = 'hugo'`);
+            expect(await query(`SELECT count(*)::int AS n FROM posts`)).toEqual([{ n: 0 }]);
         });
     });
 
-    it("stores settings and moderation flags in users", async () => {
-        const columns = await query(
-            `SELECT table_name, column_name FROM information_schema.columns
-             WHERE table_schema = $1 AND table_name = 'users'
-             ORDER BY table_name, ordinal_position`, [SCHEMA]
-        );
-        expect(columns).toEqual([
-            { table_name: "users", column_name: "username" },
-            { table_name: "users", column_name: "name" },
-            { table_name: "users", column_name: "profile_pic" },
-            { table_name: "users", column_name: "auth_id" },
-            { table_name: "users", column_name: "settings" },
-            { table_name: "users", column_name: "artist_request_date" },
-            { table_name: "users", column_name: "artist_request_status" },
-            { table_name: "users", column_name: "is_admin" },
-            { table_name: "users", column_name: "banned" },
-        ]);
+    it(`cannot create, alter, drop or empty the tables of ${own}`, async () => {
+        await expect(asRole(role, own, () => query(`CREATE TABLE extra (id int)`))).rejects.toThrow(`permission denied for schema ${own}`);
+        await expect(asRole(role, own, () => query(`ALTER TABLE users ADD COLUMN extra int`))).rejects.toThrow("must be owner of table users");
+        await expect(asRole(role, own, () => query(`DROP TABLE users`))).rejects.toThrow("must be owner of table users");
+        await expect(asRole(role, own, () => query(`TRUNCATE users`))).rejects.toThrow("permission denied for table users");
     });
 
-    it("creates the indexes", async () => {
-        expect(await count(
-            `SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'idx_%'`, [SCHEMA]
-        )).toBe(17);
+    it(`cannot use ${other}`, async () => {
+        await expect(asRole(role, own, () => query(`SELECT * FROM ${other}.users`))).rejects.toThrow(`permission denied for schema ${other}`);
+    });
+
+    it("can use PostGIS", async () => {
+        const [{ meters }] = await asRole(role, own, () => query(
+            `SELECT ST_Distance('SRID=4326;POINT(-0.8891 41.6488)'::geography, 'SRID=4326;POINT(-0.4089 42.1401)'::geography) AS meters`
+        ));
+        expect(meters).toBeGreaterThan(50_000);
     });
 });

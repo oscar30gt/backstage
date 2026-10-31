@@ -4,11 +4,23 @@ import { Pool, types as pgTypes, type PoolClient, type QueryResultRow } from "pg
 // Identity ids and COUNT(*) results never get past Number.MAX_SAFE_INTEGER.
 pgTypes.setTypeParser(pgTypes.builtins.INT8, Number);
 
-// One pool per process, created when the module is loaded and reused by every request
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+/**
+ * One pool per process, reused by every request.
+ * Created when first needed via `getPool`, so DATABASE_URL can be set after this module is loaded (e.g. by the tests)
+ */
+let pool: Pool | null = null;
 
-// An idle pooled connection may be closed by the server. Without a listener Node could crash
-pool.on("error", (e) => console.error("Idle database connection lost:", e.message));
+/**
+ * Accesses or creates the pool of the process.
+ */
+function getPool(): Pool {
+    if (pool === null) {
+        pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+        // An idle pooled connection may be closed by the server. Without a listener Node could crash
+        pool.on("error", (e) => console.error("Idle database connection lost:", e.message));
+    }
+    return pool;
+}
 
 /**
  * A connection inside a transaction. Only Database.transaction creates them.
@@ -38,7 +50,7 @@ export class Database {
      * @returns what `work` returns
      */
     static async transaction<T>(work: (db: Database) => Promise<T>): Promise<T> {
-        const client = await pool.connect();
+        const client = await getPool().connect();
 
         try {
             await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
@@ -58,10 +70,13 @@ export class Database {
 
     /** 
      * Closes every connection. 
-     * Call it once a script is done, or the pool will keep Node running. 
+     * Call it once a script is done, or the pool will keep Node running.
+     * A later transaction creates a new pool.
      */
     static async end(): Promise<void> {
-        await pool.end();
+        const current = pool;
+        pool = null;
+        await current?.end();
     }
 
     /**

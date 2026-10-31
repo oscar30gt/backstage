@@ -37,6 +37,22 @@ export type AccountRes = UserRes & {
 };
 
 /**
+ * What the API shows of the artist request of a user. A request is one of:
+ *
+ * | State    | Date | Status | Meaning                                                     |
+ * | -------- | ---- | ------ | ----------------------------------------------------------- |
+ * | None     | null | false  | The user has not asked, or deleted its request.             |
+ * | Pending  | set  | true   | Waiting for an admin.                                       |
+ * | Rejected | set  | false  | An admin rejected it. The user must delete it to ask again. |
+ *
+ * Accepting a request clears it (None) and creates an empty artist profile.
+ */
+export type ArtistRequestRes = {
+    artistRequestDate: Date | null;
+    artistRequestStatus: boolean;
+};
+
+/**
  * Converts a UserVO to what the API shows of a user.
  */
 export function toProfile({ username, name, profilePic }: UserVO): UserRes {
@@ -58,17 +74,9 @@ export function toAccount(user: UserVO): AccountRes {
 }
 
 /**
- * What the API shows of the artist request of a user. A request is one of:
- *
- * | State    | Date | Status | Meaning                                                     |
- * | -------- | ---- | ------ | ----------------------------------------------------------- |
- * | None     | null | false  | The user has not asked, or deleted its request.             |
- * | Pending  | set  | true   | Waiting for an admin.                                       |
- * | Rejected | set  | false  | An admin rejected it. The user must delete it to ask again. |
- *
- * Accepting a request clears it (None) and creates an empty artist profile.
+ * Converts the request fields of a UserVO to what the API shows of the artist request.
  */
-export function toArtistRequest({ artistRequestDate, artistRequestStatus }: Pick<UserVO, "artistRequestDate" | "artistRequestStatus">) {
+export function toArtistRequest({ artistRequestDate, artistRequestStatus }: Pick<UserVO, "artistRequestDate" | "artistRequestStatus">): ArtistRequestRes {
     return { artistRequestDate, artistRequestStatus };
 }
 

@@ -9,7 +9,6 @@ import { isNonemptyString, toModerated, toProfile, viewerIsAdmin } from "./helpe
 import { meRouter } from "./me/index.ts";
 import { usernameRouter } from "./username/index.ts";
 
-
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 

@@ -6,7 +6,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "node --env-file=.env src/dev.ts",
-		"test": "vitest run"
+		"test": "node tests/utils/run.ts"
 	},
 	"keywords": [],
 	"author": "",

@@ -1,5 +1,5 @@
 // /api/users/me/artist-request — the artist request of the user making the request.
-// Requires authentication (meRouter). The states of a request are described in toArtistRequest.
+// Requires authentication (meRouter). The states of a request are described in ArtistRequestRes (helpers.ts).
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";

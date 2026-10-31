@@ -97,32 +97,27 @@ export type UserSearch = {
  */
 export interface UserDAO {
 
-    /** Finds a user given its username, or null if there is none */
+    // ---- Reads ----
+
+    /**
+     * Finds a user given its username, or null if there is none
+     * @returns the user, or null if there is no such user
+     */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<UserVO | null>;
 
-    /** Finds the user of a Supabase Auth account, or null if there is none */
+    /**
+     * Finds the user of a Supabase Auth account, or null if there is none
+     * @returns the user, or null if there is no such user
+     */
     findByAuthId(db: Database, authId: string, includeBanned?: boolean): Promise<UserVO | null>;
 
-    /** Lists the users whose username or name contains the query, ignoring case, one page at a time. */
+    /**
+     * Lists the users whose username or name contains the query, ignoring case, one page at a time.
+     * @returns the list of users
+     */
     search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<UserVO[]>;
 
-    /**
-     * Makes a user an administrator or removes administrator status.
-     * @returns whether there is such user
-     */
-    setAdmin(db: Database, username: string, isAdmin: boolean): Promise<boolean>;
-
-    /**
-     * Bans or unbans a user.
-     * @returns whether there is such user
-     */
-    setBanned(db: Database, username: string, banned: boolean): Promise<boolean>;
-
-    /**
-     * Sets the artist request of a user: its date and whether it is pending.
-     * @returns whether there is such user
-     */
-    setArtistRequest(db: Database, username: string, date: Date | null, pending: boolean): Promise<boolean>;
+    // ---- Writes ----
 
     /**
      * Inserts a new user
@@ -142,6 +137,28 @@ export interface UserDAO {
      * @returns whether the account had a user
      */
     deleteByAuthId(db: Database, authId: string): Promise<boolean>;
+
+    // ---- Moderation ----
+
+    /**
+     * Makes a user an administrator or removes administrator status.
+     * @returns whether there is such user
+     */
+    setAdmin(db: Database, username: string, isAdmin: boolean): Promise<boolean>;
+
+    /**
+     * Bans or unbans a user.
+     * @returns whether there is such user
+     */
+    setBanned(db: Database, username: string, banned: boolean): Promise<boolean>;
+
+    // ---- Artist request ----
+
+    /**
+     * Sets the artist request of a user: its date and whether it is pending.
+     * @returns whether there is such user
+     */
+    setArtistRequest(db: Database, username: string, date: Date | null, pending: boolean): Promise<boolean>;
 }
 
 /**

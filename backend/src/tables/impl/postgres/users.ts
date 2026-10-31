@@ -20,6 +20,8 @@ const contains = (text: string): string => `%${text.replace(/[\\%_]/g, "\\$&")}%
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
 
+    // ---- Reads ----
+
     async findByUsername(db: Database, username: string, includeBanned = false): Promise<UserVO | null> {
         return db.queryOne<UserVO>(
             `SELECT ${COLS} FROM users WHERE username = $1 AND ${visible(includeBanned)}`,
@@ -45,6 +47,8 @@ export class PgUserDAO implements UserDAO {
             [query === null ? null : contains(query), after, limit, banned ?? null]
         );
     }
+
+    // ---- Writes ----
 
     async insert(db: Database, vo: NewUser): Promise<void> {
         const created = await db.exec(
@@ -82,6 +86,12 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
+    async deleteByAuthId(db: Database, authId: string): Promise<boolean> {
+        return await db.exec(`DELETE FROM users WHERE auth_id = $1`, [authId]) > 0;
+    }
+
+    // ---- Moderation ----
+
     async setAdmin(db: Database, username: string, isAdmin: boolean): Promise<boolean> {
         return await db.exec(`UPDATE users SET is_admin = $2 WHERE username = $1`, [username, isAdmin]) > 0;
     }
@@ -90,14 +100,12 @@ export class PgUserDAO implements UserDAO {
         return await db.exec(`UPDATE users SET banned = $2 WHERE username = $1`, [username, banned]) > 0;
     }
 
+    // ---- Artist request ----
+
     async setArtistRequest(db: Database, username: string, date: Date | null, pending: boolean): Promise<boolean> {
         return await db.exec(
             `UPDATE users SET artist_request_date = $2, artist_request_status = $3 WHERE username = $1`,
             [username, date, pending]
         ) > 0;
-    }
-
-    async deleteByAuthId(db: Database, authId: string): Promise<boolean> {
-        return await db.exec(`DELETE FROM users WHERE auth_id = $1`, [authId]) > 0;
     }
 }

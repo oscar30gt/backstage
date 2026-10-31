@@ -1,4 +1,3 @@
-import type { Database } from "../lib/database.ts";
 import { PgLikeDAO } from "./impl/postgres/likes.ts";
 
 
@@ -36,32 +35,7 @@ export type LikeVO = {
  * Data Access Object (DAO) interface for the "likes" table.
  * Reads hide banned users and their content, unless includeBanned is true.
  */
-export interface LikeDAO {
-
-    /** Lists the likes of a post, most recent first */
-    findByPost(db: Database, post: number, includeBanned?: boolean): Promise<LikeVO[]>;
-
-    /** Lists the likes of a user, most recent first */
-    findByLiker(db: Database, liker: string, includeBanned?: boolean): Promise<LikeVO[]>;
-
-    /** Counts the likes of a post */
-    countByPost(db: Database, post: number, includeBanned?: boolean): Promise<number>;
-
-    /** Checks whether a user likes a post */
-    exists(db: Database, liker: string, post: number, includeBanned?: boolean): Promise<boolean>;
-
-    /**
-     * Makes a user like a post. date defaults to the current time.
-     * @throws DuplicateError if the user already liked the post
-     */
-    insert(db: Database, vo: Omit<LikeVO, "date"> & { date?: Date }): Promise<void>;
-
-    /**
-     * Removes the like of a user on a post.
-     * @returns whether the user liked the post
-     */
-    delete(db: Database, liker: string, post: number): Promise<boolean>;
-}
+export interface LikeDAO {}
 
 /**
  * The DAO for the "likes" table: the instance to import and use.

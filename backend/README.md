@@ -16,7 +16,7 @@ See the [API Reference](./API_REFERENCE.md) for the endpoints.
 | `src/tables/impl/postgres/` | PostgreSQL implementations of the DAOs.                                     |
 | `src/utils/`                | SQL helpers shared by the DAO implementations.                              |
 | `src/lib/`                  | Shared infrastructure: database connection pool, _Supabase_ client.         |
-| `tests/`                    | _Vitest_ tests: database setup, constraints and queries.                    |
+| `tests/`                    | _Vitest_ tests: database setup, DAOs, seed and one file per API section.    |
 
 ## Setup
 
@@ -31,6 +31,24 @@ Set up the [database](../database/README.md) first.
 
 ## Tests
 
-Tests run against the `sisinf_tests` schema with the `backstage_tests` role. Set its connection string in `tests/.env`, then run `pnpm test`.
+Tests run on a local PostgreSQL with PostGIS, as its superuser. Put its password in `tests/.env`, then run `pnpm test`:
 
-Every test sequence is rolled back, so the database is left unchanged. The tests schema is meant to hold throwaway data anyway, and dropping its tables before a test session is recommended.
+```
+LOCAL_POSTGRES_SUPERUSER_PASSWORD=my_password
+```
+
+Each test file builds its own database, `BACKSTAGE-TEST-<file>`, from the [database](../database/README.md) scripts: `init/schemas.sql`, `ddl.sql` on `sisinf_dev` and, only for `seed.test.ts`, `seed.sql`. The files run in parallel. The app connects as `postgres` but works as `backstage_dev`, so it has the same privileges as in production. Supabase Auth is mocked (`tests/utils/supabase-mock.ts`): a token is the auth id of its account.
+
+Roles belong to the whole server, so `init/roles.sql` runs once before all the files. Everything is dropped at the end: the databases after their file, the roles after the run.
+
+If a previous run crashed and left something behind:
+
+- A test database is dropped and built again: it only ever holds test data.
+- A role makes every test skip, as it may not belong to the tests (`backstage_app` and `backstage_dev` are the real role names). Run `pnpm test --drop-roles` to drop the roles first.
+
+| File                         | Tests                                                         |
+| ---------------------------- | ------------------------------------------------------------- |
+| `setup.test.ts`              | The init scripts, `ddl.sql` and the privileges of each role.  |
+| `dao-*.test.ts`              | Every method of each DAO.                                     |
+| `seed.test.ts`               | `seed.sql`, through its verification table.                   |
+| `api-*.test.ts`              | One section of the [API Reference](./API_REFERENCE.md) each.  |

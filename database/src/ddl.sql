@@ -1,18 +1,16 @@
--- Creates every Backstage table. The same script is used for the three schemas
--- (sisinf_app, sisinf_dev and sisinf_tests).
+-- Creates every Backstage table. The same script is used for both schemas
+-- (sisinf_app and sisinf_dev).
 --
---   backstage_tests      Current schema is already set to sisinf_tests unless you've 
---                        changed it. Run this script as backstage_tests to create the tables.
---   backstage_{dev|app}  This roles have no permission to create tables, so you must connect
---                        as postgres and set the search_path to the desired schema:
---                          SET search_path TO sisinf_{dev|app}, extensions;
+-- backstage_app and backstage_dev have no permission to create tables, so connect
+-- as postgres and set the search_path to the desired schema first:
+--   SET search_path TO sisinf_{dev|app}, extensions;
 --
 -- Consider running drop.sql first to remove any existing tables.
 
 -- Security guard to prevent accidental execution on a non-backstage schema (public, extensions, etc.).
 DO $$
 BEGIN
-    IF current_schema() NOT IN ('sisinf_app', 'sisinf_dev', 'sisinf_tests') THEN
+    IF current_schema() NOT IN ('sisinf_app', 'sisinf_dev') THEN
         RAISE EXCEPTION 'ddl.sql: This script only works for sisinf schemas (current schema: %)', current_schema();
     END IF;
 END $$;

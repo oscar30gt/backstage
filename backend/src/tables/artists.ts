@@ -42,29 +42,21 @@ export type ArtistVO = {
  */
 export interface ArtistDAO {
 
+    // ---- Reads ----
+
     /** Finds an artist given its username, or null if there is none */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistVO | null>;
 
     /** Lists all artists, sorted by username */
     findAll(db: Database, includeBanned?: boolean): Promise<ArtistVO[]>;
 
+    // ---- Writes ----
+
     /**
      * Inserts a new artist. The user must already exist.
      * @throws DuplicateError if the user is already an artist
      */
     insert(db: Database, vo: ArtistVO): Promise<void>;
-
-    /**
-     * Updates an artist, identified by its username.
-     * @returns whether the artist exists
-     */
-    update(db: Database, vo: ArtistVO): Promise<boolean>;
-
-    /**
-     * Deletes an artist profile given its username. The user is kept.
-     * @returns whether the artist existed
-     */
-    delete(db: Database, username: string): Promise<boolean>;
 }
 
 /**

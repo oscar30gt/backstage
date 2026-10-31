@@ -23,10 +23,10 @@ Each folder has its own `README.md` with setup instructions.
 | -------------- | ---------------------------------- | --------------------------------------------------------------------------- |
 | Frontend       | _Next.js_, _React_, _TypeScript_   | App Router. Runs on port `3001` locally.                                    |
 | API            | _Node.js_, _Express_, _TypeScript_ | JSON REST API, DAO/VO model over `pg`. Runs on port `3000`.                 |
-| Database       | _PostgreSQL_ + _PostGIS_           | Hosted in _Supabase_. One schema per environment: `app`, `dev` and `tests`. |
+| Database       | _PostgreSQL_ + _PostGIS_           | Hosted in _Supabase_. One schema per environment: `app` and `dev`.          |
 | Authentication | _Supabase Auth_                    | Email and password, _Google_ and _Spotify_ (OAuth).                         |
 | Hosting        | _Vercel_                           | Frontend and API deployed as separate projects.                             |
-| Tooling        | _pnpm_, _Vitest_                   | Tests run against the `tests` schema.                                       |
+| Tooling        | _pnpm_, _Vitest_                   | Tests build a throwaway local database per test file.                       |
 
 ---
 

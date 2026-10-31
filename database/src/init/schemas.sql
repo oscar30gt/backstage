@@ -6,7 +6,6 @@
 --
 --   sisinf_app    Production. Owned by postgres; backstage_app can only read and write rows.
 --   sisinf_dev    Development. Owned by postgres; backstage_dev can only read and write rows.
---   sisinf_tests  Tests sandbox. Owned by backstage_tests, so it can do anything inside.
 
 -- ---------------------------------------------------------------------------
 -- Production (sisinf_app)
@@ -33,20 +32,13 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA sisinf_dev
     GRANT USAGE, SELECT ON SEQUENCES TO backstage_dev;
 
 -- ---------------------------------------------------------------------------
--- Tests (sisinf_tests)
--- ---------------------------------------------------------------------------
-
-CREATE SCHEMA sisinf_tests AUTHORIZATION backstage_tests;
-ALTER SCHEMA sisinf_tests OWNER TO backstage_tests;
-
--- ---------------------------------------------------------------------------
 -- Extras
 -- ---------------------------------------------------------------------------
 
 -- Supabase already contains a "extensions" schema, but local Postgres does not.
--- Tests typically run on local Postgres, so we create it here just in case.
+-- Tests run on local Postgres, so we create it here just in case.
 CREATE SCHEMA IF NOT EXISTS extensions AUTHORIZATION postgres;
 CREATE EXTENSION IF NOT EXISTS postgis SCHEMA extensions;
 
 -- Every role needs PostGIS (the geography type and the ST_* functions)
-GRANT USAGE ON SCHEMA extensions TO backstage_app, backstage_dev, backstage_tests;
+GRANT USAGE ON SCHEMA extensions TO backstage_app, backstage_dev;
