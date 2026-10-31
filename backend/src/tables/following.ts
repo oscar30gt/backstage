@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgFollowingDAO } from "./impl/postgres/following.ts";
 
 
@@ -34,9 +35,24 @@ export type FollowingVO = {
 
 /**
  * Data Access Object (DAO) interface for the "following" table.
- * Reads hide banned users and their content, unless includeBanned is true.
+ * The lists of follows are read through `ArtistDAO.search` (followedBy) and `UserDAO.search` (follows).
  */
-export interface FollowingDAO {}
+export interface FollowingDAO {
+
+    // ---- Writes ----
+
+    /**
+     * Makes a user follow an artist, from now on.
+     * @throws DuplicateError if the user already follows the artist
+     */
+    insert(db: Database, follower: string, followed: string): Promise<void>;
+
+    /**
+     * Makes a user stop following an artist.
+     * @returns whether the user was following the artist
+     */
+    delete(db: Database, follower: string, followed: string): Promise<boolean>;
+}
 
 /**
  * The DAO for the "following" table: the instance to import and use.

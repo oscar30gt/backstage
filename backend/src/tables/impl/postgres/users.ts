@@ -1,7 +1,8 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { NewUser, UserChanges, UserDAO, UserSearch, UserVO } from "../../users.ts";
+import type { NewUser, UserChanges, UserDAO, UserFilter, UserSearch, UserVO } from "../../users.ts";
 import { hideBanned } from "../../../utils/moderation.ts";
+import { contains } from "../../../utils/sql.ts";
 
 
 /** Columns of the "users" table */
@@ -14,8 +15,16 @@ const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId",
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, "NOT users.banned");
 
-/** The ILIKE pattern that matches any text containing the given one, taken literally */
-const contains = (text: string): string => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+/** The users a filter matches, using the placeholders $1 to $3 (see `filterParams`) */
+const matches = (includeBanned: boolean): string =>
+    `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
+     AND ($2::boolean IS NULL OR users.banned = $2)
+     AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.follower = users.username AND f.followed = $3))
+     AND ${visible(includeBanned)}`;
+
+/** The values of the placeholders $1 to $3 of `matches` */
+const filterParams = ({ query, banned, follows }: UserFilter): unknown[] =>
+    [query === null ? null : contains(query), banned ?? null, follows ?? null];
 
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
@@ -36,16 +45,21 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async search(db: Database, { query, limit, after, banned }: UserSearch, includeBanned = false): Promise<UserVO[]> {
+    async search(db: Database, search: UserSearch, includeBanned = false): Promise<UserVO[]> {
         return db.query<UserVO>(
             `SELECT ${COLS} FROM users
-             WHERE ($1::text IS NULL OR username ILIKE $1 OR name ILIKE $1)
-               AND ($2::text IS NULL OR username > $2)
-               AND ($4::boolean IS NULL OR banned = $4)
-               AND ${visible(includeBanned)}
-             ORDER BY username LIMIT $3`,
-            [query === null ? null : contains(query), after, limit, banned ?? null]
+             WHERE ${matches(includeBanned)} AND ($4::text IS NULL OR username > $4)
+             ORDER BY username LIMIT $5`,
+            [...filterParams(search), search.after, search.limit]
         );
+    }
+
+    async count(db: Database, filter: UserFilter, includeBanned = false): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM users WHERE ${matches(includeBanned)}`,
+            filterParams(filter)
+        );
+        return row!.count;
     }
 
     // ---- Writes ----

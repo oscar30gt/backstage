@@ -210,7 +210,7 @@ describe("GET /users (search)", () => {
     it("lists every user sorted by username, with their public profiles", async () => {
         await givenUsers(oscar, marco, hugo);
         expect(await request("GET", "/users")).toEqual({
-            status: 200, body: { users: [profile(hugo), profile(marco), profile(oscar)], nextCursor: null },
+            status: 200, body: { users: [profile(hugo), profile(marco), profile(oscar)], total: 3, nextCursor: null },
         });
     });
 
@@ -223,9 +223,9 @@ describe("GET /users (search)", () => {
     it("pages with limit and the cursor of the previous page", async () => {
         await givenUsers(oscar, marco, hugo);
         const first = await request("GET", "/users?limit=2");
-        expect([usernames(first), first.body.nextCursor]).toEqual([["hugo", "marco"], "marco"]);
+        expect([usernames(first), first.body.total, first.body.nextCursor]).toEqual([["hugo", "marco"], 3, "marco"]);
         const second = await request("GET", "/users?limit=2&after=marco");
-        expect([usernames(second), second.body.nextCursor]).toEqual([["oscar"], null]);
+        expect([usernames(second), second.body.total, second.body.nextCursor]).toEqual([["oscar"], 3, null]);
     });
 
     it("clamps limit between 1 and 100", async () => {

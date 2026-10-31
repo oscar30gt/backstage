@@ -33,6 +33,44 @@ export type ArtistVO = {
 }
 
 
+/**
+ * The fields an artist can change on their own profile. Missing ones stay as they are.
+ * null empties the field.
+ */
+export type ArtistChanges = {
+    biography?: string | null;
+    genres?: string[];
+    city?: string | null;
+};
+
+
+/** The artists a search matches, on every page */
+export type ArtistFilter = {
+
+    /** Text that the username or the name of the user must contain, ignoring case. Null to list everyone */
+    query: string | null;
+
+    /** Only artists with at least one of these genres. Null to list every genre */
+    genres: string[] | null;
+
+    /** Only banned (true) or not banned (false) artists. Missing to list both */
+    banned?: boolean;
+
+    /** Only the artists followed by the user with this username. Missing to list everyone */
+    followedBy?: string;
+}
+
+/** A search of artists, one page at a time */
+export type ArtistSearch = ArtistFilter & {
+
+    /** Maximum number of artists in the page */
+    limit: number;
+
+    /** Username after which the page starts, or null for the first page */
+    after: string | null;
+}
+
+
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
@@ -50,6 +88,18 @@ export interface ArtistDAO {
     /** Lists all artists, sorted by username */
     findAll(db: Database, includeBanned?: boolean): Promise<ArtistVO[]>;
 
+    /**
+     * Lists the artists that match the search, sorted by username, one page at a time.
+     * @returns the list of artists
+     */
+    search(db: Database, search: ArtistSearch, includeBanned?: boolean): Promise<ArtistVO[]>;
+
+    /**
+     * Counts the artists that match the filter, on every page.
+     * @returns the number of artists
+     */
+    count(db: Database, filter: ArtistFilter, includeBanned?: boolean): Promise<number>;
+
     // ---- Writes ----
 
     /**
@@ -57,6 +107,12 @@ export interface ArtistDAO {
      * @throws DuplicateError if the user is already an artist
      */
     insert(db: Database, vo: ArtistVO): Promise<void>;
+
+    /**
+     * Updates only the given fields of an artist, in a single query.
+     * @returns the updated artist, or null if the user is not an artist
+     */
+    update(db: Database, username: string, changes: ArtistChanges): Promise<ArtistVO | null>;
 }
 
 /**

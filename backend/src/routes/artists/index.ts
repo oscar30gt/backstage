@@ -1,0 +1,56 @@
+// /api/artists — search of artists. Its router mounts every route under /api/artists.
+
+import { Router, type RequestHandler } from "express";
+import { Database } from "../../lib/database.ts";
+import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
+import { ArtistDAO, type ArtistFilter } from "../../tables/artists.ts";
+import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
+import { viewerIsAdmin } from "../users/helpers.ts";
+import { toGenres } from "./helpers.ts";
+import * as me from "./me.ts";
+import * as username from "./username/index.ts";
+import * as followers from "./username/followers.ts";
+
+/**
+ * Searches artists by username or name (q) and genres (any of them), one page at a time (limit, after),
+ * optionally filtered by ban (banned). total counts the matches on every page.
+ * Banned artists are hidden from non-admins requests.
+ */
+export const GET: RequestHandler = async (req, res) => {
+    const { q, genres, limit, after, banned } = readQuery(req.query, "q", "genres", "limit", "after", "banned");
+    const pageSize = parseLimit(limit);
+    const genreList = toGenres(genres?.split(",") ?? []);
+    const filter: ArtistFilter = {
+        query: q?.trim() ?? null,
+        genres: genreList.length > 0 ? genreList : null,
+        banned: parseBanned(banned),
+    };
+
+    // One artist more than asked tells whether there is a next page
+    const [artists, total] = await Database.transaction(async db => {
+        const isAdmin = await viewerIsAdmin(db, res.locals.userId);
+        const artists = await ArtistDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin);
+        return [artists, await ArtistDAO.count(db, filter, isAdmin)] as const;
+    });
+
+    const page = toPage(artists, pageSize);
+    res.json({ artists: page.rows, total, nextCursor: page.nextCursor });
+};
+
+// -------- Router ---------------------------------------------------------------------
+
+export const artistsRouter = Router();
+
+artistsRouter.route("/")
+    .get(optionalAuth, GET);
+
+// Before "/:username", so "me" is not treated as a username
+artistsRouter.route("/me").all(requireAuth)
+    .get(me.GET)
+    .patch(me.PATCH);
+
+artistsRouter.route("/:username")
+    .get(optionalAuth, username.GET);
+
+artistsRouter.route("/:username/followers")
+    .get(optionalAuth, followers.GET);

@@ -9,6 +9,7 @@ import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../..
 import { UserDAO } from "../../../tables/users.ts";
 import { findMe, isNonemptyString, isPlainObject, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
+import * as following from "./following.ts";
 
 /**
  * Profile of the user making the request, with its role and its settings.
@@ -73,3 +74,8 @@ meRouter.route("/artist-request")
     .get(artistRequest.GET)
     .post(artistRequest.POST)
     .delete(artistRequest.DELETE);
+
+meRouter.route("/following")
+    .get(following.GET)
+    .post(following.POST)
+    .delete(following.DELETE);

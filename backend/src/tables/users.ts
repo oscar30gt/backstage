@@ -71,20 +71,27 @@ export type NewUser = Omit<UserVO, "settings" | "artistRequestDate" | "artistReq
     Partial<Pick<UserVO, "settings" | "artistRequestDate" | "artistRequestStatus" | "isAdmin" | "banned">>;
 
 
-/** A search of users, one page at a time */
-export type UserSearch = {
+/** The users a search matches, on every page */
+export type UserFilter = {
 
     /** Text that the username or the name must contain, ignoring case. Null to list everyone */
     query: string | null;
+
+    /** Only banned (true) or not banned (false) users. Missing to list both */
+    banned?: boolean;
+
+    /** Only the followers of the artist with this username. Missing to list everyone */
+    follows?: string;
+}
+
+/** A search of users, one page at a time */
+export type UserSearch = UserFilter & {
 
     /** Maximum number of users in the page */
     limit: number;
 
     /** Username after which the page starts, or null for the first page */
     after: string | null;
-
-    /** Only banned (true) or not banned (false) users. Missing to list both */
-    banned?: boolean;
 }
 
 
@@ -116,6 +123,12 @@ export interface UserDAO {
      * @returns the list of users
      */
     search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<UserVO[]>;
+
+    /**
+     * Counts the users that match the filter, on every page.
+     * @returns the number of users
+     */
+    count(db: Database, filter: UserFilter, includeBanned?: boolean): Promise<number>;
 
     // ---- Writes ----
 

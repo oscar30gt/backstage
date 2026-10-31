@@ -4,50 +4,31 @@ import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../middleware/errors.ts";
-import { UserDAO, type UserVO } from "../../tables/users.ts";
+import { UserDAO, type UserFilter, type UserVO } from "../../tables/users.ts";
+import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { isNonemptyString, toModerated, toProfile, viewerIsAdmin } from "./helpers.ts";
 import { meRouter } from "./me/index.ts";
 import { usernameRouter } from "./username/index.ts";
 
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
-
 /**
- * Searches users by username or name (q), one page at a time (limit, after), 
- * optionally filtered by ban (banned).
+ * Searches users by username or name (q), one page at a time (limit, after),
+ * optionally filtered by ban (banned). total counts the matches on every page.
  * Banned users are hidden from non-admins requests.
  */
 export const GET: RequestHandler = async (req, res) => {
-
-    const { q, limit, after, banned } = req.query;
-    if ([q, limit, after, banned].some(v => v !== undefined && typeof v !== "string"))
-        throw new HttpError(BAD_REQUEST_400, "q, limit, after and banned can be sent once each");
-
-    const size = limit === undefined ? DEFAULT_LIMIT : Number(limit);
-    if (!Number.isInteger(size)) throw new HttpError(BAD_REQUEST_400, "limit must be an integer");
-    if (banned !== undefined && banned !== "true" && banned !== "false")
-        throw new HttpError(BAD_REQUEST_400, "banned must be true or false");
+    const { q, limit, after, banned } = readQuery(req.query, "q", "limit", "after", "banned");
+    const pageSize = parseLimit(limit);
+    const filter: UserFilter = { query: q?.trim() ?? null, banned: parseBanned(banned) };
 
     // One user more than asked tells whether there is a next page
-    const pageSize = Math.min(Math.max(size, 1), MAX_LIMIT);
-    const [isAdmin, users] = await Database.transaction(async db => {
+    const [isAdmin, users, total] = await Database.transaction(async db => {
         const isAdmin = await viewerIsAdmin(db, res.locals.userId);
-        const users = await UserDAO.search(db, {
-            query: typeof q === "string" ? q.trim() : null,
-            limit: pageSize + 1,
-            after: typeof after === "string" ? after.trim() : null,
-            banned: banned === undefined ? undefined : banned === "true",
-        }, isAdmin);
-        return [isAdmin, users] as const;
+        const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin);
+        return [isAdmin, users, await UserDAO.count(db, filter, isAdmin)] as const;
     });
 
-    const hasMore = users.length > pageSize;
-    if (hasMore) users.pop();
-
-    res.json({
-        users: users.map(isAdmin ? toModerated : toProfile),
-        nextCursor: hasMore ? users[users.length - 1].username : null,
-    });
+    const page = toPage(users, pageSize);
+    res.json({ users: page.rows.map(isAdmin ? toModerated : toProfile), total, nextCursor: page.nextCursor });
 };
 
 /**

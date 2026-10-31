@@ -2,6 +2,7 @@
 
 import { Database } from "../../src/lib/database.ts";
 import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
+import { FollowingDAO } from "../../src/tables/following.ts";
 import { UserDAO, type UserVO } from "../../src/tables/users.ts";
 
 /** Every table of ddl.sql */
@@ -50,6 +51,12 @@ export const givenUsers = (...users: UserVO[]): Promise<void> =>
 export const givenArtists = (...artists: ArtistVO[]): Promise<void> =>
     Database.transaction(async db => {
         for (const vo of artists) await ArtistDAO.insert(db, vo);
+    });
+
+/** Inserts the follows, as [follower, followed] pairs, in one transaction. The follower and the artist must exist */
+export const givenFollows = (...follows: [string, string][]): Promise<void> =>
+    Database.transaction(async db => {
+        for (const [follower, followed] of follows) await FollowingDAO.insert(db, follower, followed);
     });
 
 /** Reads a user, banned or not, in its own transaction */

@@ -19,6 +19,8 @@ Bodies are JSON, sent with `Content-Type: application/json`.
 - [Users](#users)
 - [Moderation](#moderation)
 - [Artist requests](#artist-requests)
+- [Artists](#artists)
+- [Follows](#follows)
 
 ### Users
 
@@ -238,15 +240,16 @@ All optional, in the query.
 			"avatar": null
 		}
 	],
+	"total": 3,
 	"nextCursor": "marco"
 }
 ```
 
-`nextCursor` is `null` on the last page. For admins, each user also has `isAdmin` and `banned`.
+`total` is the number of users that match the search on every page: going through the pages until `nextCursor` is `null` returns `total` users in all. `nextCursor` is `null` on the last page. For admins, each user also has `isAdmin` and `banned`.
 
 #### Response codes
 
-- `200`: returns one page of users, and the cursor of the next page.
+- `200`: returns one page of users, the number of users that match, and the cursor of the next page.
 - `400`: `limit` is not an integer, `banned` is not `true` or `false`, or a parameter is repeated.
 - `401`: the token sent is invalid.
 
@@ -545,6 +548,345 @@ Rejects the pending request of the user with the given username. Its date is kep
 - `403`: the user making the request is not an admin, or is banned.
 - `404`: there is no such user.
 - `409`: the user has no pending request.
+
+</details>
+
+### Artists
+
+Endpoints for artist profiles. An artist is a user with an artist profile, created when an admin accepts its [artist request](#artist-requests). The profile has the `username` of the user, a `biography`, a list of `genres` (lowercase tags) and a `city`.
+
+Everyone sees the same artist profile, admins included. As with users, banned artists are only found by admins. There is no endpoint to delete an artist profile: [deleting the user](#users) deletes it too.
+
+<details>
+<summary>Get an artist — <code>GET /api/artists/:username</code></summary>
+
+The artist profile of a user. Banned artists are only found by admins.
+
+#### Headers
+
+- `Authorization: Bearer <token>` (optional): only needed by admins.
+
+#### Parameters
+
+- `username` (path): the username of the artist.
+
+#### Example response
+
+```json
+{
+	"artist": {
+		"username": "hugo",
+		"biography": "Indie rock from Zaragoza.",
+		"genres": ["indie", "rock"],
+		"city": "Zaragoza"
+	}
+}
+```
+
+#### Response codes
+
+- `200`: the artist was found. Returns its artist profile.
+- `401`: the token sent is invalid.
+- `404`: there is no such user, it is not an artist, or it is banned and the user making the request is not an admin.
+
+</details>
+
+<details>
+<summary>Get my artist profile — <code>GET /api/artists/me</code> 🔑</summary>
+
+The artist profile of the user that owns the token.
+
+#### Headers
+
+- `Authorization: Bearer <token>`
+
+#### Example response
+
+```json
+{
+	"artist": {
+		"username": "hugo",
+		"biography": null,
+		"genres": [],
+		"city": null
+	}
+}
+```
+
+#### Response codes
+
+- `200`: returns the artist profile of the user that owns the token.
+- `401`: missing or invalid token.
+- `403`: the account of the user making the request is banned.
+- `404`: the user has not signed up yet, or is not an artist.
+
+</details>
+
+<details>
+<summary>Edit my artist profile — <code>PATCH /api/artists/me</code> 🔑</summary>
+
+Changes the biography, the genres and/or the city of the artist profile of the user that owns the token. Only the fields sent are changed.
+
+#### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+#### Body
+
+At least one of the fields.
+
+```json
+{
+	"biography": "string | null",
+	"genres": ["string"],
+	"city": "string | null"
+}
+```
+
+`biography` and `city` are non-empty text, or `null` to remove them. `genres` is a list of non-empty text that replaces the stored one (`[]` removes every genre). Genres are saved trimmed and in lowercase, without repeats: `[" Rock", "rock", "Indie"]` is saved as `["rock", "indie"]`.
+
+#### Example response
+
+```json
+{
+	"artist": {
+		"username": "hugo",
+		"biography": "Indie rock from Zaragoza.",
+		"genres": ["rock", "indie"],
+		"city": "Zaragoza"
+	}
+}
+```
+
+#### Response codes
+
+- `200`: the artist profile was changed. Returns the updated artist profile.
+- `400`: no field is sent, or a field is not valid.
+- `401`: missing or invalid token.
+- `403`: the account of the user making the request is banned.
+- `404`: the user has not signed up yet, or is not an artist.
+
+</details>
+
+<details>
+<summary>Search artists — <code>GET /api/artists</code></summary>
+
+Lists artists sorted by username, one page at a time. Works like [Search users](#users) (same `q`, `limit`, `after` and `banned`), plus a filter by genres, and returns artist profiles. Banned artists are only listed to admins, but admins get the same profiles as anyone.
+
+#### Headers
+
+- `Authorization: Bearer <token>` (optional): only needed by admins.
+
+#### Parameters
+
+All optional, in the query.
+
+- `q`: text that the username or the name of the user must contain, ignoring case. Without it, every artist is listed.
+- `genres`: comma separated genres (e.g. `rock,indie`), ignoring case. Only artists with at least one of them are listed. Without it, every genre is listed.
+- `limit`: artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after`: the `nextCursor` of the previous page, to get the next one.
+- `banned`: `true` to list only banned artists, `false` to list only artists that are not banned. Without it, both are listed. As banned artists are hidden from non-admins, `true` lists nobody to them.
+
+#### Example response
+
+```json
+{
+	"artists": [
+		{
+			"username": "hugo",
+			"biography": "Indie rock from Zaragoza.",
+			"genres": ["indie", "rock"],
+			"city": "Zaragoza"
+		}
+	],
+	"total": 2,
+	"nextCursor": "hugo"
+}
+```
+
+`total` is the number of artists that match on every page, and `nextCursor` is `null` on the last page, as in Search users.
+
+#### Response codes
+
+- `200`: returns one page of artists, the number of artists that match, and the cursor of the next page.
+- `400`: `limit` is not an integer, `banned` is not `true` or `false`, or a parameter is repeated.
+- `401`: the token sent is invalid.
+
+</details>
+
+### Follows
+
+Users follow artists. Each user sees the artists it follows, and each artist sees who follows it: everyone else, admins included, only sees how many followers an artist has. Banned users and artists are hidden from these lists and their totals, to everyone.
+
+<details>
+<summary>Get who I follow — <code>GET /api/users/me/following</code> 🔑</summary>
+
+Lists the artists followed by the user that owns the token, sorted by username, one page at a time.
+
+#### Headers
+
+- `Authorization: Bearer <token>`
+
+#### Parameters
+
+All optional, in the query.
+
+- `limit`: artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after`: the `nextCursor` of the previous page, to get the next one.
+
+#### Example response
+
+```json
+{
+	"following": [
+		{
+			"username": "hugo",
+			"biography": "Indie rock from Zaragoza.",
+			"genres": ["indie", "rock"],
+			"city": "Zaragoza"
+		}
+	],
+	"total": 42,
+	"nextCursor": "hugo"
+}
+```
+
+`total` is the number of artists the user follows, on every page. `nextCursor` is `null` on the last page.
+
+#### Response codes
+
+- `200`: returns one page of the artists the user follows, how many it follows, and the cursor of the next page.
+- `400`: `limit` is not an integer, or a parameter is repeated.
+- `401`: missing or invalid token.
+- `403`: the account of the user making the request is banned.
+- `404`: the user has not signed up yet.
+
+</details>
+
+<details>
+<summary>Follow an artist — <code>POST /api/users/me/following</code> 🔑</summary>
+
+Makes the user that owns the token follow an artist.
+
+#### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+#### Body
+
+```json
+{
+	"username": "string"
+}
+```
+
+`username` is the username of the artist to follow.
+
+#### Example response
+
+```json
+{
+	"artist": {
+		"username": "hugo",
+		"biography": "Indie rock from Zaragoza.",
+		"genres": ["indie", "rock"],
+		"city": "Zaragoza"
+	}
+}
+```
+
+#### Response codes
+
+- `201`: the user now follows the artist. Returns the artist profile of the followed artist.
+- `400`: `username` is missing, or is the username of the user making the request.
+- `401`: missing or invalid token.
+- `403`: the account of the user making the request is banned.
+- `404`: the user has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
+- `409`: the user already follows the artist.
+
+</details>
+
+<details>
+<summary>Unfollow an artist — <code>DELETE /api/users/me/following</code> 🔑</summary>
+
+Makes the user that owns the token stop following an artist.
+
+#### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+#### Body
+
+```json
+{
+	"username": "string"
+}
+```
+
+`username` is the username of the artist to unfollow.
+
+#### Response codes
+
+- `204`: the user no longer follows the artist. Returns nothing.
+- `400`: `username` is missing.
+- `401`: missing or invalid token.
+- `403`: the account of the user making the request is banned.
+- `404`: the user has not signed up yet, or does not follow the artist.
+
+</details>
+
+<details>
+<summary>Get an artist's followers — <code>GET /api/artists/:username/followers</code></summary>
+
+How many users follow an artist. The artist itself also gets who they are: their public profiles, sorted by username, one page at a time. Banned followers are not listed nor counted, even to admins. Banned artists are only found by admins.
+
+#### Headers
+
+- `Authorization: Bearer <token>` (optional): needed by the artist to get the list, and by admins to find banned artists.
+
+#### Parameters
+
+- `username` (path): the username of the artist.
+- `limit` (query, optional): followers per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one.
+
+#### Example response
+
+For the artist:
+
+```json
+{
+	"followers": [
+		{
+			"username": "marco",
+			"name": "Marco Benavides Rubia",
+			"avatar": null
+		}
+	],
+	"total": 42,
+	"nextCursor": "marco"
+}
+```
+
+For anyone else, admins included:
+
+```json
+{
+	"total": 42
+}
+```
+
+`total` is the number of followers, on every page. `nextCursor` is `null` on the last page.
+
+#### Response codes
+
+- `200`: the artist was found. Returns how many followers it has, plus one page of them and the cursor of the next page if the user making the request is the artist.
+- `400`: `limit` is not an integer, or a parameter is repeated.
+- `401`: the token sent is invalid.
+- `404`: there is no such user, it is not an artist, or it is banned and the user making the request is not an admin.
 
 </details>
 

@@ -2,7 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { HUGO, MARCO, NEWCOMER, givenUsers, hugo, marco, oscar } from "./utils/sample-data.ts";
+import {
+    HUGO, MARCO, NEWCOMER, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar,
+} from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DAOError, DuplicateError } from "../src/lib/daoError.ts";
 import { UserDAO, type UserVO } from "../src/tables/users.ts";
@@ -89,6 +91,31 @@ describe("reads", () => {
             expect(await UserDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugo, banned: true });
             expect(await UserDAO.findByAuthId(db, HUGO, true)).not.toBeNull();
             expect(usernames(await everyone(db, true))).toEqual(["hugo", "oscar"]);
+        });
+    });
+
+    it("lists only the followers of an artist", async () => {
+        await givenUsers(oscar, hugo, marco);
+        await givenArtists(hugoArtist, marcoArtist);
+        await givenFollows(["oscar", "hugo"], ["marco", "hugo"], ["oscar", "marco"]);
+        const followers = (artist: string) =>
+            tx(async db => usernames(await UserDAO.search(db, { query: null, limit: 10, after: null, follows: artist })));
+        expect(await followers("hugo")).toEqual(["marco", "oscar"]);
+        expect(await followers("marco")).toEqual(["oscar"]);
+        expect(await followers("oscar")).toEqual([]);
+    });
+
+    it("counts the users that match the filter on every page, without showing hidden users", async () => {
+        await givenUsers(oscar, hugo, { ...marco, banned: true });
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
+        await tx(async db => {
+            expect(await UserDAO.count(db, { query: null })).toBe(2);
+            expect(await UserDAO.count(db, { query: null }, true)).toBe(3);
+            expect(await UserDAO.count(db, { query: "MA" }, true)).toBe(2);
+            expect(await UserDAO.count(db, { query: null, banned: true }, true)).toBe(1);
+            expect(await UserDAO.count(db, { query: null, follows: "hugo" })).toBe(1);
+            expect(await UserDAO.count(db, { query: "nobody" })).toBe(0);
         });
     });
 });
