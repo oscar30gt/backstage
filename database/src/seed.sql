@@ -29,7 +29,7 @@ INSERT INTO artists (username, biography, genres, city) VALUES
     ('hugo',  'Indie rock from Zaragoza.', ARRAY['indie', 'rock'], 'Zaragoza'),
     ('marco', NULL,                        '{}',                   'Huesca');
 
-INSERT INTO following (follower, followed) VALUES
+INSERT INTO following (follower, artist) VALUES
     ('oscar', 'hugo'),
     ('marco', 'hugo');
 
@@ -67,10 +67,10 @@ WHERE title = 'Gira de otoño';
 -- Interactions
 -- ---------------------------------------------------------------------------
 
-INSERT INTO post_mentions (post, mentioned)
+INSERT INTO mentions (post, artist)
 SELECT id, 'marco' FROM posts WHERE title = 'Gira de otoño';
 
-INSERT INTO likes (liker, liked)
+INSERT INTO likes (username, post)
 SELECT 'oscar', id FROM posts;
 
 INSERT INTO comments (author, post, content)
@@ -82,12 +82,12 @@ SELECT 'hugo', c.post, 'Thanks!', c.id
 FROM comments c
 WHERE c.content = 'See you there!';
 
-INSERT INTO been (who, concert, rating)
+INSERT INTO been (username, concert, rating)
 SELECT 'oscar', c.id, 5
 FROM concerts c JOIN posts p ON p.id = c.post
 WHERE p.title = 'Hugo en directo';
 
-INSERT INTO wanna_go (who, concert)
+INSERT INTO wanna_go (username, concert)
 SELECT 'oscar', c.id
 FROM concerts c JOIN posts p ON p.id = c.post
 WHERE p.title = 'Gira de otoño';
@@ -102,7 +102,7 @@ UNION ALL SELECT 'following',     count(*), 2 FROM following
 UNION ALL SELECT 'venues',        count(*), 2 FROM venues
 UNION ALL SELECT 'posts',         count(*), 2 FROM posts
 UNION ALL SELECT 'concerts',      count(*), 3 FROM concerts
-UNION ALL SELECT 'post_mentions', count(*), 1 FROM post_mentions
+UNION ALL SELECT 'mentions',      count(*), 1 FROM mentions
 UNION ALL SELECT 'likes',         count(*), 2 FROM likes
 UNION ALL SELECT 'comments',      count(*), 2 FROM comments
 UNION ALL SELECT 'been',          count(*), 1 FROM been

@@ -12,17 +12,17 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  * auth_id links each user to its Supabase Auth account.
  * Settings, artist requests and moderation flags are stored on the user row.
  *
- * | Column                | Type        | Constraints                  |
- * | --------------------- | ----------- | ---------------------------- |
- * | username              | text        | Primary                      |
- * | name                  | text        | Up to 50 chars               |
- * | profile_pic           | text        | Nullable, up to 2048 chars   |
- * | auth_id               | uuid        | Unique                       |
- * | settings              | jsonb       | Default {}, object up to 4KB |
- * | artist_request_date   | timestamptz | Nullable, set if pending     |
- * | artist_request_status | bool        | Default false                |
- * | is_admin              | bool        | Default false                |
- * | banned                | bool        | Default false                |
+ * | Column                 | Type        | Constraints                  |
+ * | ---------------------- | ----------- | ---------------------------- |
+ * | username               | text        | Primary                      |
+ * | name                   | text        | Up to 50 chars               |
+ * | avatar_url             | text        | Nullable, up to 2048 chars   |
+ * | auth_id                | uuid        | Unique                       |
+ * | settings               | jsonb       | Default {}, object up to 4KB |
+ * | artist_request_date    | timestamptz | Nullable, set if pending     |
+ * | artist_request_pending | bool        | Default false                |
+ * | is_admin               | bool        | Default false                |
+ * | is_banned              | bool        | Default false                |
  */
 export type UserVO = {
 
@@ -33,7 +33,7 @@ export type UserVO = {
     name: string;
 
     /** URL to the user's profile picture. The API only saves it: the picture is hosted elsewhere */
-    profilePic: string | null;
+    avatarUrl: string | null;
 
     /** Supabase auth ID of the user */
     authId: string;
@@ -45,13 +45,13 @@ export type UserVO = {
     artistRequestDate: Date | null;
 
     /** Whether the artist request is pending. False when there is none, or it was rejected (the date is kept) */
-    artistRequestStatus: boolean;
+    artistRequestPending: boolean;
 
     /** Indicates if the user is an administrator */
     isAdmin: boolean;
 
     /** Indicates if the user has been banned */
-    banned: boolean;
+    isBanned: boolean;
 }
 
 
@@ -62,13 +62,13 @@ export type UserVO = {
  */
 export type UserChanges = {
     name?: string | null;
-    profilePic?: string | null;
+    avatarUrl?: string | null;
     settings?: Record<string, unknown>;
 };
 
 /** Fields accepted when creating a user; database defaults fill the remaining columns. */
-export type NewUser = Omit<UserVO, "settings" | "artistRequestDate" | "artistRequestStatus" | "isAdmin" | "banned"> &
-    Partial<Pick<UserVO, "settings" | "artistRequestDate" | "artistRequestStatus" | "isAdmin" | "banned">>;
+export type NewUser = Omit<UserVO, "settings" | "artistRequestDate" | "artistRequestPending" | "isAdmin" | "isBanned"> &
+    Partial<Pick<UserVO, "settings" | "artistRequestDate" | "artistRequestPending" | "isAdmin" | "isBanned">>;
 
 
 /** The users a search matches, on every page */
@@ -78,7 +78,7 @@ export type UserFilter = {
     query: string | null;
 
     /** Only banned (true) or not banned (false) users. Missing to list both */
-    banned?: boolean;
+    isBanned?: boolean;
 
     /** Only the followers of the artist with this username. Missing to list everyone */
     follows?: string;
@@ -166,7 +166,7 @@ export interface UserDAO {
      * Bans or unbans a user.
      * @returns whether there is such user
      */
-    setBanned(db: Database, username: string, banned: boolean): Promise<boolean>;
+    setBanned(db: Database, username: string, isBanned: boolean): Promise<boolean>;
 
     // ---- Artist request ----
 

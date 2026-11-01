@@ -19,8 +19,8 @@ export type PostRes = {
     id: number;
     title: string;
     description: string | null;
-    banner: string | null;
-    theme: string;
+    bannerUrl: string | null;
+    themeColor: string;
     genre: string | null;
     ageRating: number | null;
     commentsEnabled: boolean;
@@ -37,7 +37,7 @@ export type PostRes = {
  */
 export function toPostRes(post: PostDetails): PostRes {
     return {
-        id: post.id, title: post.title, description: post.description, banner: post.bannerPic, theme: post.themeColor,
+        id: post.id, title: post.title, description: post.description, bannerUrl: post.bannerUrl, themeColor: post.themeColor,
         genre: post.genre, ageRating: post.ageRating, commentsEnabled: post.commentsEnabled, owner: post.owner,
         creationDate: post.creationDate, mentions: post.mentions,
         dates: post.concertCount, likes: post.likeCount, comments: post.commentCount,
@@ -123,14 +123,14 @@ function readDate(value: unknown, index: number): Omit<NewConcert, "post"> {
  */
 export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; mentions: string[]; dates: Omit<NewConcert, "post">[] } {
     const {
-        title, description = null, banner = null, theme, genre = null, ageRating = null,
+        title, description = null, bannerUrl = null, themeColor, genre = null, ageRating = null,
         commentsEnabled = true, mentions = [], dates,
     } = (body ?? {}) as Record<string, unknown>;
 
     if (!isNonemptyString(title)) throw new HttpError(BAD_REQUEST_400, "title is required");
     if (!isOptionalText(description)) throw new HttpError(BAD_REQUEST_400, "description must be non-empty text or null");
-    if (!isOptionalText(banner, MAX_URL_LENGTH)) throw new HttpError(BAD_REQUEST_400, `banner must be non-empty text up to ${MAX_URL_LENGTH} characters, or null`);
-    if (typeof theme !== "string" || !HEX_COLOR.test(theme)) throw new HttpError(BAD_REQUEST_400, "theme must be a hex color, e.g. #1a2b3c");
+    if (!isOptionalText(bannerUrl, MAX_URL_LENGTH)) throw new HttpError(BAD_REQUEST_400, `bannerUrl must be non-empty text up to ${MAX_URL_LENGTH} characters, or null`);
+    if (typeof themeColor !== "string" || !HEX_COLOR.test(themeColor)) throw new HttpError(BAD_REQUEST_400, "themeColor must be a hex color, e.g. #1a2b3c");
     if (!isOptionalText(genre)) throw new HttpError(BAD_REQUEST_400, "genre must be non-empty text or null");
     if (!isOptionalInteger(ageRating, MAX_AGE_RATING)) throw new HttpError(BAD_REQUEST_400, `ageRating must be an integer from 0 to ${MAX_AGE_RATING}, or null`);
     if (typeof commentsEnabled !== "boolean") throw new HttpError(BAD_REQUEST_400, "commentsEnabled must be true or false");
@@ -139,7 +139,7 @@ export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; ment
 
     return {
         post: {
-            title, description: description as string | null, bannerPic: banner as string | null, themeColor: theme,
+            title, description: description as string | null, bannerUrl: bannerUrl as string | null, themeColor,
             genre: genre === null ? null : toGenres([genre as string])[0], ageRating: ageRating as number | null, commentsEnabled,
         },
         mentions: [...new Set(mentions)],

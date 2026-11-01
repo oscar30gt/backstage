@@ -24,20 +24,20 @@ END $$;
 CREATE TABLE users (
     username            text PRIMARY KEY, -- Immutable, lowercase, 3-30 letters/digits/underscores
     name                text NOT NULL,
-    profile_pic         text,
+    avatar_url          text,
     auth_id             uuid NOT NULL UNIQUE,
     settings            jsonb NOT NULL DEFAULT '{}'::jsonb,
     artist_request_date timestamptz,
-    artist_request_status boolean NOT NULL DEFAULT false,
-    is_admin boolean NOT NULL DEFAULT false,
-    banned   boolean NOT NULL DEFAULT false,
+    artist_request_pending boolean NOT NULL DEFAULT false,
+    is_admin  boolean NOT NULL DEFAULT false,
+    is_banned boolean NOT NULL DEFAULT false,
     CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$'),
     CONSTRAINT users_name_length CHECK (char_length(name) <= 50),
-    CONSTRAINT users_profile_pic_length CHECK (char_length(profile_pic) <= 2048),
+    CONSTRAINT users_avatar_url_length CHECK (char_length(avatar_url) <= 2048),
     -- Settings are a JSON object of at most 4 KB, so a user cannot fill the database with them
     CONSTRAINT users_settings_size CHECK (jsonb_typeof(settings) = 'object' AND octet_length(settings::text) <= 4096),
     -- A pending request always has a date
-    CONSTRAINT users_artist_request_pending CHECK (NOT artist_request_status OR artist_request_date IS NOT NULL)
+    CONSTRAINT users_artist_request_pending CHECK (NOT artist_request_pending OR artist_request_date IS NOT NULL)
 );
 
 -- Artists are users with an artist profile (specialization of base users).
@@ -50,12 +50,12 @@ CREATE TABLE artists (
 
 -- Users following artists (N:M between users and artists).
 CREATE TABLE following (
-    follower text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    followed text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
-    date     timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (follower, followed),
+    follower      text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    artist        text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (follower, artist),
     -- Users cannot follow themselves (artist profiles are also users)
-    CHECK (follower <> followed)
+    CONSTRAINT following_no_self_follow CHECK (follower <> artist)
 );
 
 -- --------------------------------------------------------------------------
@@ -68,7 +68,7 @@ CREATE TABLE posts (
     id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title            text NOT NULL,
     description      text,
-    banner_pic       text,
+    banner_url       text,
     theme_color      text NOT NULL DEFAULT '#000000',
     genre            text,
     age_rating       smallint,
@@ -97,7 +97,7 @@ CREATE TABLE concerts (
     max_price   smallint,
     tickets_url text,
     -- A concert cannot end before it starts
-    CHECK (end_time IS NULL OR end_time >= start_time)
+    CONSTRAINT concerts_end_after_start CHECK (end_time IS NULL OR end_time >= start_time)
 );
 
 -- ---------------------------------------------------------------------------
@@ -106,47 +106,47 @@ CREATE TABLE concerts (
 
 -- Users liking posts (N:M). A user can like a post only once.
 CREATE TABLE likes (
-    liker text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    liked bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    date  timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (liker, liked)
+    username      text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    post          bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (username, post)
 );
 
 -- Comments on posts. parent is set when the comment replies to another one,
 -- and replies are deleted together with the comment they answer.
 CREATE TABLE comments (
-    id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    author  text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    post    bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    date    timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    content text NOT NULL,
-    parent  bigint REFERENCES comments(id) ON DELETE CASCADE
+    id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    author        text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    post          bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    content       text NOT NULL,
+    parent        bigint REFERENCES comments(id) ON DELETE CASCADE
 );
 
 -- Artists mentioned in posts (N:M between posts and artists).
-CREATE TABLE post_mentions (
-    post      bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    mentioned text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
-    PRIMARY KEY (post, mentioned)
+CREATE TABLE mentions (
+    post   bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    artist text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
+    PRIMARY KEY (post, artist)
 );
 
 -- Reports of users, posts, comments or concerts.
 -- A report can target exactly one of these four entities. 
 CREATE TABLE reports (
-    id       bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    reporter text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    account  text   REFERENCES users(username) ON DELETE CASCADE,
-    post     bigint REFERENCES posts(id)       ON DELETE CASCADE,
-    comment  bigint REFERENCES comments(id)    ON DELETE CASCADE,
-    concert  bigint REFERENCES concerts(id)    ON DELETE CASCADE,
-    reason   text,
-    date     timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reporter      text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    reported_user text   REFERENCES users(username) ON DELETE CASCADE,
+    post          bigint REFERENCES posts(id)       ON DELETE CASCADE,
+    comment       bigint REFERENCES comments(id)    ON DELETE CASCADE,
+    concert       bigint REFERENCES concerts(id)    ON DELETE CASCADE,
+    reason        text,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- Exactly one target per report
-    CHECK (num_nonnulls(account, post, comment, concert) = 1),
+    CONSTRAINT reports_single_target CHECK (num_nonnulls(reported_user, post, comment, concert) = 1),
     -- Users cannot report themselves
-    CHECK (reporter <> account),
+    CONSTRAINT reports_no_self_report CHECK (reporter <> reported_user),
     -- The same user cannot report the same thing twice
-    UNIQUE NULLS NOT DISTINCT (reporter, account, post, comment, concert)
+    CONSTRAINT reports_no_duplicates UNIQUE NULLS NOT DISTINCT (reporter, reported_user, post, comment, concert)
 );
 
 -- ---------------------------------------------------------------------------
@@ -155,19 +155,19 @@ CREATE TABLE reports (
 
 -- Concerts a user has been to, with an optional 1-5 rating (null: not rated).
 CREATE TABLE been (
-    who     text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    concert bigint NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
-    rating  smallint,
-    PRIMARY KEY (who, concert),
-    CHECK (rating IS NULL OR rating BETWEEN 1 AND 5)
+    username text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    concert  bigint NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
+    rating   smallint,
+    PRIMARY KEY (username, concert),
+    CONSTRAINT been_rating_range CHECK (rating IS NULL OR rating BETWEEN 1 AND 5)
 );
 
 -- Concerts a user wants to go to.
 CREATE TABLE wanna_go (
-    who     text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
-    concert bigint NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
-    date    timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (who, concert)
+    username      text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    concert       bigint NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (username, concert)
 );
 
 -- ---------------------------------------------------------------------------
@@ -184,13 +184,13 @@ CREATE INDEX idx_concerts_venue          ON concerts(venue);            -- ON DE
 CREATE INDEX idx_comments_author         ON comments(author);           -- ON DELETE CASCADE of users
 CREATE INDEX idx_comments_post           ON comments(post);             -- comments of a post
 CREATE INDEX idx_comments_parent         ON comments(parent);           -- replies to a comment
-CREATE INDEX idx_likes_liked             ON likes(liked);               -- likes of a post, countByPost
-CREATE INDEX idx_post_mentions_mentioned ON post_mentions(mentioned);   -- findByArtist, findByMentioned
-CREATE INDEX idx_reports_account         ON reports(account);
+CREATE INDEX idx_likes_post              ON likes(post);                -- likes of a post, countByPost
+CREATE INDEX idx_mentions_artist         ON mentions(artist);           -- findByArtist, findByMentioned
+CREATE INDEX idx_reports_reported_user   ON reports(reported_user);
 CREATE INDEX idx_reports_post            ON reports(post);
 CREATE INDEX idx_reports_comment         ON reports(comment);
 CREATE INDEX idx_reports_concert         ON reports(concert);
 CREATE INDEX idx_been_concert            ON been(concert);              -- attendees of a concert
 CREATE INDEX idx_wanna_go_concert        ON wanna_go(concert);          -- interested users of a concert
-CREATE INDEX idx_following_followed      ON following(followed);        -- followers of an artist
+CREATE INDEX idx_following_artist        ON following(artist);          -- followers of an artist
 CREATE INDEX idx_venues_coordinates      ON venues USING GIST(coordinates); -- spatial queries

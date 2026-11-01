@@ -8,21 +8,21 @@ export class PgFollowingDAO implements FollowingDAO {
 
     // ---- Reads ----
 
-    async exists(db: Database, follower: string, followed: string): Promise<boolean> {
-        return await db.queryOne(`SELECT 1 FROM following WHERE follower = $1 AND followed = $2`, [follower, followed]) !== null;
+    async exists(db: Database, follower: string, artist: string): Promise<boolean> {
+        return await db.queryOne(`SELECT 1 FROM following WHERE follower = $1 AND artist = $2`, [follower, artist]) !== null;
     }
 
     // ---- Writes ----
 
-    async insert(db: Database, follower: string, followed: string): Promise<void> {
+    async insert(db: Database, follower: string, artist: string): Promise<void> {
         const created = await db.exec(
-            `INSERT INTO following (follower, followed) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-            [follower, followed]
+            `INSERT INTO following (follower, artist) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+            [follower, artist]
         );
-        if (created === 0) throw new DuplicateError(`"${follower}" already follows "${followed}"`);
+        if (created === 0) throw new DuplicateError(`"${follower}" already follows "${artist}"`);
     }
 
-    async delete(db: Database, follower: string, followed: string): Promise<boolean> {
-        return await db.exec(`DELETE FROM following WHERE follower = $1 AND followed = $2`, [follower, followed]) > 0;
+    async delete(db: Database, follower: string, artist: string): Promise<boolean> {
+        return await db.exec(`DELETE FROM following WHERE follower = $1 AND artist = $2`, [follower, artist]) > 0;
     }
 }

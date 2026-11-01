@@ -10,7 +10,7 @@ const COLS = "artists.username, artists.biography, artists.genres, artists.city"
 
 /** Columns of the "artists" table, plus the number of its followers that are not banned */
 const DETAILS = `${COLS},
-    (SELECT count(*) FROM following f WHERE f.followed = artists.username AND ${userNotBanned("f.follower")}) AS followers`;
+    (SELECT count(*) FROM following f WHERE f.artist = artists.username AND ${userNotBanned("f.follower")}) AS followers`;
 
 /** Hides banned artists */
 const visible = (includeBanned: boolean): string =>
@@ -20,13 +20,13 @@ const visible = (includeBanned: boolean): string =>
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
      AND ($2::text[] IS NULL OR artists.genres && $2)
-     AND ($3::boolean IS NULL OR users.banned = $3)
-     AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.followed = artists.username AND f.follower = $4))
-     AND ${hideBanned(includeBanned, "NOT users.banned")}`;
+     AND ($3::boolean IS NULL OR users.is_banned = $3)
+     AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.artist = artists.username AND f.follower = $4))
+     AND ${hideBanned(includeBanned, "NOT users.is_banned")}`;
 
 /** The values of the placeholders $1 to $4 of `matches` */
-const filterParams = ({ query, genres, banned, followedBy }: ArtistFilter): unknown[] =>
-    [query === null ? null : contains(query), genres, banned ?? null, followedBy ?? null];
+const filterParams = ({ query, genres, isBanned, followedBy }: ArtistFilter): unknown[] =>
+    [query === null ? null : contains(query), genres, isBanned ?? null, followedBy ?? null];
 
 /** PostgreSQL implementation of `ArtistDAO`. */
 export class PgArtistDAO implements ArtistDAO {

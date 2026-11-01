@@ -1,27 +1,27 @@
 import type { Database } from "../lib/database.ts";
-import { PgPostMentionDAO } from "./impl/postgres/post_mentions.ts";
+import { PgMentionDAO } from "./impl/postgres/mentions.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
 
 
 /**
- * Value Object (VO) interface for rows in the "post_mentions" table.
+ * Value Object (VO) interface for rows in the "mentions" table.
  *
  * Artists mentioned in posts (N:M between posts and artists).
  *
- * | Column    | Type | Constraints                   |
- * | --------- | ---- | ----------------------------- |
- * | post      | int8 | Primary, FK posts(id)         |
- * | mentioned | text | Primary, FK artists(username) |
+ * | Column | Type | Constraints                   |
+ * | ------ | ---- | ----------------------------- |
+ * | post   | int8 | Primary, FK posts(id)         |
+ * | artist | text | Primary, FK artists(username) |
  */
-export type PostMentionVO = {
+export type MentionVO = {
 
     /** ID of the post with the mention (PK, FK) */
     post: number;
 
     /** Username of the mentioned artist (PK, FK) */
-    mentioned: string;
+    artist: string;
 }
 
 
@@ -29,10 +29,10 @@ export type PostMentionVO = {
 
 
 /**
- * Data Access Object (DAO) interface for the "post_mentions" table.
+ * Data Access Object (DAO) interface for the "mentions" table.
  * The mentions of a post are read through `PostDAO` (`PostDetails.mentions`).
  */
-export interface PostMentionDAO {
+export interface MentionDAO {
 
     // ---- Writes ----
 
@@ -41,11 +41,11 @@ export interface PostMentionDAO {
      * artist (not banned) are skipped, and so are repeated ones.
      * @returns the usernames of the artists mentioned, sorted
      */
-    insertAll(db: Database, post: number, mentioned: string[]): Promise<string[]>;
+    insertAll(db: Database, post: number, artists: string[]): Promise<string[]>;
 }
 
 /**
- * The DAO for the "post_mentions" table: the instance to import and use.
- * Backed by PostgreSQL (see `PgPostMentionDAO`).
+ * The DAO for the "mentions" table: the instance to import and use.
+ * Backed by PostgreSQL (see `PgMentionDAO`).
  */
-export const PostMentionDAO: PostMentionDAO = new PgPostMentionDAO();
+export const MentionDAO: MentionDAO = new PgMentionDAO();

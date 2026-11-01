@@ -28,7 +28,7 @@ describe("GET /artists/:username", () => {
     });
 
     it("finds banned artists only for admins", async () => {
-        await givenUsers(admin, { ...hugo, banned: true }, marco);
+        await givenUsers(admin, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist);
         expect((await request("GET", "/artists/hugo")).status).toBe(404);
         expect((await request("GET", "/artists/hugo", { token: MARCO })).status).toBe(404);
@@ -45,7 +45,7 @@ describe("GET /artists/me", () => {
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user is not an artist or has not signed up", async () => {
-        await givenUsers(oscar, { ...hugo, banned: true });
+        await givenUsers(oscar, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         expect((await request("GET", "/artists/me")).status).toBe(401);
         expect((await request("GET", "/artists/me", { token: HUGO })).status).toBe(403);
@@ -75,7 +75,7 @@ describe("PATCH /artists/me", () => {
     });
 
     it("answers 403 to banned users and 404 if the user is not an artist", async () => {
-        await givenUsers(oscar, { ...hugo, banned: true });
+        await givenUsers(oscar, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         expect((await request("PATCH", "/artists/me", { token: HUGO, body: { city: "Teruel" } })).status).toBe(403);
         expect((await request("PATCH", "/artists/me", { token: OSCAR, body: { city: "Teruel" } })).status).toBe(404);
@@ -113,7 +113,7 @@ describe("GET /artists (search)", () => {
     });
 
     it("lists banned artists only to admins", async () => {
-        await givenUsers(admin, { ...hugo, banned: true }, marco);
+        await givenUsers(admin, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         expect((await request("GET", "/artists")).body).toEqual({ artists: [artist(marcoArtist)], total: 1, nextCursor: null });
         expect(usernames(await request("GET", "/artists?banned=true"))).toEqual([]);

@@ -47,7 +47,7 @@ describe("reads", () => {
         await givenUsers(oscar);
         const id = await givenPost(hugoPost);
         await tx(async db => {
-            for (const liker of ["oscar", "marco"]) await LikeDAO.insert(db, liker, id);
+            for (const username of ["oscar", "marco"]) await LikeDAO.insert(db, username, id);
         });
         const first = await givenComment("oscar", id);
         await givenComment("marco", id);
@@ -149,7 +149,7 @@ describe("writes", () => {
         expect(await tx(db => PostDAO.delete(db, id))).toBe(true);
         expect(await tx(db => PostDAO.delete(db, id))).toBe(false);
         const { rows } = await testDb.admin.query(
-            `SELECT (SELECT count(*) FROM sisinf_dev.concerts)::int AS concerts, (SELECT count(*) FROM sisinf_dev.post_mentions)::int AS mentions`);
+            `SELECT (SELECT count(*) FROM sisinf_dev.concerts)::int AS concerts, (SELECT count(*) FROM sisinf_dev.mentions)::int AS mentions`);
         expect(rows).toEqual([{ concerts: 0, mentions: 0 }]);
     });
 

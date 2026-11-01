@@ -20,7 +20,7 @@ type Loaded = { username: string; profile: UserProfile | null };
  * @example
  * const [me, updateMe] = useProfile();
  * const [profile, updateProfile] = useProfile("oscar");
- * await updateProfile(prev => ({ ...prev, avatar: pickedUrl }));
+ * await updateProfile(prev => ({ ...prev, avatarUrl: pickedUrl }));
  */
 export function useProfile(username = "me") {
     // Results for an older username are ignored, so changing it goes back to loading
@@ -70,8 +70,8 @@ export function useProfile(username = "me") {
         }
 
         let saved = prev;
-        if (next.avatar !== prev.avatar) {
-            saved = next.avatar === null ? await Profiles.removeAvatar() : await Profiles.setAvatar(next.avatar);
+        if (next.avatarUrl !== prev.avatarUrl) {
+            saved = next.avatarUrl === null ? await Profiles.removeAvatar() : await Profiles.setAvatar(next.avatarUrl);
         }
         if (next.name !== prev.name) saved = await Profiles.update({ name: next.name });
         if (saved === prev) return prev;

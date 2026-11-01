@@ -6,26 +6,26 @@ import { contains } from "../../../utils/sql.ts";
 
 
 /** Columns of the "users" table */
-const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId",
+const COLS = `username, name, avatar_url AS "avatarUrl", auth_id AS "authId",
               settings, artist_request_date AS "artistRequestDate",
-              artist_request_status AS "artistRequestStatus",
-              is_admin AS "isAdmin", banned`;
+              artist_request_pending AS "artistRequestPending",
+              is_admin AS "isAdmin", is_banned AS "isBanned"`;
 
 /** Hides banned users */
 const visible = (includeBanned: boolean): string =>
-    hideBanned(includeBanned, "NOT users.banned");
+    hideBanned(includeBanned, "NOT users.is_banned");
 
 /** The users a filter matches, using the placeholders $1 to $4 (see `filterParams`) */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
-     AND ($2::boolean IS NULL OR users.banned = $2)
-     AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.follower = users.username AND f.followed = $3))
-     AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.liker = users.username AND l.liked = $4))
+     AND ($2::boolean IS NULL OR users.is_banned = $2)
+     AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.follower = users.username AND f.artist = $3))
+     AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.username = users.username AND l.post = $4))
      AND ${visible(includeBanned)}`;
 
 /** The values of the placeholders $1 to $4 of `matches` */
-const filterParams = ({ query, banned, follows, likes }: UserFilter): unknown[] =>
-    [query === null ? null : contains(query), banned ?? null, follows ?? null, likes ?? null];
+const filterParams = ({ query, isBanned, follows, likes }: UserFilter): unknown[] =>
+    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null];
 
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
@@ -67,15 +67,15 @@ export class PgUserDAO implements UserDAO {
 
     async insert(db: Database, vo: NewUser): Promise<void> {
         const created = await db.exec(
-            `INSERT INTO users (username, name, profile_pic, auth_id, settings, artist_request_date,
-                                artist_request_status, is_admin, banned)
+            `INSERT INTO users (username, name, avatar_url, auth_id, settings, artist_request_date,
+                                artist_request_pending, is_admin, is_banned)
              VALUES ($1, $2, $3, $4, COALESCE($5, '{}'::jsonb), $6, COALESCE($7, false),
                      COALESCE($8, false), COALESCE($9, false))
              ON CONFLICT DO NOTHING`,
             [
-                vo.username, vo.name, vo.profilePic, vo.authId, vo.settings ?? null,
-                vo.artistRequestDate ?? null, vo.artistRequestStatus ?? null,
-                vo.isAdmin ?? null, vo.banned ?? null,
+                vo.username, vo.name, vo.avatarUrl, vo.authId, vo.settings ?? null,
+                vo.artistRequestDate ?? null, vo.artistRequestPending ?? null,
+                vo.isAdmin ?? null, vo.isBanned ?? null,
             ]
         );
         if (created === 0) throw new DuplicateError(`Couldn't create user "${vo.username}": the username or the authentication account is already registered`);
@@ -86,15 +86,15 @@ export class PgUserDAO implements UserDAO {
         // settings are merged with ||: the first level keys given replace the stored ones
         return db.queryOne<UserVO>(
             `UPDATE users SET name = CASE WHEN $3 THEN $2 ELSE name END,
-                              profile_pic = CASE WHEN $5 THEN $4 ELSE profile_pic END,
+                              avatar_url = CASE WHEN $5 THEN $4 ELSE avatar_url END,
                               settings = CASE WHEN $7 THEN settings || $6::jsonb ELSE settings END
              WHERE auth_id = $1 RETURNING ${COLS}`,
             [
                 authId,
                 changes.name ?? null,
                 changes.name !== undefined,
-                changes.profilePic ?? null,
-                changes.profilePic !== undefined,
+                changes.avatarUrl ?? null,
+                changes.avatarUrl !== undefined,
                 changes.settings ?? null,
                 changes.settings !== undefined,
             ]
@@ -111,15 +111,15 @@ export class PgUserDAO implements UserDAO {
         return await db.exec(`UPDATE users SET is_admin = $2 WHERE username = $1`, [username, isAdmin]) > 0;
     }
 
-    async setBanned(db: Database, username: string, banned: boolean): Promise<boolean> {
-        return await db.exec(`UPDATE users SET banned = $2 WHERE username = $1`, [username, banned]) > 0;
+    async setBanned(db: Database, username: string, isBanned: boolean): Promise<boolean> {
+        return await db.exec(`UPDATE users SET is_banned = $2 WHERE username = $1`, [username, isBanned]) > 0;
     }
 
     // ---- Artist request ----
 
     async setArtistRequest(db: Database, username: string, date: Date | null, pending: boolean): Promise<boolean> {
         return await db.exec(
-            `UPDATE users SET artist_request_date = $2, artist_request_status = $3 WHERE username = $1`,
+            `UPDATE users SET artist_request_date = $2, artist_request_pending = $3 WHERE username = $1`,
             [username, date, pending]
         ) > 0;
     }

@@ -54,10 +54,10 @@ export function Avatar({ user, size = "medium" }: AvatarProps) {
 
     if (!user) return <div {...common} data-state="empty" aria-hidden="true" />;
 
-    if (user.avatar && user.avatar !== brokenSrc) {
+    if (user.avatarUrl && user.avatarUrl !== brokenSrc) {
         return <div {...common} data-state="picture" role="img" aria-label={user.name}>
             {/* Decorative: the circle itself carries the name */}
-            <img src={user.avatar} alt="" onError={() => setBrokenSrc(user.avatar!)} />
+            <img src={user.avatarUrl} alt="" onError={() => setBrokenSrc(user.avatarUrl!)} />
         </div>;
     }
 

@@ -23,7 +23,7 @@ describe.each([
     });
 
     it("answers 403 to users that are not admins, banned admins and accounts without profile", async () => {
-        await givenUsers(hugo, { ...admin, banned: true }, marco);
+        await givenUsers(hugo, { ...admin, isBanned: true }, marco);
         expect((await request(method, path, { token: HUGO })).status).toBe(403);
         expect((await request(method, path, { token: OSCAR })).status).toBe(403);
         expect((await request(method, path, { token: NEWCOMER })).status).toBe(403);
@@ -38,9 +38,9 @@ describe.each([
 describe("GET /users/:username/ban and /users/:username/admin", () => {
 
     it("says whether the user is banned, and whether it is an admin", async () => {
-        await givenUsers(admin, { ...marco, banned: true }, hugo);
-        expect(await request("GET", "/users/marco/ban", { token: OSCAR })).toEqual({ status: 200, body: { banned: true } });
-        expect((await request("GET", "/users/hugo/ban", { token: OSCAR })).body).toEqual({ banned: false });
+        await givenUsers(admin, { ...marco, isBanned: true }, hugo);
+        expect(await request("GET", "/users/marco/ban", { token: OSCAR })).toEqual({ status: 200, body: { isBanned: true } });
+        expect((await request("GET", "/users/hugo/ban", { token: OSCAR })).body).toEqual({ isBanned: false });
         expect(await request("GET", "/users/oscar/admin", { token: OSCAR })).toEqual({ status: 200, body: { isAdmin: true } });
         expect((await request("GET", "/users/marco/admin", { token: OSCAR })).body).toEqual({ isAdmin: false });
     });
@@ -52,9 +52,9 @@ describe("POST /users/:username/ban", () => {
         await givenUsers(admin, hugo, marco);
         expect(await request("POST", "/users/marco/ban", { token: OSCAR })).toEqual({ status: 204, body: null });
 
-        expect((await readUser("marco"))?.banned).toBe(true);
+        expect((await readUser("marco"))?.isBanned).toBe(true);
         expect((await request("GET", "/users/marco", { token: HUGO })).status).toBe(404);
-        expect((await request("GET", "/users/marco", { token: OSCAR })).body.user.banned).toBe(true);
+        expect((await request("GET", "/users/marco", { token: OSCAR })).body.user.isBanned).toBe(true);
     });
 
     it("leaves the banned user out of the endpoints that need authentication", async () => {
@@ -64,7 +64,7 @@ describe("POST /users/:username/ban", () => {
     });
 
     it("answers 409 if the user is already banned", async () => {
-        await givenUsers(admin, { ...marco, banned: true });
+        await givenUsers(admin, { ...marco, isBanned: true });
         expect((await request("POST", "/users/marco/ban", { token: OSCAR })).status).toBe(409);
     });
 });
@@ -72,7 +72,7 @@ describe("POST /users/:username/ban", () => {
 describe("DELETE /users/:username/ban", () => {
 
     it("removes the ban", async () => {
-        await givenUsers(admin, { ...marco, banned: true });
+        await givenUsers(admin, { ...marco, isBanned: true });
         expect(await request("DELETE", "/users/marco/ban", { token: OSCAR })).toEqual({ status: 204, body: null });
         expect(await readUser("marco")).toEqual(marco);
         expect((await request("GET", "/users/marco")).status).toBe(200);

@@ -13,8 +13,8 @@ import { findMe, isNonemptyString } from "../users/helpers.ts";
 /** The kinds of report targets, as the API names them */
 export type TargetType = "user" | "post" | "comment" | "date";
 
-/** The column of each kind of target */
-export const TARGET_COLUMNS: Record<TargetType, ReportTarget> = { user: "account", post: "post", comment: "comment", date: "concert" };
+/** The field of each kind of target */
+export const TARGET_COLUMNS: Record<TargetType, ReportTarget> = { user: "reportedUser", post: "post", comment: "comment", date: "concert" };
 
 /**
  * What the API shows of a report. Its target has a single key, the kind of target, whose value is
@@ -34,7 +34,7 @@ export type ReportRes = {
 export function toReportRes(report: ReportVO): ReportRes {
     const type = (Object.keys(TARGET_COLUMNS) as TargetType[]).find(type => report[TARGET_COLUMNS[type]] !== null)!;
     return {
-        id: report.id, reporter: report.reporter, reason: report.reason ?? "", creationDate: report.date,
+        id: report.id, reporter: report.reporter, reason: report.reason ?? "", creationDate: report.creationDate,
         target: { [type]: report[TARGET_COLUMNS[type]]! },
     };
 }
@@ -69,5 +69,5 @@ export async function createReport(
 ): Promise<ReportVO> {
     const me = await findMe(db, authId);
     const target = await findTarget(me.username);
-    return ReportDAO.insert(db, { reporter: me.username, account: null, post: null, comment: null, concert: null, ...target, reason });
+    return ReportDAO.insert(db, { reporter: me.username, reportedUser: null, post: null, comment: null, concert: null, ...target, reason });
 }

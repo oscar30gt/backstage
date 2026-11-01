@@ -30,7 +30,7 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     await Database.transaction(async db => {
         const me = await findMe(db, res.locals.userId);
         const date = await findDate(db, req.params.id);
-        await BeenDAO.insert(db, { who: me.username, concert: date.id, rating });
+        await BeenDAO.insert(db, { username: me.username, concert: date.id, rating });
     });
     res.status(NO_CONTENT_204).end();
 };

@@ -11,14 +11,14 @@ import { PgCommentDAO } from "./impl/postgres/comments.ts";
  * Comments on posts. parent is set when the comment replies to another one,
  * and replies are deleted together with the comment they answer.
  *
- * | Column  | Type        | Constraints               |
- * | ------- | ----------- | ------------------------- |
- * | id      | int8        | Primary, Identity         |
- * | author  | text        | FK users(username)        |
- * | post    | int8        | FK posts(id)              |
- * | date    | timestamptz | Default CURRENT_TIMESTAMP |
- * | content | text        |                           |
- * | parent  | int8        | FK comments(id), Nullable |
+ * | Column        | Type        | Constraints               |
+ * | ------------- | ----------- | ------------------------- |
+ * | id            | int8        | Primary, Identity         |
+ * | author        | text        | FK users(username)        |
+ * | post          | int8        | FK posts(id)              |
+ * | creation_date | timestamptz | Default CURRENT_TIMESTAMP |
+ * | content       | text        |                           |
+ * | parent        | int8        | FK comments(id), Nullable |
  */
 export type CommentVO = {
 
@@ -32,7 +32,7 @@ export type CommentVO = {
     post: number;
 
     /** When the comment was written */
-    date: Date;
+    creationDate: Date;
 
     /** Text of the comment */
     content: string;
@@ -41,8 +41,8 @@ export type CommentVO = {
     parent: number | null;
 }
 
-/** Fields accepted when creating a comment; the database generates the id and the date */
-export type NewComment = Omit<CommentVO, "id" | "date">;
+/** Fields accepted when creating a comment; the database generates the id and the creation date */
+export type NewComment = Omit<CommentVO, "id" | "creationDate">;
 
 /**
  * A comment with the number of its replies and the owner of its post, read in the same query.
@@ -109,7 +109,7 @@ export interface CommentDAO {
 
     /**
      * Inserts a new comment. Its author and post must exist.
-     * @returns the comment, with its generated id and date
+     * @returns the comment, with its generated id and creation date
      */
     insert(db: Database, comment: NewComment): Promise<CommentVO>;
 

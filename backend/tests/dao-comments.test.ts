@@ -22,7 +22,7 @@ describe("reads", () => {
         const id = await givenComment("oscar", post);
         await givenComment("hugo", post, id);
         expect(await tx(db => CommentDAO.findById(db, id))).toEqual({
-            id, author: "oscar", post, date: expect.any(Date), content: "See you there!", parent: null, replies: 1, postOwner: "hugo",
+            id, author: "oscar", post, creationDate: expect.any(Date), content: "See you there!", parent: null, replies: 1, postOwner: "hugo",
         });
         expect(await tx(db => CommentDAO.findById(db, 9))).toBeNull();
     });
@@ -71,7 +71,7 @@ describe("writes", () => {
     it("inserts a comment, and returns it with its id and date", async () => {
         const post = await givenHugoPost();
         const comment = await tx(db => CommentDAO.insert(db, { author: "oscar", post, content: "Hi", parent: null }));
-        expect(comment).toEqual({ id: 1, author: "oscar", post, date: expect.any(Date), content: "Hi", parent: null });
+        expect(comment).toEqual({ id: 1, author: "oscar", post, creationDate: expect.any(Date), content: "Hi", parent: null });
     });
 
     it("deletes a comment with its replies, saying whether it existed", async () => {

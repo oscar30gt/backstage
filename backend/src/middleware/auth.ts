@@ -24,7 +24,7 @@ async function authenticate(header: string | undefined): Promise<string> {
  * @throws HttpError 403 if the user is banned
  */
 export function assertNotBanned(user: UserVO): void {
-    if (user.banned) throw new HttpError(FORBIDDEN_403, "Your account is banned");
+    if (user.isBanned) throw new HttpError(FORBIDDEN_403, "Your account is banned");
 }
 
 // ------- Middlewares ------------------------------------------------------------------

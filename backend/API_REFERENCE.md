@@ -31,7 +31,7 @@ Actions that are turned on and off (like, follow, been, wanna go, ban, admin) sh
 
 ### Users
 
-A user is identified by its `username`, chosen at sign up and never changed. Its public profile is its `username`, `name` and `avatar`.
+A user is identified by its `username`, chosen at sign up and never changed. Its public profile is its `username`, `name` and `avatarUrl`.
 
 <details>
 <summary><h4>Sign up — <code>POST /api/users</code> 🔑</h4></summary>
@@ -49,13 +49,13 @@ Creates the profile of the user that owns the token, right after it signs up in 
 {
 	"username": "hugo", // 3 to 30 lowercase letters, digits or underscores
 	"name": "Hugo García Sánchez", // up to 50 characters
-	"avatar": "https://images.example.com/avatars/hugo.jpg" // optional, up to 2048 characters, or null
+	"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // optional, up to 2048 characters, or null
 }
 ```
 
 - `username` (required): 3 to 30 lowercase letters, digits or underscores. It cannot be changed later.
 - `name` (required): non-empty text, up to 50 characters.
-- `avatar` (optional): URL of the profile picture, as non-empty text up to 2048 characters, or `null`. Default `null`.
+- `avatarUrl` (optional): URL of the profile picture, as non-empty text up to 2048 characters, or `null`. Default `null`.
 
 ##### Example response
 
@@ -64,7 +64,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+		"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
 	}
 }
 ```
@@ -81,7 +81,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 <details>
 <summary><h4>Get a user — <code>GET /api/users/:username</code></h4></summary>
 
-The public profile of a user. Admins also get its moderation flags (`isAdmin` and `banned`), and are the only ones that find banned users. The settings of the user are never returned.
+The public profile of a user. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users. The settings of the user are never returned.
 
 ##### Headers
 
@@ -98,12 +98,12 @@ The public profile of a user. Admins also get its moderation flags (`isAdmin` an
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+		"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
 	}
 }
 ```
 
-For admins, the user also has `"isAdmin"` and `"banned"`, both `true` or `false`.
+For admins, the user also has `"isAdmin"` and `"isBanned"`, both `true` or `false`.
 
 ##### Response codes
 
@@ -129,7 +129,7 @@ The account of the user that owns the token: its public profile, whether it is a
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatar": "https://images.example.com/avatars/hugo.jpg", // or null,
+		"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null,
 		"isAdmin": false,
 		"settings": { "theme": "dark", "lang": "es" } // keys chosen by the frontend
 	}
@@ -162,7 +162,7 @@ Changes the name, the avatar and/or the settings of the user that owns the token
 ```jsonc
 {
 	"name": "Hugo García", // optional, up to 50 characters
-	"avatar": null, // optional, up to 2048 characters, or null to remove it
+	"avatarUrl": null, // optional, up to 2048 characters, or null to remove it
 	"settings": { "theme": "light" } // optional, only the keys to change
 }
 ```
@@ -170,7 +170,7 @@ Changes the name, the avatar and/or the settings of the user that owns the token
 Send at least one of the fields.
 
 - `name` (optional): non-empty text, up to 50 characters.
-- `avatar` (optional): URL of the profile picture, as non-empty text up to 2048 characters, or `null` to remove it.
+- `avatarUrl` (optional): URL of the profile picture, as non-empty text up to 2048 characters, or `null` to remove it.
 - `settings` (optional): an object with only the keys to change. Each first level key sent replaces the stored one as a whole (its value is not merged), and the keys not sent are kept: with `{ "theme": "dark", "lang": "es" }` stored, sending `{ "theme": "light" }` leaves `{ "theme": "light", "lang": "es" }`. The resulting settings must take up to 4 KB as JSON.
 
 ##### Example response
@@ -180,7 +180,7 @@ Send at least one of the fields.
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García",
-		"avatar": null, // or the URL of the profile picture,
+		"avatarUrl": null, // or the URL of the profile picture,
 		"isAdmin": false,
 		"settings": { "theme": "light", "lang": "es" } // keys chosen by the frontend
 	}
@@ -219,7 +219,7 @@ If the user has no profile yet, only the Supabase Auth account is deleted. The f
 <details>
 <summary><h4>List users — <code>GET /api/users</code></h4></summary>
 
-Lists users sorted by username, one page at a time, optionally filtered. Banned users are only listed to admins, which also get the moderation flags (`isAdmin` and `banned`) of each user.
+Lists users sorted by username, one page at a time, optionally filtered. Banned users are only listed to admins, which also get the moderation flags (`isAdmin` and `isBanned`) of each user.
 
 ##### Headers
 
@@ -240,12 +240,12 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 		{
 			"username": "hugo",
 			"name": "Hugo García Sánchez",
-			"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
 		},
 		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatar": null // or the URL of the profile picture
+			"avatarUrl": null // or the URL of the profile picture
 		}
 	],
 	"total": 4,
@@ -253,7 +253,7 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 }
 ```
 
-`total` is the number of users that match, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page. For admins, each user also has `"isAdmin"` and `"banned"`.
+`total` is the number of users that match, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page. For admins, each user also has `"isAdmin"` and `"isBanned"`.
 
 ##### Response codes
 
@@ -310,11 +310,11 @@ Whether the user with the given username is banned.
 
 ```jsonc
 {
-	"banned": true
+	"isBanned": true
 }
 ```
 
-`banned` is `true` if the user is banned.
+`isBanned` is `true` if the user is banned.
 
 ##### Response codes
 
@@ -467,17 +467,17 @@ The artist request of the user that owns the token.
 ```jsonc
 {
 	"artistRequest": {
-		"date": "2024-05-02T09:30:00.000Z", // or null if there is no request
+		"creationDate": "2024-05-02T09:30:00.000Z", // or null if there is no request
 		"status": "pending" // "pending", "rejected", or null if there is no request
 	}
 }
 ```
 
-`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `date` is when the request was made, or `null` if there is none.
+`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `creationDate` is when the request was made, or `null` if there is none.
 
 ##### Response codes
 
-- `200`: returns the status and the date of the request of the user that owns the token.
+- `200`: returns the status and the creation date of the request of the user that owns the token.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
@@ -540,17 +540,17 @@ The artist request of the user with the given username.
 ```jsonc
 {
 	"artistRequest": {
-		"date": "2024-05-02T09:30:00.000Z", // or null if there is no request
+		"creationDate": "2024-05-02T09:30:00.000Z", // or null if there is no request
 		"status": "pending" // "pending", "rejected", or null if there is no request
 	}
 }
 ```
 
-`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `date` is when the request was made, or `null` if there is none.
+`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `creationDate` is when the request was made, or `null` if there is none.
 
 ##### Response codes
 
-- `200`: returns the status and the date of the request of the user.
+- `200`: returns the status and the creation date of the request of the user.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is not an admin, or is banned.
 - `404`: there is no such user.
@@ -957,12 +957,12 @@ For the artist:
 		{
 			"username": "hugo",
 			"name": "Hugo García Sánchez",
-			"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
 		},
 		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatar": null // or the URL of the profile picture
+			"avatarUrl": null // or the URL of the profile picture
 		}
 	],
 	"total": 1284,
@@ -1163,8 +1163,8 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 			"id": 7,
 			"title": "UTOPIA – Circus Maximus Tour: Madrid",
 			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
-			"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
-			"theme": "#8c5a2b", // hex color
+			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+			"themeColor": "#8c5a2b", // hex color
 			"genre": "hip hop", // lowercase, or null
 			"ageRating": null, // 0 to 99, or null
 			"commentsEnabled": true,
@@ -1181,7 +1181,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 }
 ```
 
-`banner` is the URL of the banner picture and `theme` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
+`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
 
 `total` is the number of posts that match, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page.
 
@@ -1208,8 +1208,8 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 {
 	"title": "UTOPIA – Circus Maximus Tour: Madrid",
 	"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // optional, or null
-	"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // optional, up to 2048 characters, or null
-	"theme": "#8c5a2b", // hex color
+	"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // optional, up to 2048 characters, or null
+	"themeColor": "#8c5a2b", // hex color
 	"genre": "Hip Hop", // optional, saved in lowercase, or null
 	"ageRating": null, // optional, 0 to 99, or null
 	"commentsEnabled": true, // optional, default true
@@ -1235,7 +1235,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 ```
 
 - `title` (required): non-empty text.
-- `theme` (required): the color of the post, as a hex color (e.g. `#8c5a2b`).
+- `themeColor` (required): the color of the post, as a hex color (e.g. `#8c5a2b`).
 - `dates` (required): the concerts of the post, from 1 to 100. Each one has:
   - `venue` (required): the id of an existing venue.
   - `startTime` (required): when the concert starts, in the local time of the venue, as `YYYY-MM-DDTHH:MM` or `YYYY-MM-DDTHH:MM:SS` (e.g. `2024-07-30T21:00`). A time zone (`Z`, `+01:00`) is accepted but ignored, so everyone sees the time at the venue.
@@ -1243,7 +1243,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
   - `minPrice` and `maxPrice` (optional): the cheapest and the most expensive ticket, as integers from 0 to 32767, with `minPrice` not above `maxPrice`. Default `null`.
   - `ticketsUrl` (optional): where to buy tickets, as non-empty text up to 2048 characters. Default `null`.
 - `description` (optional): non-empty text, or `null`. Default `null`.
-- `banner` (optional): URL of the banner picture, as non-empty text up to 2048 characters, or `null`. Default `null`.
+- `bannerUrl` (optional): URL of the banner picture, as non-empty text up to 2048 characters, or `null`. Default `null`.
 - `genre` (optional): non-empty text, saved trimmed and in lowercase, or `null`. Default `null`.
 - `ageRating` (optional): the minimum recommended age, as an integer from 0 to 99, or `null`. Default `null`.
 - `commentsEnabled` (optional): whether users can comment on the post. Default `true`.
@@ -1257,8 +1257,8 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 		"id": 7,
 		"title": "UTOPIA – Circus Maximus Tour: Madrid",
 		"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
-		"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
-		"theme": "#8c5a2b", // hex color
+		"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+		"themeColor": "#8c5a2b", // hex color
 		"genre": "hip hop", // lowercase, or null
 		"ageRating": null, // 0 to 99, or null
 		"commentsEnabled": true,
@@ -1305,8 +1305,8 @@ The post with the given id, the same for everyone. The posts of banned artists a
 		"id": 7,
 		"title": "UTOPIA – Circus Maximus Tour: Madrid",
 		"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
-		"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
-		"theme": "#8c5a2b", // hex color
+		"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+		"themeColor": "#8c5a2b", // hex color
 		"genre": "hip hop", // lowercase, or null
 		"ageRating": null, // 0 to 99, or null
 		"commentsEnabled": true,
@@ -1320,7 +1320,7 @@ The post with the given id, the same for everyone. The posts of banned artists a
 }
 ```
 
-`banner` is the URL of the banner picture and `theme` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
+`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
 
 ##### Response codes
 
@@ -1614,12 +1614,12 @@ For the artist of the post:
 		{
 			"username": "hugo",
 			"name": "Hugo García Sánchez",
-			"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
 		},
 		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatar": null // or the URL of the profile picture
+			"avatarUrl": null // or the URL of the profile picture
 		}
 	],
 	"total": 312,

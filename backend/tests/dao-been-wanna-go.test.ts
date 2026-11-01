@@ -20,26 +20,26 @@ describe("been", () => {
 
     it("marks a date as been, with or without rating, and finds it", async () => {
         await givenHugoPost();
-        await tx(db => BeenDAO.insert(db, { who: "oscar", concert: 1, rating: 4 }));
-        await tx(db => BeenDAO.insert(db, { who: "marco", concert: 1, rating: null }));
-        expect(await tx(db => BeenDAO.find(db, "oscar", 1))).toEqual({ who: "oscar", concert: 1, rating: 4 });
-        expect(await tx(db => BeenDAO.find(db, "marco", 1))).toEqual({ who: "marco", concert: 1, rating: null });
+        await tx(db => BeenDAO.insert(db, { username: "oscar", concert: 1, rating: 4 }));
+        await tx(db => BeenDAO.insert(db, { username: "marco", concert: 1, rating: null }));
+        expect(await tx(db => BeenDAO.find(db, "oscar", 1))).toEqual({ username: "oscar", concert: 1, rating: 4 });
+        expect(await tx(db => BeenDAO.find(db, "marco", 1))).toEqual({ username: "marco", concert: 1, rating: null });
         expect(await tx(db => BeenDAO.find(db, "hugo", 1))).toBeNull();
     });
 
     it("rejects a repeated mark, and a rating out of 1 to 5", async () => {
         await givenHugoPost();
-        await tx(db => BeenDAO.insert(db, { who: "oscar", concert: 1, rating: null }));
-        await expect(tx(db => BeenDAO.insert(db, { who: "oscar", concert: 1, rating: 3 }))).rejects.toThrow(DuplicateError);
+        await tx(db => BeenDAO.insert(db, { username: "oscar", concert: 1, rating: null }));
+        await expect(tx(db => BeenDAO.insert(db, { username: "oscar", concert: 1, rating: 3 }))).rejects.toThrow(DuplicateError);
         for (const rating of [0, 6]) {
-            await expect(tx(db => BeenDAO.insert(db, { who: "marco", concert: 1, rating }))).rejects.toMatchObject({ code: CHECK_VIOLATION });
+            await expect(tx(db => BeenDAO.insert(db, { username: "marco", concert: 1, rating }))).rejects.toMatchObject({ code: CHECK_VIOLATION });
         }
     });
 
     it("removes a mark, saying whether there was one, and loses them with the post", async () => {
         const post = await givenHugoPost();
-        await tx(db => BeenDAO.insert(db, { who: "oscar", concert: 1, rating: null }));
-        await tx(db => BeenDAO.insert(db, { who: "marco", concert: 1, rating: null }));
+        await tx(db => BeenDAO.insert(db, { username: "oscar", concert: 1, rating: null }));
+        await tx(db => BeenDAO.insert(db, { username: "marco", concert: 1, rating: null }));
         expect(await tx(db => BeenDAO.delete(db, "oscar", 1))).toBe(true);
         expect(await tx(db => BeenDAO.delete(db, "oscar", 1))).toBe(false);
         await tx(db => PostDAO.delete(db, post));

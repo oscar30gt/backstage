@@ -28,7 +28,7 @@ describe("reads", () => {
     it("finds a user by username, with every column mapped", async () => {
         const full: UserVO = {
             ...hugo, settings: { theme: "dark" }, artistRequestDate: new Date("2026-10-30T08:00:00.000Z"),
-            artistRequestStatus: true, isAdmin: true,
+            artistRequestPending: true, isAdmin: true,
         };
         await givenUsers(full);
         expect(await tx(db => UserDAO.findByUsername(db, "hugo"))).toEqual(full);
@@ -69,9 +69,9 @@ describe("reads", () => {
     });
 
     it("filters the search by ban, without showing hidden users", async () => {
-        await givenUsers(oscar, { ...marco, banned: true });
+        await givenUsers(oscar, { ...marco, isBanned: true });
         const search = (banned: boolean | undefined, includeBanned: boolean) =>
-            tx(async db => usernames(await UserDAO.search(db, { query: null, limit: 10, after: null, banned }, includeBanned)));
+            tx(async db => usernames(await UserDAO.search(db, { query: null, limit: 10, after: null, isBanned: banned }, includeBanned)));
 
         expect(await search(undefined, true)).toEqual(["marco", "oscar"]);
         expect(await search(true, true)).toEqual(["marco"]);
@@ -82,13 +82,13 @@ describe("reads", () => {
     });
 
     it("hides banned users unless includeBanned is true", async () => {
-        await givenUsers(oscar, { ...hugo, banned: true });
+        await givenUsers(oscar, { ...hugo, isBanned: true });
         await tx(async db => {
             expect(await UserDAO.findByUsername(db, "hugo")).toBeNull();
             expect(await UserDAO.findByAuthId(db, HUGO)).toBeNull();
             expect(usernames(await everyone(db))).toEqual(["oscar"]);
 
-            expect(await UserDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugo, banned: true });
+            expect(await UserDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugo, isBanned: true });
             expect(await UserDAO.findByAuthId(db, HUGO, true)).not.toBeNull();
             expect(usernames(await everyone(db, true))).toEqual(["hugo", "oscar"]);
         });
@@ -106,14 +106,14 @@ describe("reads", () => {
     });
 
     it("counts the users that match the filter on every page, without showing hidden users", async () => {
-        await givenUsers(oscar, hugo, { ...marco, banned: true });
+        await givenUsers(oscar, hugo, { ...marco, isBanned: true });
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
         await tx(async db => {
             expect(await UserDAO.count(db, { query: null })).toBe(2);
             expect(await UserDAO.count(db, { query: null }, true)).toBe(3);
             expect(await UserDAO.count(db, { query: "MA" }, true)).toBe(2);
-            expect(await UserDAO.count(db, { query: null, banned: true }, true)).toBe(1);
+            expect(await UserDAO.count(db, { query: null, isBanned: true }, true)).toBe(1);
             expect(await UserDAO.count(db, { query: null, follows: "hugo" })).toBe(1);
             expect(await UserDAO.count(db, { query: "nobody" })).toBe(0);
         });
@@ -123,7 +123,7 @@ describe("reads", () => {
 describe("writes", () => {
 
     it("inserts a user, with the database defaults for the fields not given", async () => {
-        await tx(db => UserDAO.insert(db, { username: "marco", name: marco.name, profilePic: null, authId: MARCO }));
+        await tx(db => UserDAO.insert(db, { username: "marco", name: marco.name, avatarUrl: null, authId: MARCO }));
         expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual(marco);
     });
 
@@ -158,8 +158,8 @@ describe("writes", () => {
     it("updates only the given fields, and returns the user", async () => {
         await givenUsers(hugo);
         expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "Hugo G." }))).toEqual({ ...hugo, name: "Hugo G." });
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { profilePic: null }))).toEqual({ ...hugo, name: "Hugo G.", profilePic: null });
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, {}))).toEqual({ ...hugo, name: "Hugo G.", profilePic: null });
+        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: null }))).toEqual({ ...hugo, name: "Hugo G.", avatarUrl: null });
+        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, {}))).toEqual({ ...hugo, name: "Hugo G.", avatarUrl: null });
     });
 
     it("returns null when updating an account without user", async () => {
@@ -180,8 +180,8 @@ describe("writes", () => {
         expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(50) }))).not.toBeNull();
         await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(51) })))
             .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_name_length" });
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { profilePic: "a".repeat(2049) })))
-            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_profile_pic_length" });
+        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: "a".repeat(2049) })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_avatar_url_length" });
 
         await tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { a: "x".repeat(2500) } }));
         await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { b: "x".repeat(2500) } })))
@@ -215,7 +215,7 @@ describe("moderation", () => {
     it("bans and unbans a user", async () => {
         await givenUsers(marco);
         expect(await tx(db => UserDAO.setBanned(db, "marco", true))).toBe(true);
-        expect(await tx(db => UserDAO.findByUsername(db, "marco", true))).toEqual({ ...marco, banned: true });
+        expect(await tx(db => UserDAO.findByUsername(db, "marco", true))).toEqual({ ...marco, isBanned: true });
         expect(await tx(db => UserDAO.setBanned(db, "marco", false))).toBe(true);
         expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual(marco);
     });
@@ -233,7 +233,7 @@ describe("artist request", () => {
         const date = new Date("2026-10-30T08:00:00.000Z");
         const request = async () => {
             const user = await tx(db => UserDAO.findByUsername(db, "hugo"));
-            return { date: user!.artistRequestDate, pending: user!.artistRequestStatus };
+            return { date: user!.artistRequestDate, pending: user!.artistRequestPending };
         };
 
         expect(await tx(db => UserDAO.setArtistRequest(db, "hugo", date, true))).toBe(true);

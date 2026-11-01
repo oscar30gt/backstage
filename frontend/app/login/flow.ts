@@ -24,7 +24,7 @@ export interface ProfileForm {
      * URL, only uploaded when the profile is created (so pictures picked and then changed
      * aren't), and then replaced by its Supabase URL.
      */
-    avatar: string | null;
+    avatarUrl: string | null;
 }
 
 /** Starting value of `ProfileForm`. */
@@ -32,7 +32,7 @@ export const EMPTY_PROFILE: ProfileForm = {
     username: "",
     name: "",
     genres: [],
-    avatar: null,
+    avatarUrl: null,
 };
 
 /** Props shared by the screens that read and edit the profile. */

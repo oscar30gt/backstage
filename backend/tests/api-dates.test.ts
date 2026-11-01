@@ -56,7 +56,7 @@ describe("GET /dates", () => {
     });
 
     it("hides the dates of the posts of banned artists, even from admins", async () => {
-        await givenUsers(admin, { ...hugo, banned: true });
+        await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         await givenPost(hugoPost);
@@ -86,7 +86,7 @@ describe("GET /dates/:id", () => {
     });
 
     it("answers 404 if there is no such date, the id is not valid, or its artist is banned", async () => {
-        await givenUsers({ ...hugo, banned: true });
+        await givenUsers({ ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         await givenPost(hugoPost);
@@ -96,7 +96,7 @@ describe("GET /dates/:id", () => {
     });
 
     it("finds the dates of banned artists for admins", async () => {
-        await givenUsers(admin, { ...hugo, banned: true });
+        await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const post = await givenPost(hugoPost);
@@ -122,7 +122,7 @@ describe("GET /posts/:id/dates", () => {
     });
 
     it("answers 404 if there is no such post, or its artist is banned", async () => {
-        await givenUsers({ ...hugo, banned: true });
+        await givenUsers({ ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const post = await givenPost(hugoPost);

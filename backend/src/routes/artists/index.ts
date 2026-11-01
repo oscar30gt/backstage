@@ -24,7 +24,7 @@ export const GET: RequestHandler = async (req, res) => {
     const filter: ArtistFilter = {
         query: q?.trim() ?? null,
         genres: genreList.length > 0 ? genreList : null,
-        banned: parseBanned(banned),
+        isBanned: parseBanned(banned),
     };
 
     // One artist more than asked tells whether there is a next page

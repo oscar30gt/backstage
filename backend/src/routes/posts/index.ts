@@ -7,7 +7,7 @@ import { BAD_REQUEST_400, CREATED_201, FORBIDDEN_403, HttpError, NOT_FOUND_404 }
 import { ArtistDAO } from "../../tables/artists.ts";
 import { ConcertDAO } from "../../tables/concerts.ts";
 import { PostDAO, type PostFilter } from "../../tables/posts.ts";
-import { PostMentionDAO } from "../../tables/post_mentions.ts";
+import { MentionDAO } from "../../tables/mentions.ts";
 import { toGenres } from "../artists/helpers.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { findMe } from "../users/helpers.ts";
@@ -71,7 +71,7 @@ export const POST: RequestHandler = async (req, res) => {
 
         const vo = await PostDAO.insert(db, { ...post, owner: me.username });
         const concertCount = await ConcertDAO.insertAll(db, dates.map(date => ({ ...date, post: vo.id })));
-        const mentioned = mentions.length === 0 ? [] : await PostMentionDAO.insertAll(db, vo.id, mentions);
+        const mentioned = mentions.length === 0 ? [] : await MentionDAO.insertAll(db, vo.id, mentions);
         if (mentioned.length < mentions.length) throw new HttpError(NOT_FOUND_404, "Mentioned artist not found");
         return { ...vo, mentions: mentioned, concertCount, likeCount: 0, commentCount: 0 };
     });

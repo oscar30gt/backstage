@@ -16,7 +16,7 @@ import { UserDAO, type UserVO } from "../../tables/users.ts";
 export type UserRes = {
     username: string;
     name: string;
-    avatar: string | null;
+    avatarUrl: string | null;
 };
 
 /**
@@ -24,7 +24,7 @@ export type UserRes = {
  */
 export type ModeratedUserRes = UserRes & {
     isAdmin: boolean;
-    banned: boolean;
+    isBanned: boolean;
 };
 
 /**
@@ -39,31 +39,31 @@ export type AccountRes = UserRes & {
 /**
  * What the API shows of the artist request of a user. A request is one of:
  *
- * | Status     | Date | Meaning                                                     |
- * | ---------- | ---- | ----------------------------------------------------------- |
- * | null       | null | The user has not asked, or deleted its request.             |
- * | "pending"  | set  | Waiting for an admin.                                       |
- * | "rejected" | set  | An admin rejected it. The user must delete it to ask again. |
+ * | Status     | Creation date | Meaning                                                     |
+ * | ---------- | ------------- | ----------------------------------------------------------- |
+ * | null       | null          | The user has not asked, or deleted its request.             |
+ * | "pending"  | set           | Waiting for an admin.                                       |
+ * | "rejected" | set           | An admin rejected it. The user must delete it to ask again. |
  *
  * Accepting a request clears it (null) and creates an empty artist profile.
  */
 export type ArtistRequestRes = {
-    date: Date | null;
+    creationDate: Date | null;
     status: "pending" | "rejected" | null;
 };
 
 /**
  * Converts a UserVO to what the API shows of a user.
  */
-export function toProfile({ username, name, profilePic }: UserVO): UserRes {
-    return { username, name, avatar: profilePic };
+export function toProfile({ username, name, avatarUrl }: UserVO): UserRes {
+    return { username, name, avatarUrl };
 }
 
 /**
  * Converts a UserVO to what the API shows of a user to admins.
  */
 export function toModerated(user: UserVO): ModeratedUserRes {
-    return { ...toProfile(user), isAdmin: user.isAdmin, banned: user.banned };
+    return { ...toProfile(user), isAdmin: user.isAdmin, isBanned: user.isBanned };
 }
 
 /**
@@ -76,9 +76,9 @@ export function toAccount(user: UserVO): AccountRes {
 /**
  * Converts the request fields of a UserVO to what the API shows of the artist request.
  */
-export function toArtistRequest({ artistRequestDate, artistRequestStatus }: Pick<UserVO, "artistRequestDate" | "artistRequestStatus">): ArtistRequestRes {
-    if (artistRequestDate === null) return { date: null, status: null };
-    return { date: artistRequestDate, status: artistRequestStatus ? "pending" : "rejected" };
+export function toArtistRequest({ artistRequestDate, artistRequestPending }: Pick<UserVO, "artistRequestDate" | "artistRequestPending">): ArtistRequestRes {
+    if (artistRequestDate === null) return { creationDate: null, status: null };
+    return { creationDate: artistRequestDate, status: artistRequestPending ? "pending" : "rejected" };
 }
 
 // -------- Validation -----------------------------------------------------------------
