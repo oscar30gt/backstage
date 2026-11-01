@@ -15,16 +15,17 @@ const COLS = `username, name, profile_pic AS "profilePic", auth_id AS "authId",
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, "NOT users.banned");
 
-/** The users a filter matches, using the placeholders $1 to $3 (see `filterParams`) */
+/** The users a filter matches, using the placeholders $1 to $4 (see `filterParams`) */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
      AND ($2::boolean IS NULL OR users.banned = $2)
      AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.follower = users.username AND f.followed = $3))
+     AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.liker = users.username AND l.liked = $4))
      AND ${visible(includeBanned)}`;
 
-/** The values of the placeholders $1 to $3 of `matches` */
-const filterParams = ({ query, banned, follows }: UserFilter): unknown[] =>
-    [query === null ? null : contains(query), banned ?? null, follows ?? null];
+/** The values of the placeholders $1 to $4 of `matches` */
+const filterParams = ({ query, banned, follows, likes }: UserFilter): unknown[] =>
+    [query === null ? null : contains(query), banned ?? null, follows ?? null, likes ?? null];
 
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
@@ -48,8 +49,8 @@ export class PgUserDAO implements UserDAO {
     async search(db: Database, search: UserSearch, includeBanned = false): Promise<UserVO[]> {
         return db.query<UserVO>(
             `SELECT ${COLS} FROM users
-             WHERE ${matches(includeBanned)} AND ($4::text IS NULL OR username > $4)
-             ORDER BY username LIMIT $5`,
+             WHERE ${matches(includeBanned)} AND ($5::text IS NULL OR username > $5)
+             ORDER BY username LIMIT $6`,
             [...filterParams(search), search.after, search.limit]
         );
     }

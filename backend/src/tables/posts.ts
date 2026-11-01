@@ -60,7 +60,7 @@ export type PostVO = {
 export type NewPost = Omit<PostVO, "id" | "creationDate">;
 
 /**
- * A post with its mentions and the number of its concerts, read in the same query.
+ * A post with its mentions and the number of its concerts, likes and comments, read in the same query.
  */
 export type PostDetails = PostVO & {
 
@@ -69,6 +69,12 @@ export type PostDetails = PostVO & {
 
     /** Number of concerts of the post */
     concertCount: number;
+
+    /** Number of likes of the post. Those of banned users are not counted */
+    likeCount: number;
+
+    /** Number of comments on the post that reply to none. Those of banned users are not counted */
+    commentCount: number;
 }
 
 

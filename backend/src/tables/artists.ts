@@ -33,6 +33,12 @@ export type ArtistVO = {
 }
 
 
+/** An artist, plus its number of followers (banned ones are not counted) */
+export type ArtistDetails = ArtistVO & {
+    followers: number;
+};
+
+
 /**
  * The fields an artist can change on their own profile. Missing ones stay as they are.
  * null empties the field.
@@ -83,7 +89,7 @@ export interface ArtistDAO {
     // ---- Reads ----
 
     /** Finds an artist given its username, or null if there is none */
-    findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistVO | null>;
+    findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistDetails | null>;
 
     /** Lists all artists, sorted by username */
     findAll(db: Database, includeBanned?: boolean): Promise<ArtistVO[]>;
@@ -92,7 +98,7 @@ export interface ArtistDAO {
      * Lists the artists that match the search, sorted by username, one page at a time.
      * @returns the list of artists
      */
-    search(db: Database, search: ArtistSearch, includeBanned?: boolean): Promise<ArtistVO[]>;
+    search(db: Database, search: ArtistSearch, includeBanned?: boolean): Promise<ArtistDetails[]>;
 
     /**
      * Counts the artists that match the filter, on every page.
@@ -112,7 +118,7 @@ export interface ArtistDAO {
      * Updates only the given fields of an artist, in a single query.
      * @returns the updated artist, or null if the user is not an artist
      */
-    update(db: Database, username: string, changes: ArtistChanges): Promise<ArtistVO | null>;
+    update(db: Database, username: string, changes: ArtistChanges): Promise<ArtistDetails | null>;
 }
 
 /**

@@ -8,11 +8,13 @@ const COLS = `posts.id, posts.title, posts.description, posts.banner_pic AS "ban
               posts.theme_color AS "themeColor", posts.genre, posts.age_rating AS "ageRating",
               posts.comments_enabled AS "commentsEnabled", posts.owner, posts.creation_date AS "creationDate"`;
 
-/** Columns of the "posts" table, plus its mentions and the number of its concerts */
+/** Columns of the "posts" table, plus its mentions and the number of its concerts, likes and comments */
 const DETAILS = `${COLS},
     ARRAY(SELECT m.mentioned FROM post_mentions m
           WHERE m.post = posts.id AND ${userNotBanned("m.mentioned")} ORDER BY m.mentioned) AS mentions,
-    (SELECT count(*) FROM concerts c WHERE c.post = posts.id) AS "concertCount"`;
+    (SELECT count(*) FROM concerts c WHERE c.post = posts.id) AS "concertCount",
+    (SELECT count(*) FROM likes l WHERE l.liked = posts.id AND ${userNotBanned("l.liker")}) AS "likeCount",
+    (SELECT count(*) FROM comments c WHERE c.post = posts.id AND c.parent IS NULL AND ${userNotBanned("c.author")}) AS "commentCount"`;
 
 /** Hides the posts of banned artists */
 const visible = (includeBanned: boolean): string =>

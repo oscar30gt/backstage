@@ -20,6 +20,17 @@ const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.trans
 /** The followers of hugo */
 const hugoFollowers = (): Promise<number> => tx(db => UserDAO.count(db, { query: null, follows: "hugo" }));
 
+describe("reads", () => {
+
+    it("says whether a user follows an artist", async () => {
+        await givenUsers(oscar, hugo);
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"]);
+        expect(await tx(db => FollowingDAO.exists(db, "oscar", "hugo"))).toBe(true);
+        expect(await tx(db => FollowingDAO.exists(db, "hugo", "oscar"))).toBe(false);
+    });
+});
+
 describe("writes", () => {
 
     it("follows an artist", async () => {

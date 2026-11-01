@@ -39,6 +39,11 @@ export type FollowingVO = {
  */
 export interface FollowingDAO {
 
+    // ---- Reads ----
+
+    /** Whether a user follows an artist */
+    exists(db: Database, follower: string, followed: string): Promise<boolean>;
+
     // ---- Writes ----
 
     /**

@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgWannaGoDAO } from "./impl/postgres/wanna_go.ts";
 
 
@@ -33,9 +34,28 @@ export type WannaGoVO = {
 
 /**
  * Data Access Object (DAO) interface for the "wanna_go" table.
- * Reads hide banned users and their content, unless includeBanned is true.
  */
-export interface WannaGoDAO {}
+export interface WannaGoDAO {
+
+    // ---- Reads ----
+
+    /** Whether a user wants to go to a concert */
+    exists(db: Database, who: string, concert: number): Promise<boolean>;
+
+    // ---- Writes ----
+
+    /**
+     * Marks that a user wants to go to a concert, from now on.
+     * @throws DuplicateError if the user already marked it
+     */
+    insert(db: Database, who: string, concert: number): Promise<void>;
+
+    /**
+     * Removes the mark of a user on a concert.
+     * @returns whether the user had marked it
+     */
+    delete(db: Database, who: string, concert: number): Promise<boolean>;
+}
 
 /**
  * The DAO for the "wanna_go" table: the instance to import and use.

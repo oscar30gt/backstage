@@ -92,7 +92,7 @@ export type ConcertSearch = ConcertFilter & {
 
 /**
  * Data Access Object (DAO) interface for the "concerts" table.
- * Reads always hide the concerts of the posts of banned artists.
+ * Reads hide the concerts of the posts of banned artists, unless includeBanned is true.
  * Lists are sorted by start time (then id, as times may repeat).
  */
 export interface ConcertDAO {
@@ -100,7 +100,7 @@ export interface ConcertDAO {
     // ---- Reads ----
 
     /** Finds a concert given its id, or null if there is none */
-    findById(db: Database, id: number): Promise<ConcertVO | null>;
+    findById(db: Database, id: number, includeBanned?: boolean): Promise<ConcertVO | null>;
 
     /**
      * Lists the concerts that match the search, one page at a time.

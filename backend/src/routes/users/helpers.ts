@@ -39,17 +39,17 @@ export type AccountRes = UserRes & {
 /**
  * What the API shows of the artist request of a user. A request is one of:
  *
- * | State    | Date | Status | Meaning                                                     |
- * | -------- | ---- | ------ | ----------------------------------------------------------- |
- * | None     | null | false  | The user has not asked, or deleted its request.             |
- * | Pending  | set  | true   | Waiting for an admin.                                       |
- * | Rejected | set  | false  | An admin rejected it. The user must delete it to ask again. |
+ * | Status     | Date | Meaning                                                     |
+ * | ---------- | ---- | ----------------------------------------------------------- |
+ * | null       | null | The user has not asked, or deleted its request.             |
+ * | "pending"  | set  | Waiting for an admin.                                       |
+ * | "rejected" | set  | An admin rejected it. The user must delete it to ask again. |
  *
- * Accepting a request clears it (None) and creates an empty artist profile.
+ * Accepting a request clears it (null) and creates an empty artist profile.
  */
 export type ArtistRequestRes = {
-    artistRequestDate: Date | null;
-    artistRequestStatus: boolean;
+    date: Date | null;
+    status: "pending" | "rejected" | null;
 };
 
 /**
@@ -77,7 +77,8 @@ export function toAccount(user: UserVO): AccountRes {
  * Converts the request fields of a UserVO to what the API shows of the artist request.
  */
 export function toArtistRequest({ artistRequestDate, artistRequestStatus }: Pick<UserVO, "artistRequestDate" | "artistRequestStatus">): ArtistRequestRes {
-    return { artistRequestDate, artistRequestStatus };
+    if (artistRequestDate === null) return { date: null, status: null };
+    return { date: artistRequestDate, status: artistRequestStatus ? "pending" : "rejected" };
 }
 
 // -------- Validation -----------------------------------------------------------------

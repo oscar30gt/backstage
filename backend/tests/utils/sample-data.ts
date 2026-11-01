@@ -2,6 +2,7 @@
 
 import { Database } from "../../src/lib/database.ts";
 import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
+import { CommentDAO } from "../../src/tables/comments.ts";
 import { ConcertDAO, type NewConcert } from "../../src/tables/concerts.ts";
 import { FollowingDAO } from "../../src/tables/following.ts";
 import { PostDAO, type NewPost } from "../../src/tables/posts.ts";
@@ -97,6 +98,21 @@ export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = 
         if (mentions.length > 0) await PostMentionDAO.insertAll(db, id, mentions);
         return id;
     });
+
+/**
+ * Inserts a comment, in its own transaction. Its author and post (and parent, if any) must exist.
+ * @returns the id of the comment
+ */
+export const givenComment = (author: string, post: number, parent: number | null = null, content = "See you there!"): Promise<number> =>
+    Database.transaction(async db => (await CommentDAO.insert(db, { author, post, content, parent })).id);
+
+/** hugo and marco as artists, oscar as a fan, the venue ebro and a single post of hugo there (id 1, with the date 1) */
+export async function givenHugoPost(): Promise<number> {
+    await givenUsers(oscar, hugo, marco);
+    await givenArtists(hugoArtist, marcoArtist);
+    await givenVenues(ebro);
+    return givenPost(hugoPost);
+}
 
 /** Reads a user, banned or not, in its own transaction */
 export const readUser = (username: string): Promise<UserVO | null> =>

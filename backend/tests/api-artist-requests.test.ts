@@ -21,8 +21,10 @@ const pending: UserVO = { ...hugo, artistRequestDate: date, artistRequestStatus:
 const rejected: UserVO = { ...hugo, artistRequestDate: date, artistRequestStatus: false };
 
 /** The request of a user as the API returns it, with the date as JSON */
-const asJson = ({ artistRequestDate, artistRequestStatus }: UserVO) =>
-    ({ artistRequestDate: artistRequestDate?.toISOString() ?? null, artistRequestStatus });
+const asJson = ({ artistRequestDate, artistRequestStatus }: UserVO) => ({
+    date: artistRequestDate?.toISOString() ?? null,
+    status: artistRequestDate === null ? null : artistRequestStatus ? "pending" : "rejected",
+});
 
 /** The request stored for hugo */
 const stored = async () => {
@@ -64,9 +66,8 @@ describe("POST /users/me/artist-request", () => {
         const before = Date.now();
         const res = await request("POST", "/users/me/artist-request", { token: HUGO });
 
-        expect(res.status).toBe(201);
+        expect(res).toEqual({ status: 204, body: null });
         const { artistRequestDate, artistRequestStatus } = await stored();
-        expect(res.body).toEqual({ artistRequest: { artistRequestDate: artistRequestDate!.toISOString(), artistRequestStatus: true } });
         expect(artistRequestStatus).toBe(true);
         expect(artistRequestDate!.getTime()).toBeGreaterThanOrEqual(before);
         expect(artistRequestDate!.getTime()).toBeLessThanOrEqual(Date.now());
@@ -97,7 +98,7 @@ describe("DELETE /users/me/artist-request", () => {
     it("lets the user ask again after deleting a rejected request", async () => {
         await givenUsers(rejected);
         await request("DELETE", "/users/me/artist-request", { token: HUGO });
-        expect((await request("POST", "/users/me/artist-request", { token: HUGO })).status).toBe(201);
+        expect((await request("POST", "/users/me/artist-request", { token: HUGO })).status).toBe(204);
     });
 
     it("answers 409 if the user has no request", async () => {
@@ -106,24 +107,26 @@ describe("DELETE /users/me/artist-request", () => {
     });
 });
 
-describe.each(["GET", "POST", "DELETE"])("%s /users/:username/artist-request", method => {
+describe.each([
+    ["GET", ""], ["POST", "/accept"], ["POST", "/reject"],
+])("%s /users/:username/artist-request%s", (method, action) => {
 
     it("answers 401 without token or with an invalid one", async () => {
         await givenUsers(admin, pending);
-        expect((await request(method, "/users/hugo/artist-request")).status).toBe(401);
-        expect((await request(method, "/users/hugo/artist-request", { token: "invalid" })).status).toBe(401);
+        expect((await request(method, `/users/hugo/artist-request${action}`)).status).toBe(401);
+        expect((await request(method, `/users/hugo/artist-request${action}`, { token: "invalid" })).status).toBe(401);
     });
 
     it("answers 403 to users that are not admins, and to banned admins", async () => {
         await givenUsers({ ...admin, banned: true }, pending);
-        expect((await request(method, "/users/hugo/artist-request", { token: HUGO })).status).toBe(403);
-        expect((await request(method, "/users/hugo/artist-request", { token: OSCAR })).status).toBe(403);
+        expect((await request(method, `/users/hugo/artist-request${action}`, { token: HUGO })).status).toBe(403);
+        expect((await request(method, `/users/hugo/artist-request${action}`, { token: OSCAR })).status).toBe(403);
         expect(await stored()).toEqual({ artistRequestDate: date, artistRequestStatus: true });
     });
 
     it("answers 404 if there is no such user", async () => {
         await givenUsers(admin);
-        expect((await request(method, "/users/nobody/artist-request", { token: OSCAR })).status).toBe(404);
+        expect((await request(method, `/users/nobody/artist-request${action}`, { token: OSCAR })).status).toBe(404);
     });
 });
 
@@ -135,43 +138,43 @@ describe("GET /users/:username/artist-request", () => {
     });
 });
 
-describe("POST /users/:username/artist-request (accept)", () => {
+describe("POST /users/:username/artist-request/accept", () => {
 
     it("clears the request and creates an empty artist profile", async () => {
         await givenUsers(admin, pending);
-        const artist = { username: "hugo", biography: null, genres: [], city: null };
+        const artist = { username: "hugo", biography: null, genres: [], city: null, followers: 0 };
 
-        expect(await request("POST", "/users/hugo/artist-request", { token: OSCAR })).toEqual({ status: 201, body: { artist } });
+        expect(await request("POST", "/users/hugo/artist-request/accept", { token: OSCAR })).toEqual({ status: 201, body: { artist } });
         expect(await stored()).toEqual({ artistRequestDate: null, artistRequestStatus: false });
         expect(await artistOf("hugo")).toEqual(artist);
     });
 
     it.each([["none", none], ["rejected", rejected]])("answers 409 if the request is %s", async (_, user) => {
         await givenUsers(admin, user);
-        expect((await request("POST", "/users/hugo/artist-request", { token: OSCAR })).status).toBe(409);
+        expect((await request("POST", "/users/hugo/artist-request/accept", { token: OSCAR })).status).toBe(409);
         expect(await artistOf("hugo")).toBeNull();
     });
 
     it("answers 409 if the user is already an artist, keeping the request", async () => {
         await givenUsers(admin, pending);
         await givenArtists(hugoArtist);
-        expect((await request("POST", "/users/hugo/artist-request", { token: OSCAR })).status).toBe(409);
+        expect((await request("POST", "/users/hugo/artist-request/accept", { token: OSCAR })).status).toBe(409);
         expect(await stored()).toEqual({ artistRequestDate: date, artistRequestStatus: true });
-        expect(await artistOf("hugo")).toEqual(hugoArtist);
+        expect(await artistOf("hugo")).toEqual({ ...hugoArtist, followers: 0 });
     });
 });
 
-describe("DELETE /users/:username/artist-request (reject)", () => {
+describe("POST /users/:username/artist-request/reject", () => {
 
     it("rejects the request, keeping its date", async () => {
         await givenUsers(admin, pending);
-        expect(await request("DELETE", "/users/hugo/artist-request", { token: OSCAR })).toEqual({ status: 204, body: null });
+        expect(await request("POST", "/users/hugo/artist-request/reject", { token: OSCAR })).toEqual({ status: 204, body: null });
         expect(await stored()).toEqual({ artistRequestDate: date, artistRequestStatus: false });
         expect(await artistOf("hugo")).toBeNull();
     });
 
     it.each([["none", none], ["rejected", rejected]])("answers 409 if the request is %s", async (_, user) => {
         await givenUsers(admin, user);
-        expect((await request("DELETE", "/users/hugo/artist-request", { token: OSCAR })).status).toBe(409);
+        expect((await request("POST", "/users/hugo/artist-request/reject", { token: OSCAR })).status).toBe(409);
     });
 });

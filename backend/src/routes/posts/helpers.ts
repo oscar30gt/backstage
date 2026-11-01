@@ -28,16 +28,19 @@ export type PostRes = {
     creationDate: Date;
     mentions: string[];
     dates: number;
+    likes: number;
+    comments: number;
 };
 
 /**
- * Converts a post with its mentions and number of concerts to what the API shows of a post.
+ * Converts a post with its mentions and number of concerts, likes and comments to what the API shows of a post.
  */
 export function toPostRes(post: PostDetails): PostRes {
     return {
         id: post.id, title: post.title, description: post.description, banner: post.bannerPic, theme: post.themeColor,
         genre: post.genre, ageRating: post.ageRating, commentsEnabled: post.commentsEnabled, owner: post.owner,
-        creationDate: post.creationDate, mentions: post.mentions, dates: post.concertCount,
+        creationDate: post.creationDate, mentions: post.mentions,
+        dates: post.concertCount, likes: post.likeCount, comments: post.commentCount,
     };
 }
 

@@ -3,11 +3,14 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
-import { optionalAuth, requireAdmin } from "../../../middleware/auth.ts";
+import { optionalAuth, requireAdmin, requireAuth } from "../../../middleware/auth.ts";
 import { findUser, toModerated, toProfile, viewerIsAdmin } from "../helpers.ts";
 import * as admin from "./admin.ts";
-import * as artistRequest from "./artist-request.ts";
+import * as acceptArtistRequest from "./artist-request/accept.ts";
+import * as artistRequest from "./artist-request/index.ts";
+import * as rejectArtistRequest from "./artist-request/reject.ts";
 import * as ban from "./ban.ts";
+import * as report from "./report.ts";
 import * as usernameAvailable from "./username-available.ts";
 
 /**
@@ -36,14 +39,23 @@ usernameRouter.route("/username-available")
     .get(usernameAvailable.GET);
 
 usernameRouter.route("/ban").all(requireAdmin)
+    .get(ban.GET)
     .post(ban.POST)
     .delete(ban.DELETE);
 
 usernameRouter.route("/admin").all(requireAdmin)
+    .get(admin.GET)
     .post(admin.POST)
     .delete(admin.DELETE);
 
 usernameRouter.route("/artist-request").all(requireAdmin)
-    .get(artistRequest.GET)
-    .post(artistRequest.POST)
-    .delete(artistRequest.DELETE);
+    .get(artistRequest.GET);
+
+usernameRouter.route("/artist-request/accept").all(requireAdmin)
+    .post(acceptArtistRequest.POST);
+
+usernameRouter.route("/artist-request/reject").all(requireAdmin)
+    .post(rejectArtistRequest.POST);
+
+usernameRouter.route("/report")
+    .post(requireAuth, report.POST);

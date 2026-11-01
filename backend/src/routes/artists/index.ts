@@ -9,6 +9,7 @@ import { viewerIsAdmin } from "../users/helpers.ts";
 import { toGenres } from "./helpers.ts";
 import * as me from "./me.ts";
 import * as username from "./username/index.ts";
+import * as follow from "./username/follow.ts";
 import * as followers from "./username/followers.ts";
 
 /**
@@ -51,6 +52,11 @@ artistsRouter.route("/me").all(requireAuth)
 
 artistsRouter.route("/:username")
     .get(optionalAuth, username.GET);
+
+artistsRouter.route("/:username/follow").all(requireAuth)
+    .get(follow.GET)
+    .post(follow.POST)
+    .delete(follow.DELETE);
 
 artistsRouter.route("/:username/followers")
     .get(optionalAuth, followers.GET);

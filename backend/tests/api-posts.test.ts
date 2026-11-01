@@ -23,7 +23,7 @@ async function givenWorld(): Promise<void> {
 /** What the API should answer about hugoPost, with the given id and number of dates */
 const hugoPostRes = (id: number, dates = 1) => ({
     id, title: "Hugo en directo", description: null, banner: null, theme: "#000000", genre: null, ageRating: null,
-    commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates,
+    commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates, likes: 0, comments: 0,
 });
 
 describe("GET /posts", () => {
@@ -58,8 +58,8 @@ describe("GET /posts", () => {
 
         expect(ids(await request("GET", "/posts?artists=marco"))).toEqual([marcos, tour]);
         expect(ids(await request("GET", "/posts?artists=MARCO,%20nobody"))).toEqual([marcos, tour]);
-        expect(ids(await request("GET", "/posts?published_after=2026-10-30&published_before=2026-10-30"))).toEqual([rock]);
-        expect(ids(await request("GET", "/posts?published_before=2026-10-29"))).toEqual([]);
+        expect(ids(await request("GET", "/posts?created_after=2026-10-30&created_before=2026-10-30"))).toEqual([rock]);
+        expect(ids(await request("GET", "/posts?created_before=2026-10-29"))).toEqual([]);
         expect(ids(await request("GET", "/posts?max_age_rating=16"))).toEqual([marcos, tour]);
         expect(ids(await request("GET", "/posts?genres=ROCK,pop"))).toEqual([marcos, rock]);
         expect(ids(await request("GET", "/posts?type=tour"))).toEqual([tour]);
@@ -76,7 +76,7 @@ describe("GET /posts", () => {
 
     it("answers 400 if a parameter is not valid, or one is repeated", async () => {
         for (const query of [
-            "limit=abc", "after=abc", "published_after=2026-02-30", "published_before=30-10-2026",
+            "limit=abc", "after=abc", "created_after=2026-02-30", "created_before=30-10-2026",
             "max_age_rating=adult", "type=album", "genres=a&genres=b",
         ]) {
             expect((await request("GET", `/posts?${query}`)).status, query).toBe(400);
@@ -101,7 +101,7 @@ describe("POST /posts", () => {
         const post = {
             id: 1, title: body.title, description: body.description, banner: body.banner, theme: body.theme,
             genre: "indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
-            mentions: ["marco"], dates: 2,
+            mentions: ["marco"], dates: 2, likes: 0, comments: 0,
         };
         expect(res).toEqual({ status: 201, body: { post } });
         expect((await request("GET", "/posts/1")).body).toEqual({ post });
@@ -168,13 +168,21 @@ describe("GET /posts/:id", () => {
     });
 
     it("answers 404 if there is no such post, the id is not valid, or its owner is banned", async () => {
-        await givenUsers(admin, { ...hugo, banned: true });
+        await givenUsers(marco, { ...hugo, banned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const id = await givenPost(hugoPost);
         for (const path of [`/posts/${id}`, "/posts/9", "/posts/abc"]) {
-            expect(await request("GET", path, { token: OSCAR }), path).toEqual({ status: 404, body: { error: "Post not found" } });
+            expect(await request("GET", path, { token: MARCO }), path).toEqual({ status: 404, body: { error: "Post not found" } });
         }
+    });
+
+    it("finds the posts of banned artists for admins", async () => {
+        await givenUsers(admin, { ...hugo, banned: true });
+        await givenArtists(hugoArtist);
+        await givenVenues(ebro);
+        const id = await givenPost(hugoPost);
+        expect(await request("GET", `/posts/${id}`, { token: OSCAR })).toEqual({ status: 200, body: { post: hugoPostRes(id) } });
     });
 });
 
@@ -195,11 +203,11 @@ describe("DELETE /posts/:id", () => {
         expect((await request("DELETE", `/posts/${id}`, { token: OSCAR })).status).toBe(204);
     });
 
-    it("answers 404 to other users, and if there is no such post", async () => {
+    it("answers 403 to other users, and 404 if there is no such post", async () => {
         await givenWorld();
         const id = await givenPost(hugoPost);
-        expect(await request("DELETE", `/posts/${id}`, { token: MARCO })).toEqual({ status: 404, body: { error: "Post not found" } });
-        expect((await request("DELETE", `/posts/${id}`, { token: OSCAR })).status).toBe(404);
+        expect(await request("DELETE", `/posts/${id}`, { token: MARCO })).toEqual({ status: 403, body: { error: "You cannot delete this post" } });
+        expect((await request("DELETE", `/posts/${id}`, { token: OSCAR })).status).toBe(403);
         expect((await request("DELETE", "/posts/9", { token: HUGO })).status).toBe(404);
         expect((await request("GET", `/posts/${id}`)).status).toBe(200);
     });

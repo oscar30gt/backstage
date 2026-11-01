@@ -1,4 +1,4 @@
-// /api/users/:username/ban — bans and unbans a user. Admins only.
+// /api/users/:username/ban — whether a user is banned, and bans and unbans it. Admins only.
 // The ban is saved in the database: banned users are hidden from everyone but admins,
 // and the routes that read the user making the request reject it with 403.
 
@@ -7,6 +7,14 @@ import { Database } from "../../../lib/database.ts";
 import { CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findUser } from "../helpers.ts";
+
+/**
+ * Whether the user is banned.
+ */
+export const GET: RequestHandler<{ username: string }> = async (req, res) => {
+    const user = await Database.transaction(db => findUser(db, req.params.username));
+    res.json({ banned: user.banned });
+};
 
 /**
  * Admin bans the user.

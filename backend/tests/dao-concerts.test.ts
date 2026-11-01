@@ -50,11 +50,12 @@ describe("reads", () => {
         expect((await tx(db => ConcertDAO.findById(db, 1)))?.venue).toBeNull();
     });
 
-    it("hides the concerts of the posts of banned artists", async () => {
+    it("hides the concerts of the posts of banned artists, unless includeBanned is true when finding one", async () => {
         await givenArtistsAndVenues();
         await givenPost(hugoPost);
         await tx(db => UserDAO.setBanned(db, "hugo", true));
         expect(await tx(db => ConcertDAO.findById(db, 1))).toBeNull();
+        expect((await tx(db => ConcertDAO.findById(db, 1, true)))?.id).toBe(1);
         expect(await search({})).toEqual([]);
         expect(await tx(db => ConcertDAO.count(db, ALL))).toBe(0);
     });

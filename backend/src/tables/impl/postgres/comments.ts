@@ -1,5 +1,66 @@
-import type { CommentDAO } from "../../comments.ts";
+import type { Database } from "../../../lib/database.ts";
+import type { CommentDAO, CommentDetails, CommentFilter, CommentSearch, CommentVO, NewComment } from "../../comments.ts";
+import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 
+
+/** Columns of the "comments" table */
+const COLS = `comments.id, comments.author, comments.post, comments.date, comments.content, comments.parent`;
+
+/** Columns of the "comments" table, plus its number of replies and the owner of its post. Needs "posts" joined */
+const DETAILS = `${COLS},
+    (SELECT count(*) FROM comments r WHERE r.parent = comments.id AND ${userNotBanned("r.author")}) AS replies,
+    posts.owner AS "postOwner"`;
+
+/** The comments with their posts */
+const FROM = `comments JOIN posts ON posts.id = comments.post`;
+
+/** Hides the comments of banned users, and those on the posts of banned artists. Needs "posts" joined */
+const visible = (includeBanned: boolean): string =>
+    hideBanned(includeBanned, userNotBanned("comments.author"), userNotBanned("posts.owner"));
+
+/** The comments a filter matches, using the placeholders $1 and $2 (see `filterParams`). Needs "posts" joined */
+const MATCHES = `comments.post = $1 AND comments.parent IS NOT DISTINCT FROM $2::bigint AND ${visible(false)}`;
+
+/** The values of the placeholders $1 and $2 of `MATCHES` */
+const filterParams = ({ post, parent }: CommentFilter): unknown[] => [post, parent];
 
 /** PostgreSQL implementation of `CommentDAO`. */
-export class PgCommentDAO implements CommentDAO {}
+export class PgCommentDAO implements CommentDAO {
+
+    // ---- Reads ----
+
+    async findById(db: Database, id: number, includeBanned = false): Promise<CommentDetails | null> {
+        return db.queryOne<CommentDetails>(
+            `SELECT ${DETAILS} FROM ${FROM} WHERE comments.id = $1 AND ${visible(includeBanned)}`,
+            [id]
+        );
+    }
+
+    async search(db: Database, search: CommentSearch): Promise<CommentDetails[]> {
+        return db.query<CommentDetails>(
+            `SELECT ${DETAILS} FROM ${FROM}
+             WHERE ${MATCHES} AND ($3::bigint IS NULL OR comments.id > $3)
+             ORDER BY comments.id LIMIT $4`,
+            [...filterParams(search), search.after, search.limit]
+        );
+    }
+
+    async count(db: Database, filter: CommentFilter): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM ${FROM} WHERE ${MATCHES}`, filterParams(filter));
+        return row!.count;
+    }
+
+    // ---- Writes ----
+
+    async insert(db: Database, comment: NewComment): Promise<CommentVO> {
+        const row = await db.queryOne<CommentVO>(
+            `INSERT INTO comments (author, post, content, parent) VALUES ($1, $2, $3, $4) RETURNING ${COLS}`,
+            [comment.author, comment.post, comment.content, comment.parent]
+        );
+        return row!;
+    }
+
+    async delete(db: Database, id: number): Promise<boolean> {
+        return await db.exec(`DELETE FROM comments WHERE id = $1`, [id]) > 0;
+    }
+}

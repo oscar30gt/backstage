@@ -1,12 +1,16 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { ArtistChanges, ArtistDAO, ArtistFilter, ArtistSearch, ArtistVO } from "../../artists.ts";
+import type { ArtistChanges, ArtistDAO, ArtistDetails, ArtistFilter, ArtistSearch, ArtistVO } from "../../artists.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
 
 
 /** Columns of the "artists" table */
 const COLS = "artists.username, artists.biography, artists.genres, artists.city";
+
+/** Columns of the "artists" table, plus the number of its followers that are not banned */
+const DETAILS = `${COLS},
+    (SELECT count(*) FROM following f WHERE f.followed = artists.username AND ${userNotBanned("f.follower")}) AS followers`;
 
 /** Hides banned artists */
 const visible = (includeBanned: boolean): string =>
@@ -29,9 +33,9 @@ export class PgArtistDAO implements ArtistDAO {
 
     // ---- Reads ----
 
-    async findByUsername(db: Database, username: string, includeBanned = false): Promise<ArtistVO | null> {
-        return db.queryOne<ArtistVO>(
-            `SELECT ${COLS} FROM artists WHERE username = $1 AND ${visible(includeBanned)}`,
+    async findByUsername(db: Database, username: string, includeBanned = false): Promise<ArtistDetails | null> {
+        return db.queryOne<ArtistDetails>(
+            `SELECT ${DETAILS} FROM artists WHERE username = $1 AND ${visible(includeBanned)}`,
             [username]
         );
     }
@@ -40,9 +44,9 @@ export class PgArtistDAO implements ArtistDAO {
         return db.query<ArtistVO>(`SELECT ${COLS} FROM artists WHERE ${visible(includeBanned)} ORDER BY username`);
     }
 
-    async search(db: Database, search: ArtistSearch, includeBanned = false): Promise<ArtistVO[]> {
-        return db.query<ArtistVO>(
-            `SELECT ${COLS} FROM artists JOIN users ON users.username = artists.username
+    async search(db: Database, search: ArtistSearch, includeBanned = false): Promise<ArtistDetails[]> {
+        return db.query<ArtistDetails>(
+            `SELECT ${DETAILS} FROM artists JOIN users ON users.username = artists.username
              WHERE ${matches(includeBanned)} AND ($5::text IS NULL OR artists.username > $5)
              ORDER BY artists.username LIMIT $6`,
             [...filterParams(search), search.after, search.limit]
@@ -69,13 +73,13 @@ export class PgArtistDAO implements ArtistDAO {
         if (created === 0) throw new DuplicateError(`Couldn't create artist "${vo.username}": the user already has an artist profile`);
     }
 
-    async update(db: Database, username: string, changes: ArtistChanges): Promise<ArtistVO | null> {
+    async update(db: Database, username: string, changes: ArtistChanges): Promise<ArtistDetails | null> {
         // A field can be set to null, so a flag after each value says whether it was given
-        return db.queryOne<ArtistVO>(
+        return db.queryOne<ArtistDetails>(
             `UPDATE artists SET biography = CASE WHEN $3 THEN $2 ELSE biography END,
                                 genres = CASE WHEN $5 THEN $4::text[] ELSE genres END,
                                 city = CASE WHEN $7 THEN $6 ELSE city END
-             WHERE username = $1 RETURNING ${COLS}`,
+             WHERE username = $1 RETURNING ${DETAILS}`,
             [
                 username,
                 changes.biography ?? null,

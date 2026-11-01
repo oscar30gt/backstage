@@ -38,11 +38,12 @@ export function toDateRes(date: ConcertVO): DateRes {
 
 /**
  * The date in the path. Used by the routes under /api/dates/:id.
- * @throws HttpError 404 if there is no such date, the id is not a positive integer, or its artist is banned
+ * @param includeBanned whether the dates of the posts of banned artists are found too
+ * @throws HttpError 404 if there is no such date, or the id is not a positive integer
  */
-export async function findDate(db: Database, id: string): Promise<ConcertVO> {
+export async function findDate(db: Database, id: string, includeBanned = false): Promise<ConcertVO> {
     const dateId = parseId(id);
-    const date = dateId === null ? null : await ConcertDAO.findById(db, dateId);
+    const date = dateId === null ? null : await ConcertDAO.findById(db, dateId, includeBanned);
     if (!date) throw new HttpError(NOT_FOUND_404, "Date not found");
     return date;
 }

@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgReportDAO } from "./impl/postgres/reports.ts";
 
 
@@ -49,16 +50,73 @@ export type ReportVO = {
     date: Date;
 }
 
+/** Fields accepted when creating a report; the database generates the id and the date */
+export type NewReport = Omit<ReportVO, "id" | "date">;
+
+/** The column of the reported thing */
+export type ReportTarget = "account" | "post" | "comment" | "concert";
+
+
+/** The reports a search matches, on every page */
+export type ReportFilter = {
+
+    /** Only the reports of this kind of target. Null for every kind */
+    type: ReportTarget | null;
+
+    /** Only the reports of this target (a username, or an id as text). Null for every one. Needs type */
+    target: string | null;
+}
+
+/** A search of reports, one page at a time */
+export type ReportSearch = ReportFilter & {
+
+    /** Maximum number of reports in the page */
+    limit: number;
+
+    /** Id of the report after which the page starts, or null for the first page */
+    after: number | null;
+}
+
 
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
 /**
  * Data Access Object (DAO) interface for the "reports" table.
- * Reads hide banned users and their content, unless includeBanned is true.
- * Lists are sorted by date, most recent first.
+ * Only admins read reports, so reads include those of and about banned users.
+ * Lists are sorted by id, newest first.
  */
-export interface ReportDAO {}
+export interface ReportDAO {
+
+    // ---- Reads ----
+
+    /**
+     * Lists the reports that match the search, one page at a time.
+     * @returns the list of reports
+     */
+    search(db: Database, search: ReportSearch): Promise<ReportVO[]>;
+
+    /**
+     * Counts the reports that match the filter, on every page.
+     * @returns the number of reports
+     */
+    count(db: Database, filter: ReportFilter): Promise<number>;
+
+    // ---- Writes ----
+
+    /**
+     * Inserts a new report. Its reporter and target must exist.
+     * @returns the report, with its generated id and date
+     * @throws DuplicateError if the reporter already reported the target
+     */
+    insert(db: Database, report: NewReport): Promise<ReportVO>;
+
+    /**
+     * Deletes a report.
+     * @returns whether there was such report
+     */
+    delete(db: Database, id: number): Promise<boolean>;
+}
 
 /**
  * The DAO for the "reports" table: the instance to import and use.

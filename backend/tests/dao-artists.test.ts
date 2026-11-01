@@ -21,8 +21,17 @@ describe("reads", () => {
         await givenUsers(oscar, hugo, marco);
         await givenArtists(hugoArtist, marcoArtist);
 
-        expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual(hugoArtist);
-        expect(await tx(db => ArtistDAO.findByUsername(db, "marco"))).toEqual(marcoArtist);
+        expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual({ ...hugoArtist, followers: 0 });
+        expect(await tx(db => ArtistDAO.findByUsername(db, "marco"))).toEqual({ ...marcoArtist, followers: 0 });
+    });
+
+    it("counts the followers of an artist that are not banned", async () => {
+        await givenUsers(oscar, hugo, { ...marco, banned: true });
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
+        expect((await tx(db => ArtistDAO.findByUsername(db, "hugo")))?.followers).toBe(1);
+        expect((await tx(db => ArtistDAO.search(db, { query: null, genres: null, limit: 10, after: null })))[0].followers).toBe(1);
+        expect((await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" })))?.followers).toBe(1);
     });
 
     it("returns null for a user that is not an artist, or does not exist", async () => {
@@ -44,7 +53,7 @@ describe("reads", () => {
             expect(await ArtistDAO.findByUsername(db, "hugo")).toBeNull();
             expect(await ArtistDAO.findAll(db)).toEqual([marcoArtist]);
 
-            expect(await ArtistDAO.findByUsername(db, "hugo", true)).toEqual(hugoArtist);
+            expect(await ArtistDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugoArtist, followers: 0 });
             expect(await ArtistDAO.findAll(db, true)).toEqual([hugoArtist, marcoArtist]);
         });
     });
@@ -117,7 +126,7 @@ describe("writes", () => {
         await givenUsers(oscar);
         const artist = { username: "oscar", biography: null, genres: ["jazz"], city: null };
         await tx(db => ArtistDAO.insert(db, artist));
-        expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toEqual(artist);
+        expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toEqual({ ...artist, followers: 0 });
     });
 
     it("rejects a second artist profile, saying which user", async () => {
@@ -134,7 +143,7 @@ describe("writes", () => {
     it("updates only the given fields, and returns the artist", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        const updated = { ...hugoArtist, biography: null, genres: ["jazz"] };
+        const updated = { ...hugoArtist, biography: null, genres: ["jazz"], followers: 0 };
         expect(await tx(db => ArtistDAO.update(db, "hugo", { biography: null, genres: ["jazz"] }))).toEqual(updated);
         expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual(updated);
         expect(await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" }))).toEqual({ ...updated, city: "Teruel" });

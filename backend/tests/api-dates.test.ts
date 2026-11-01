@@ -94,6 +94,14 @@ describe("GET /dates/:id", () => {
             expect(await request("GET", path), path).toEqual({ status: 404, body: { error: "Date not found" } });
         }
     });
+
+    it("finds the dates of banned artists for admins", async () => {
+        await givenUsers(admin, { ...hugo, banned: true });
+        await givenArtists(hugoArtist);
+        await givenVenues(ebro);
+        const post = await givenPost(hugoPost);
+        expect(await request("GET", "/dates/1", { token: OSCAR })).toEqual({ status: 200, body: { date: ebroDate(1, post) } });
+    });
 });
 
 describe("GET /posts/:id/dates", () => {

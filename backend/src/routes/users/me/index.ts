@@ -76,6 +76,4 @@ meRouter.route("/artist-request")
     .delete(artistRequest.DELETE);
 
 meRouter.route("/following")
-    .get(following.GET)
-    .post(following.POST)
-    .delete(following.DELETE);
+    .get(following.GET);

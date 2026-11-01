@@ -1,10 +1,18 @@
-// /api/users/:username/admin — gives and removes the admin role. Admins only.
+// /api/users/:username/admin — whether a user is an admin, and gives and removes the role. Admins only.
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findUser } from "../helpers.ts";
+
+/**
+ * Whether the user is an admin.
+ */
+export const GET: RequestHandler<{ username: string }> = async (req, res) => {
+    const user = await Database.transaction(db => findUser(db, req.params.username));
+    res.json({ isAdmin: user.isAdmin });
+};
 
 /**
  * Admin gives the admin role to the user.

@@ -153,13 +153,13 @@ CREATE TABLE reports (
 -- Concert attendance
 -- ---------------------------------------------------------------------------
 
--- Concerts a user has been to, with an optional 0-5 rating.
+-- Concerts a user has been to, with an optional 1-5 rating (null: not rated).
 CREATE TABLE been (
     who     text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
     concert bigint NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
     rating  smallint,
     PRIMARY KEY (who, concert),
-    CHECK (rating IS NULL OR rating BETWEEN 0 AND 5)
+    CHECK (rating IS NULL OR rating BETWEEN 1 AND 5)
 );
 
 -- Concerts a user wants to go to.

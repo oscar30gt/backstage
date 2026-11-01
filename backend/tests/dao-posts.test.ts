@@ -3,9 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import {
-    HUGO, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues, hugo, hugoArtist, hugoPost, marco, marcoArtist,
+    HUGO, ebro, ebroConcert, givenArtists, givenComment, givenPost, givenUsers, givenVenues, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
+import { LikeDAO } from "../src/tables/likes.ts";
 import { PostDAO, type PostFilter, type PostSearch } from "../src/tables/posts.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
@@ -37,8 +38,24 @@ describe("reads", () => {
         const later = { ...ebroConcert, startTime: "2027-02-01T20:00:00" };
         const id = await givenPost(hugoPost, [later, ebroConcert], ["marco"]);
         const post = await tx(db => PostDAO.findById(db, id));
-        expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concertCount: 2 });
+        expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concertCount: 2, likeCount: 0, commentCount: 0 });
         expect(await tx(db => PostDAO.findById(db, id + 1))).toBeNull();
+    });
+
+    it("counts the likes and the comments that reply to none, leaving banned users out", async () => {
+        await givenArtistsAndVenue();
+        await givenUsers(oscar);
+        const id = await givenPost(hugoPost);
+        await tx(async db => {
+            for (const liker of ["oscar", "marco"]) await LikeDAO.insert(db, liker, id);
+        });
+        const first = await givenComment("oscar", id);
+        await givenComment("marco", id);
+        await givenComment("hugo", id, first);
+        await tx(db => UserDAO.setBanned(db, "marco", true));
+        const post = await tx(db => PostDAO.findById(db, id));
+        expect([post?.likeCount, post?.commentCount]).toEqual([1, 1]);
+        expect((await tx(db => PostDAO.search(db, { ...ALL, limit: 10, after: null })))[0]).toMatchObject({ likeCount: 1, commentCount: 1 });
     });
 
     it("hides the posts of banned artists, and banned mentioned artists, unless includeBanned is true", async () => {

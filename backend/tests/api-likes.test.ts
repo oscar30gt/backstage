@@ -1,0 +1,90 @@
+// The Likes section of API_REFERENCE.md: liking posts, and who likes them.
+
+import { describe, expect, it, vi } from "vitest";
+import { useTestDatabase } from "./utils/test-database.ts";
+import { profile, startApi } from "./utils/api.ts";
+import { HUGO, MARCO, NEWCOMER, OSCAR, givenHugoPost, givenUsers, admin, marco, oscar } from "./utils/sample-data.ts";
+import { Database } from "../src/lib/database.ts";
+import { UserDAO } from "../src/tables/users.ts";
+
+vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
+
+useTestDatabase(import.meta.url);
+const request = startApi();
+
+const ban = (username: string) => Database.transaction(db => UserDAO.setBanned(db, username, true));
+
+describe("GET, POST and DELETE /posts/:id/like", () => {
+
+    it("likes and unlikes a post, and says whether the user likes it", async () => {
+        const post = await givenHugoPost();
+        expect(await request("GET", `/posts/${post}/like`, { token: OSCAR })).toEqual({ status: 200, body: { liked: false } });
+        expect(await request("POST", `/posts/${post}/like`, { token: OSCAR })).toEqual({ status: 204, body: null });
+        expect((await request("GET", `/posts/${post}/like`, { token: OSCAR })).body).toEqual({ liked: true });
+        expect(await request("DELETE", `/posts/${post}/like`, { token: OSCAR })).toEqual({ status: 204, body: null });
+        expect((await request("GET", `/posts/${post}/like`, { token: OSCAR })).body).toEqual({ liked: false });
+    });
+
+    it("answers 409 to like twice, or to unlike a post not liked", async () => {
+        const post = await givenHugoPost();
+        await request("POST", `/posts/${post}/like`, { token: OSCAR });
+        expect((await request("POST", `/posts/${post}/like`, { token: OSCAR })).status).toBe(409);
+        expect(await request("DELETE", `/posts/${post}/like`, { token: MARCO })).toEqual({ status: 409, body: { error: "You do not like this post" } });
+    });
+
+    it("answers 401 without token, 403 to banned users and 404 if the user has not signed up or there is no such post", async () => {
+        const post = await givenHugoPost();
+        for (const method of ["GET", "POST", "DELETE"]) {
+            expect((await request(method, `/posts/${post}/like`)).status, method).toBe(401);
+            expect((await request(method, `/posts/${post}/like`, { token: NEWCOMER })).status, method).toBe(404);
+            expect(await request(method, "/posts/9/like", { token: OSCAR }), method).toEqual({ status: 404, body: { error: "Post not found" } });
+        }
+        await ban("oscar");
+        expect((await request("POST", `/posts/${post}/like`, { token: OSCAR })).status).toBe(403);
+    });
+
+    it("answers 404 if the artist of the post is banned", async () => {
+        const post = await givenHugoPost();
+        await ban("hugo");
+        expect((await request("POST", `/posts/${post}/like`, { token: OSCAR })).status).toBe(404);
+    });
+});
+
+describe("GET /posts/:id/likes", () => {
+
+    it("gives the artist of the post who likes it, one page at a time, and the rest only how many", async () => {
+        const post = await givenHugoPost();
+        await request("POST", `/posts/${post}/like`, { token: OSCAR });
+        await request("POST", `/posts/${post}/like`, { token: MARCO });
+
+        expect(await request("GET", `/posts/${post}/likes`, { token: HUGO })).toEqual({
+            status: 200, body: { likes: [profile(marco), profile(oscar)], total: 2, nextCursor: null },
+        });
+        expect((await request("GET", `/posts/${post}/likes?limit=1`, { token: HUGO })).body)
+            .toEqual({ likes: [profile(marco)], total: 2, nextCursor: "marco" });
+        expect((await request("GET", `/posts/${post}/likes?limit=1&after=marco`, { token: HUGO })).body)
+            .toEqual({ likes: [profile(oscar)], total: 2, nextCursor: null });
+
+        expect(await request("GET", `/posts/${post}/likes`)).toEqual({ status: 200, body: { total: 2 } });
+        expect((await request("GET", `/posts/${post}`)).body.post.likes).toBe(2);
+        await givenUsers({ ...admin, username: "boss", authId: NEWCOMER });
+        expect((await request("GET", `/posts/${post}/likes`, { token: NEWCOMER })).body).toEqual({ total: 2 });
+    });
+
+    it("leaves banned users out, and answers 404 if there is no such post or its artist is banned", async () => {
+        const post = await givenHugoPost();
+        await request("POST", `/posts/${post}/like`, { token: MARCO });
+        await ban("marco");
+        expect((await request("GET", `/posts/${post}/likes`, { token: HUGO })).body).toEqual({ likes: [], total: 0, nextCursor: null });
+        expect((await request("GET", `/posts/${post}`)).body.post.likes).toBe(0);
+        expect((await request("GET", "/posts/9/likes")).status).toBe(404);
+        await ban("hugo");
+        expect((await request("GET", `/posts/${post}/likes`)).status).toBe(404);
+    });
+
+    it("answers 400 if limit is not valid, and 401 if the token is invalid", async () => {
+        const post = await givenHugoPost();
+        expect((await request("GET", `/posts/${post}/likes?limit=abc`)).status).toBe(400);
+        expect((await request("GET", `/posts/${post}/likes`, { token: "bad" })).status).toBe(401);
+    });
+});

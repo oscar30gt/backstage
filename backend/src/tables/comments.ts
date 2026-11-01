@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgCommentDAO } from "./impl/postgres/comments.ts";
 
 
@@ -7,7 +8,8 @@ import { PgCommentDAO } from "./impl/postgres/comments.ts";
 /**
  * Value Object (VO) interface for rows in the "comments" table.
  *
- * Comments on posts. parent is set when the comment replies to another one.
+ * Comments on posts. parent is set when the comment replies to another one,
+ * and replies are deleted together with the comment they answer.
  *
  * | Column  | Type        | Constraints               |
  * | ------- | ----------- | ------------------------- |
@@ -39,16 +41,84 @@ export type CommentVO = {
     parent: number | null;
 }
 
+/** Fields accepted when creating a comment; the database generates the id and the date */
+export type NewComment = Omit<CommentVO, "id" | "date">;
+
+/**
+ * A comment with the number of its replies and the owner of its post, read in the same query.
+ */
+export type CommentDetails = CommentVO & {
+
+    /** Number of replies to the comment. Those of banned users are not counted */
+    replies: number;
+
+    /** Username of the artist who owns the commented post */
+    postOwner: string;
+}
+
+
+/** The comments a search matches, on every page */
+export type CommentFilter = {
+
+    /** Only the comments on this post */
+    post: number;
+
+    /** Only the replies to this comment, or null for the comments that reply to none */
+    parent: number | null;
+}
+
+/** A search of comments, one page at a time */
+export type CommentSearch = CommentFilter & {
+
+    /** Maximum number of comments in the page */
+    limit: number;
+
+    /** Id of the comment after which the page starts, or null for the first page */
+    after: number | null;
+}
+
 
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
 /**
  * Data Access Object (DAO) interface for the "comments" table.
- * Reads hide banned users and their content, unless includeBanned is true.
- * Lists are sorted by date, oldest first.
+ * Reads hide the comments of banned users, and those on the posts of banned artists, unless includeBanned is true.
+ * Lists are sorted by id, oldest first.
  */
-export interface CommentDAO {}
+export interface CommentDAO {
+
+    // ---- Reads ----
+
+    /** Finds a comment given its id, with its details, or null if there is none */
+    findById(db: Database, id: number, includeBanned?: boolean): Promise<CommentDetails | null>;
+
+    /**
+     * Lists the comments that match the search, with their details, one page at a time.
+     * @returns the list of comments
+     */
+    search(db: Database, search: CommentSearch): Promise<CommentDetails[]>;
+
+    /**
+     * Counts the comments that match the filter, on every page.
+     * @returns the number of comments
+     */
+    count(db: Database, filter: CommentFilter): Promise<number>;
+
+    // ---- Writes ----
+
+    /**
+     * Inserts a new comment. Its author and post must exist.
+     * @returns the comment, with its generated id and date
+     */
+    insert(db: Database, comment: NewComment): Promise<CommentVO>;
+
+    /**
+     * Deletes a comment, along with its replies and reports.
+     * @returns whether there was such comment
+     */
+    delete(db: Database, id: number): Promise<boolean>;
+}
 
 /**
  * The DAO for the "comments" table: the instance to import and use.

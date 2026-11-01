@@ -22,6 +22,12 @@ Banned users act as if they were not logged in: endpoints that require authoriza
 - [Venues](#venues)
 - [Posts](#posts)
 - [Dates](#dates)
+- [Likes](#likes)
+- [Comments](#comments)
+- [Been and wanna go](#been-and-wanna-go)
+- [Reports](#reports)
+
+Actions that are turned on and off (like, follow, been, wanna go, ban, admin) share one path: `POST` turns it on and `DELETE` turns it off, both answering `204` with nothing, and `GET` answers whether it is on. Turning on what is already on, or off what is already off, answers `409`.
 
 ### Users
 
@@ -39,11 +45,11 @@ Creates the profile of the user that owns the token, right after it signs up in 
 
 ##### Body
 
-```json
+```jsonc
 {
-	"username": "string",
-	"name": "string",
-	"avatar": "string | null"
+	"username": "hugo", // 3 to 30 lowercase letters, digits or underscores
+	"name": "Hugo García Sánchez", // up to 50 characters
+	"avatar": "https://images.example.com/avatars/hugo.jpg" // optional, up to 2048 characters, or null
 }
 ```
 
@@ -53,12 +59,12 @@ Creates the profile of the user that owns the token, right after it signs up in 
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatar": null
+		"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
 	}
 }
 ```
@@ -87,12 +93,12 @@ The public profile of a user. Admins also get its moderation flags (`isAdmin` an
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatar": "https://example.com/hugo.png"
+		"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
 	}
 }
 ```
@@ -118,14 +124,14 @@ The account of the user that owns the token: its public profile, whether it is a
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatar": null,
+		"avatar": "https://images.example.com/avatars/hugo.jpg", // or null,
 		"isAdmin": false,
-		"settings": { "theme": "dark" }
+		"settings": { "theme": "dark", "lang": "es" } // keys chosen by the frontend
 	}
 }
 ```
@@ -153,11 +159,11 @@ Changes the name, the avatar and/or the settings of the user that owns the token
 
 ##### Body
 
-```json
+```jsonc
 {
-	"name": "string",
-	"avatar": "string | null",
-	"settings": {}
+	"name": "Hugo García", // optional, up to 50 characters
+	"avatar": null, // optional, up to 2048 characters, or null to remove it
+	"settings": { "theme": "light" } // optional, only the keys to change
 }
 ```
 
@@ -169,14 +175,14 @@ Send at least one of the fields.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"user": {
 		"username": "hugo",
-		"name": "Hugo García Sánchez",
-		"avatar": null,
+		"name": "Hugo García",
+		"avatar": null, // or the URL of the profile picture,
 		"isAdmin": false,
-		"settings": { "theme": "light", "lang": "es" }
+		"settings": { "theme": "light", "lang": "es" } // keys chosen by the frontend
 	}
 }
 ```
@@ -228,22 +234,22 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"users": [
 		{
 			"username": "hugo",
 			"name": "Hugo García Sánchez",
-			"avatar": null
+			"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
 		},
 		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatar": null
+			"avatar": null // or the URL of the profile picture
 		}
 	],
-	"total": 3,
-	"nextCursor": "marco"
+	"total": 4,
+	"nextCursor": "marco" // null on the last page
 }
 ```
 
@@ -268,7 +274,7 @@ Whether a username can be used to sign up, e.g. while it is being typed. The use
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"available": true
 }
@@ -286,6 +292,38 @@ Whether a username can be used to sign up, e.g. while it is being typed. The use
 ### Moderation
 
 Admins ban users and give or remove the admin role. Banned users and their content are hidden from everyone but admins, and the API answers them as if they were not logged in.
+
+<details>
+<summary><h4>Check a ban — <code>GET /api/users/:username/ban</code> 🛡️</h4></summary>
+
+Whether the user with the given username is banned.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `username` (path): the username of the user.
+
+##### Example response
+
+```jsonc
+{
+	"banned": true
+}
+```
+
+`banned` is `true` if the user is banned.
+
+##### Response codes
+
+- `200`: returns whether the user is banned.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is not an admin, or is banned.
+- `404`: there is no such user.
+
+</details>
 
 <details>
 <summary><h4>Ban a user — <code>POST /api/users/:username/ban</code> 🛡️</h4></summary>
@@ -330,6 +368,38 @@ Removes the ban of the user with the given username. It and its content are visi
 - `403`: the user making the request is not an admin, or is banned.
 - `404`: there is no such user.
 - `409`: the user is not banned.
+
+</details>
+
+<details>
+<summary><h4>Check the admin role — <code>GET /api/users/:username/admin</code> 🛡️</h4></summary>
+
+Whether the user with the given username is an admin.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `username` (path): the username of the user.
+
+##### Example response
+
+```jsonc
+{
+	"isAdmin": false
+}
+```
+
+`isAdmin` is `true` if the user is an admin.
+
+##### Response codes
+
+- `200`: returns whether the user is an admin.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is not an admin, or is banned.
+- `404`: there is no such user.
 
 </details>
 
@@ -394,20 +464,20 @@ The artist request of the user that owns the token.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artistRequest": {
-		"artistRequestDate": "2026-10-30T08:00:00.000Z",
-		"artistRequestStatus": true
+		"date": "2024-05-02T09:30:00.000Z", // or null if there is no request
+		"status": "pending" // "pending", "rejected", or null if there is no request
 	}
 }
 ```
 
-`artistRequestDate` is when the request was made, or `null` if there is none. `artistRequestStatus` is `true` while the request is pending, and `false` if it was rejected or there is none.
+`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `date` is when the request was made, or `null` if there is none.
 
 ##### Response codes
 
-- `200`: returns the date and the status of the request of the user that owns the token.
+- `200`: returns the status and the date of the request of the user that owns the token.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
@@ -423,22 +493,9 @@ Makes a pending request, dated now, for the user that owns the token. A rejected
 
 - `Authorization: Bearer <token>`
 
-##### Example response
-
-```json
-{
-	"artistRequest": {
-		"artistRequestDate": "2026-10-30T08:00:00.000Z",
-		"artistRequestStatus": true
-	}
-}
-```
-
-`artistRequestDate` is when the request was made, and `artistRequestStatus` is `true`: the request is pending.
-
 ##### Response codes
 
-- `201`: the request was made and is now pending. Returns its date and its status.
+- `204`: the request was made and is now pending. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
@@ -480,20 +537,20 @@ The artist request of the user with the given username.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artistRequest": {
-		"artistRequestDate": "2026-10-30T08:00:00.000Z",
-		"artistRequestStatus": true
+		"date": "2024-05-02T09:30:00.000Z", // or null if there is no request
+		"status": "pending" // "pending", "rejected", or null if there is no request
 	}
 }
 ```
 
-`artistRequestDate` is when the request was made, or `null` if there is none. `artistRequestStatus` is `true` while the request is pending, and `false` if it was rejected or there is none.
+`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `date` is when the request was made, or `null` if there is none.
 
 ##### Response codes
 
-- `200`: returns the date and the status of the request of the user.
+- `200`: returns the status and the date of the request of the user.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is not an admin, or is banned.
 - `404`: there is no such user.
@@ -501,7 +558,7 @@ The artist request of the user with the given username.
 </details>
 
 <details>
-<summary><h4>Accept a request — <code>POST /api/users/:username/artist-request</code> 🛡️</h4></summary>
+<summary><h4>Accept a request — <code>POST /api/users/:username/artist-request/accept</code> 🛡️</h4></summary>
 
 Accepts the pending request of the user with the given username: clears the request and creates an empty artist profile, which the user fills later.
 
@@ -515,13 +572,14 @@ Accepts the pending request of the user with the given username: clears the requ
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artist": {
-		"username": "hugo",
+		"username": "travisscott",
 		"biography": null,
 		"genres": [],
-		"city": null
+		"city": null,
+		"followers": 0
 	}
 }
 ```
@@ -537,7 +595,7 @@ Accepts the pending request of the user with the given username: clears the requ
 </details>
 
 <details>
-<summary><h4>Reject a request — <code>DELETE /api/users/:username/artist-request</code> 🛡️</h4></summary>
+<summary><h4>Reject a request — <code>POST /api/users/:username/artist-request/reject</code> 🛡️</h4></summary>
 
 Rejects the pending request of the user with the given username. Its date is kept, so the user knows the request exists but was rejected.
 
@@ -578,18 +636,19 @@ The artist profile of a user, the same for everyone. Banned artists are only fou
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artist": {
-		"username": "hugo",
-		"biography": "Indie rock from Zaragoza.",
-		"genres": ["indie", "rock"],
-		"city": "Zaragoza"
+		"username": "travisscott",
+		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
+		"genres": ["hip hop", "trap"], // lowercase, may be empty
+		"city": "Houston", // or null
+		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of lowercase tags, empty if there are none.
+`biography` and `city` are text, or `null` if not set. `genres` is a list of lowercase tags, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
 
 ##### Response codes
 
@@ -610,18 +669,19 @@ The artist profile of the user that owns the token.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artist": {
-		"username": "hugo",
-		"biography": null,
-		"genres": [],
-		"city": null
+		"username": "travisscott",
+		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
+		"genres": ["hip hop", "trap"], // lowercase, may be empty
+		"city": "Houston", // or null
+		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of lowercase tags, empty if there are none.
+`biography` and `city` are text, or `null` if not set. `genres` is a list of lowercase tags, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
 
 ##### Response codes
 
@@ -644,29 +704,30 @@ Changes the biography, the genres and/or the city of the artist profile of the u
 
 ##### Body
 
-```json
+```jsonc
 {
-	"biography": "string | null",
-	"genres": ["string"],
-	"city": "string | null"
+	"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // optional, or null to remove it
+	"genres": [" Hip Hop", "Trap", "trap"], // optional, replaces the stored ones; saved as ["hip hop", "trap"]
+	"city": "Houston" // optional, or null to remove it
 }
 ```
 
 Send at least one of the fields.
 
 - `biography` (optional): non-empty text, or `null` to remove it.
-- `genres` (optional): a list of non-empty text that replaces the stored one (`[]` removes every genre). Genres are saved trimmed and in lowercase, without repeats: `[" Rock", "rock", "Indie"]` is saved as `["rock", "indie"]`.
+- `genres` (optional): a list of non-empty text that replaces the stored one (`[]` removes every genre). Genres are saved trimmed and in lowercase, without repeats: `[" Hip Hop", "Trap", "trap"]` is saved as `["hip hop", "trap"]`.
 - `city` (optional): non-empty text, or `null` to remove it.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artist": {
-		"username": "hugo",
-		"biography": "Indie rock from Zaragoza.",
-		"genres": ["rock", "indie"],
-		"city": "Zaragoza"
+		"username": "travisscott",
+		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
+		"genres": ["hip hop", "trap"], // lowercase, may be empty
+		"city": "Houston", // or null
+		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
@@ -693,27 +754,37 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 ##### Parameters
 
 - `q` (query, optional): text that the username or the name of the artist must contain, ignoring case. Without it, every artist is listed.
-- `genres` (query, optional): comma separated genres (e.g. `rock,indie`), ignoring case. Only the artists with at least one of them are listed. Without it, every genre is listed.
+- `genres` (query, optional): comma separated genres (e.g. `trap,rock`), ignoring case. Only the artists with at least one of them are listed. Without it, every genre is listed.
 - `banned` (query, optional): `true` lists only banned artists, and `false` only the rest. Non-admins never see banned artists, so `true` lists nobody to them.
 - `limit` (query, optional): artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"artists": [
 		{
-			"username": "hugo",
-			"biography": "Indie rock from Zaragoza.",
-			"genres": ["indie", "rock"],
-			"city": "Zaragoza"
+			"username": "teezotouchdown",
+			"biography": null, // or text
+			"genres": ["hip hop", "rock"], // lowercase, may be empty
+			"city": "Beaumont", // or null
+			"followers": 356 // banned followers are not counted
+		},
+		{
+			"username": "travisscott",
+			"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
+			"genres": ["hip hop", "trap"], // lowercase, may be empty
+			"city": "Houston", // or null
+			"followers": 1284 // banned followers are not counted
 		}
 	],
-	"total": 2,
-	"nextCursor": "hugo"
+	"total": 5,
+	"nextCursor": "travisscott" // null on the last page
 }
 ```
+
+`followers` is the number of users that follow each artist (banned ones are not counted).
 
 `total` is the number of artists that match, counting every page. `nextCursor` is the username of the last artist of the page, or `null` on the last page.
 
@@ -727,7 +798,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 
 ### Follows
 
-Users follow artists. Each user sees the artists it follows, and each artist sees who follows it; everyone else, admins included, only sees how many followers an artist has.
+Users follow artists. Each user sees the artists it follows, and each artist sees who follows it; everyone else, admins included, only sees how many followers an artist has (also in `followers` of the artist profile).
 
 <details>
 <summary><h4>List who I follow — <code>GET /api/users/me/following</code> 🔑</h4></summary>
@@ -745,20 +816,30 @@ Lists the artists followed by the user that owns the token, sorted by username, 
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"following": [
 		{
-			"username": "hugo",
-			"biography": "Indie rock from Zaragoza.",
-			"genres": ["indie", "rock"],
-			"city": "Zaragoza"
+			"username": "teezotouchdown",
+			"biography": null, // or text
+			"genres": ["hip hop", "rock"], // lowercase, may be empty
+			"city": "Beaumont", // or null
+			"followers": 356 // banned followers are not counted
+		},
+		{
+			"username": "travisscott",
+			"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
+			"genres": ["hip hop", "trap"], // lowercase, may be empty
+			"city": "Houston", // or null
+			"followers": 1284 // banned followers are not counted
 		}
 	],
-	"total": 42,
-	"nextCursor": "hugo"
+	"total": 14,
+	"nextCursor": "travisscott" // null on the last page
 }
 ```
+
+`followers` is the number of users that follow each artist (banned ones are not counted).
 
 `total` is the number of artists the user follows, counting every page. `nextCursor` is the username of the last artist of the page, or `null` on the last page.
 
@@ -773,42 +854,54 @@ Lists the artists followed by the user that owns the token, sorted by username, 
 </details>
 
 <details>
-<summary><h4>Follow an artist — <code>POST /api/users/me/following</code> 🔑</h4></summary>
+<summary><h4>Check my follow — <code>GET /api/artists/:username/follow</code> 🔑</h4></summary>
 
-Makes the user that owns the token follow an artist.
+Whether the user that owns the token follows the artist with the given username.
 
 ##### Headers
 
 - `Authorization: Bearer <token>`
-- `Content-Type: application/json`
 
-##### Body
+##### Parameters
 
-```json
-{
-	"username": "string"
-}
-```
-
-- `username` (required): the username of the artist to follow. It cannot be the user making the request.
+- `username` (path): the username of the artist.
 
 ##### Example response
 
-```json
+```jsonc
 {
-	"artist": {
-		"username": "hugo",
-		"biography": "Indie rock from Zaragoza.",
-		"genres": ["indie", "rock"],
-		"city": "Zaragoza"
-	}
+	"following": true
 }
 ```
 
+`following` is `true` if the user follows the artist.
+
 ##### Response codes
 
-- `201`: the user now follows the artist. Returns the artist profile of the followed artist.
-- `400`: `username` is missing, or is the username of the user making the request.
+- `200`: returns whether the user follows the artist.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
+
+</details>
+
+<details>
+<summary><h4>Follow an artist — <code>POST /api/artists/:username/follow</code> 🔑</h4></summary>
+
+Makes the user that owns the token follow the artist with the given username.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `username` (path): the username of the artist to follow. It cannot be the user making the request.
+
+##### Response codes
+
+- `204`: the user now follows the artist. Returns nothing.
+- `400`: the artist is the user making the request.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
@@ -817,32 +910,25 @@ Makes the user that owns the token follow an artist.
 </details>
 
 <details>
-<summary><h4>Unfollow an artist — <code>DELETE /api/users/me/following</code> 🔑</h4></summary>
+<summary><h4>Unfollow an artist — <code>DELETE /api/artists/:username/follow</code> 🔑</h4></summary>
 
-Makes the user that owns the token stop following an artist.
+Makes the user that owns the token stop following the artist with the given username.
 
 ##### Headers
 
 - `Authorization: Bearer <token>`
-- `Content-Type: application/json`
 
-##### Body
+##### Parameters
 
-```json
-{
-	"username": "string"
-}
-```
-
-- `username` (required): the username of the artist to unfollow.
+- `username` (path): the username of the artist to unfollow.
 
 ##### Response codes
 
 - `204`: the user no longer follows the artist. Returns nothing.
-- `400`: `username` is missing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, or does not follow the artist.
+- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
+- `409`: the user does not follow the artist.
 
 </details>
 
@@ -865,25 +951,30 @@ How many users follow an artist. The artist itself also gets who they are: their
 
 For the artist:
 
-```json
+```jsonc
 {
 	"followers": [
 		{
+			"username": "hugo",
+			"name": "Hugo García Sánchez",
+			"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+		},
+		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatar": null
+			"avatar": null // or the URL of the profile picture
 		}
 	],
-	"total": 42,
-	"nextCursor": "marco"
+	"total": 1284,
+	"nextCursor": "marco" // null on the last page
 }
 ```
 
 For anyone else, admins included:
 
-```json
+```jsonc
 {
-	"total": 42
+	"total": 1284
 }
 ```
 
@@ -909,29 +1000,29 @@ Lists venues sorted by name, one page at a time, optionally only those near a po
 
 ##### Parameters
 
-- `location` (query, optional): the point to search around, as `lat,lng` in degrees (e.g. `41.6488,-0.8891`). Must be sent together with `max_distance`.
+- `location` (query, optional): the point to search around, as `lat,lng` in degrees (e.g. `40.4168,-3.7038`). Must be sent together with `max_distance`.
 - `max_distance` (query, optional): how far from `location` a venue can be, in meters. Must be sent together with `location`. Without both, every venue is listed.
 - `limit` (query, optional): venues per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"venues": [
 		{
-			"id": 2,
-			"name": "Auditorio Alto",
-			"location": { "lat": 42.1401, "lng": -0.4089 }
+			"id": 6482, // the id in the external API
+			"name": "Parc de les Tres Xemeneies",
+			"location": { "lat": 41.3739, "lng": 2.1766 } // degrees
 		},
 		{
-			"id": 1,
-			"name": "Sala del Ebro",
-			"location": { "lat": 41.6488, "lng": -0.8891 }
+			"id": 5130, // the id in the external API
+			"name": "WiZink Center",
+			"location": { "lat": 40.4240, "lng": -3.6717 } // degrees
 		}
 	],
-	"total": 5,
-	"nextCursor": 1
+	"total": 37,
+	"nextCursor": 5130 // null on the last page
 }
 ```
 
@@ -956,11 +1047,11 @@ Creates a venue, with the id it has in the external API it is taken from. Any si
 
 ##### Body
 
-```json
+```jsonc
 {
-	"id": "number",
-	"name": "string",
-	"location": { "lat": "number", "lng": "number" }
+	"id": 5130, // positive integer, the id in the external API
+	"name": "WiZink Center",
+	"location": { "lat": 40.4240, "lng": -3.6717 } // degrees: lat -90 to 90, lng -180 to 180
 }
 ```
 
@@ -970,12 +1061,12 @@ Creates a venue, with the id it has in the external API it is taken from. Any si
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"venue": {
-		"id": 1,
-		"name": "Sala del Ebro",
-		"location": { "lat": 41.6488, "lng": -0.8891 }
+		"id": 5130, // the id in the external API
+		"name": "WiZink Center",
+		"location": { "lat": 40.4240, "lng": -3.6717 } // degrees
 	}
 }
 ```
@@ -1002,12 +1093,12 @@ The venue with the given id, the same for everyone.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"venue": {
-		"id": 1,
-		"name": "Sala del Ebro",
-		"location": { "lat": 41.6488, "lng": -0.8891 }
+		"id": 5130, // the id in the external API
+		"name": "WiZink Center",
+		"location": { "lat": 40.4240, "lng": -3.6717 } // degrees
 	}
 }
 ```
@@ -1045,7 +1136,7 @@ Deletes the venue with the given id. Its dates (concerts) are kept, without venu
 
 ### Posts
 
-Artists announce concerts in posts. A post has one date (a single) or several (a tour), and each date is a concert at a venue, read with the [Dates](#dates) endpoints. Everyone sees the same posts, admins included, and the posts of banned artists are hidden from everyone.
+Artists announce concerts in posts. A post has one date (a single) or several (a tour), and each date is a concert at a venue, read with the [Dates](#dates) endpoints. Everyone sees the same posts. The posts of banned artists are left out of every list, and only admins find them by id.
 
 <details>
 <summary><h4>List posts — <code>GET /api/posts</code></h4></summary>
@@ -1054,41 +1145,43 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 
 ##### Parameters
 
-- `artists` (query, optional): comma separated usernames (e.g. `hugo,marco`). Only the posts created by, or mentioning, at least one of these artists are listed.
-- `genres` (query, optional): comma separated genres (e.g. `rock,indie`), ignoring case. Only the posts with one of these genres are listed.
+- `artists` (query, optional): comma separated usernames (e.g. `travisscott,teezotouchdown`). Only the posts created by, or mentioning, at least one of these artists are listed.
+- `genres` (query, optional): comma separated genres (e.g. `trap,rock`), ignoring case. Only the posts with one of these genres are listed.
 - `type` (query, optional): `tour` lists only the posts with several dates, and `single` only those with one.
 - `max_age_rating` (query, optional): an integer. Only the posts without age rating, or with one up to this age, are listed.
-- `published_after` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or later are listed.
-- `published_before` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or earlier are listed. If it is before `published_after`, no post is listed.
+- `created_after` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or later are listed.
+- `created_before` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or earlier are listed. If it is before `created_after`, no post is listed.
 - `limit` (query, optional): posts per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"posts": [
 		{
 			"id": 7,
-			"title": "Gira de otoño",
-			"description": "Two dates across Aragón.",
-			"banner": "https://example.com/gira.png",
-			"theme": "#1a2b3c",
-			"genre": "indie",
-			"ageRating": 16,
+			"title": "UTOPIA – Circus Maximus Tour: Madrid",
+			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+			"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+			"theme": "#8c5a2b", // hex color
+			"genre": "hip hop", // lowercase, or null
+			"ageRating": null, // 0 to 99, or null
 			"commentsEnabled": true,
-			"owner": "hugo",
-			"creationDate": "2026-10-30T08:00:00.000Z",
-			"mentions": ["marco"],
-			"dates": 2
+			"owner": "travisscott",
+			"creationDate": "2024-05-14T10:00:00.000Z",
+			"mentions": [], // usernames of the mentioned artists, may be empty
+			"dates": 2,
+			"likes": 312,
+			"comments": 27
 		}
 	],
-	"total": 9,
-	"nextCursor": 7
+	"total": 48,
+	"nextCursor": 7 // null on the last page
 }
 ```
 
-`banner` is the URL of the banner picture and `theme` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`.
+`banner` is the URL of the banner picture and `theme` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
 
 `total` is the number of posts that match, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page.
 
@@ -1111,34 +1204,41 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 
 ##### Body
 
-```json
+```jsonc
 {
-	"title": "string",
-	"description": "string | null",
-	"banner": "string | null",
-	"theme": "string",
-	"genre": "string | null",
-	"ageRating": "number | null",
-	"commentsEnabled": "boolean",
-	"mentions": ["string"],
-	"dates": [
+	"title": "UTOPIA – Circus Maximus Tour: Madrid",
+	"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // optional, or null
+	"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // optional, up to 2048 characters, or null
+	"theme": "#8c5a2b", // hex color
+	"genre": "Hip Hop", // optional, saved in lowercase, or null
+	"ageRating": null, // optional, 0 to 99, or null
+	"commentsEnabled": true, // optional, default true
+	"mentions": [], // optional, usernames of up to 20 artists, default []
+	"dates": [ // 1 to 100 concerts
 		{
-			"venue": "number",
-			"startTime": "string",
-			"endTime": "string | null",
-			"minPrice": "number | null",
-			"maxPrice": "number | null",
-			"ticketsUrl": "string | null"
+			"venue": 5130, // id of an existing venue
+			"startTime": "2024-07-30T21:00", // YYYY-MM-DDTHH:MM[:SS], local time of the venue
+			"endTime": null, // optional, same format, not before startTime, or null
+			"minPrice": 76, // optional, 0 to 32767, or null
+			"maxPrice": 451, // optional, 0 to 32767, not below minPrice, or null
+			"ticketsUrl": "https://www.wizinkcenter.es" // optional, up to 2048 characters, or null
+		},
+		{
+			"venue": 5130,
+			"startTime": "2024-07-31T21:00",
+			"minPrice": 76,
+			"maxPrice": 451,
+			"ticketsUrl": "https://www.wizinkcenter.es"
 		}
 	]
 }
 ```
 
 - `title` (required): non-empty text.
-- `theme` (required): the color of the post, as a hex color (e.g. `#1a2b3c`).
+- `theme` (required): the color of the post, as a hex color (e.g. `#8c5a2b`).
 - `dates` (required): the concerts of the post, from 1 to 100. Each one has:
   - `venue` (required): the id of an existing venue.
-  - `startTime` (required): when the concert starts, in the local time of the venue, as `YYYY-MM-DDTHH:MM` or `YYYY-MM-DDTHH:MM:SS` (e.g. `2027-03-01T20:00`). A time zone (`Z`, `+01:00`) is accepted but ignored, so everyone sees the time at the venue.
+  - `startTime` (required): when the concert starts, in the local time of the venue, as `YYYY-MM-DDTHH:MM` or `YYYY-MM-DDTHH:MM:SS` (e.g. `2024-07-30T21:00`). A time zone (`Z`, `+01:00`) is accepted but ignored, so everyone sees the time at the venue.
   - `endTime` (optional): when the concert ends, in the same format, not before `startTime`. Default `null`.
   - `minPrice` and `maxPrice` (optional): the cheapest and the most expensive ticket, as integers from 0 to 32767, with `minPrice` not above `maxPrice`. Default `null`.
   - `ticketsUrl` (optional): where to buy tickets, as non-empty text up to 2048 characters. Default `null`.
@@ -1151,26 +1251,28 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"post": {
 		"id": 7,
-		"title": "Gira de otoño",
-		"description": "Two dates across Aragón.",
-		"banner": "https://example.com/gira.png",
-		"theme": "#1a2b3c",
-		"genre": "indie",
-		"ageRating": 16,
+		"title": "UTOPIA – Circus Maximus Tour: Madrid",
+		"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+		"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+		"theme": "#8c5a2b", // hex color
+		"genre": "hip hop", // lowercase, or null
+		"ageRating": null, // 0 to 99, or null
 		"commentsEnabled": true,
-		"owner": "hugo",
-		"creationDate": "2026-10-30T08:00:00.000Z",
-		"mentions": ["marco"],
-		"dates": 2
+		"owner": "travisscott",
+		"creationDate": "2024-05-14T10:00:00.000Z",
+		"mentions": [], // usernames of the mentioned artists, may be empty
+		"dates": 2,
+		"likes": 0,
+		"comments": 0
 	}
 }
 ```
 
-`owner` is the user making the request, and `creationDate` is now. `mentions` are the usernames of the mentioned artists, sorted. `dates` is the number of dates created.
+`owner` is the user making the request, and `creationDate` is now. `mentions` are the usernames of the mentioned artists, sorted. `dates` is the number of dates created, and `likes` and `comments` are `0`.
 
 ##### Response codes
 
@@ -1185,7 +1287,11 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 <details>
 <summary><h4>Get a post — <code>GET /api/posts/:id</code></h4></summary>
 
-The post with the given id, the same for everyone. The posts of banned artists are not found, even by admins.
+The post with the given id, the same for everyone. The posts of banned artists are only found by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
 
 ##### Parameters
 
@@ -1193,38 +1299,41 @@ The post with the given id, the same for everyone. The posts of banned artists a
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"post": {
 		"id": 7,
-		"title": "Gira de otoño",
-		"description": "Two dates across Aragón.",
-		"banner": "https://example.com/gira.png",
-		"theme": "#1a2b3c",
-		"genre": "indie",
-		"ageRating": 16,
+		"title": "UTOPIA – Circus Maximus Tour: Madrid",
+		"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+		"banner": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+		"theme": "#8c5a2b", // hex color
+		"genre": "hip hop", // lowercase, or null
+		"ageRating": null, // 0 to 99, or null
 		"commentsEnabled": true,
-		"owner": "hugo",
-		"creationDate": "2026-10-30T08:00:00.000Z",
-		"mentions": ["marco"],
-		"dates": 2
+		"owner": "travisscott",
+		"creationDate": "2024-05-14T10:00:00.000Z",
+		"mentions": [], // usernames of the mentioned artists, may be empty
+		"dates": 2,
+		"likes": 312,
+		"comments": 27
 	}
 }
 ```
 
-`banner` is the URL of the banner picture and `theme` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`.
+`banner` is the URL of the banner picture and `theme` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
 
 ##### Response codes
 
 - `200`: the post was found. Returns it.
-- `404`: there is no post with that id, or its artist is banned.
+- `401`: the token sent is invalid.
+- `404`: there is no post with that id, or its artist is banned and the user making the request is not an admin.
 
 </details>
 
 <details>
 <summary><h4>Delete a post — <code>DELETE /api/posts/:id</code> 🔑</h4></summary>
 
-Deletes the post with the given id, along with its dates (concerts), mentions, comments and likes. Only the artist that created it and admins can delete it: to anyone else, it does not exist. Admins can also delete the posts of banned artists.
+Deletes the post with the given id, along with its dates (concerts), mentions, comments, likes and reports. Only the artist that created it and admins can delete it. Admins can also delete the posts of banned artists.
 
 ##### Headers
 
@@ -1238,8 +1347,8 @@ Deletes the post with the given id, along with its dates (concerts), mentions, c
 
 - `204`: the post was deleted. Returns nothing.
 - `401`: the token is missing or invalid.
-- `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no post with that id, or the user is neither its artist nor an admin.
+- `403`: the user making the request is neither the artist of the post nor an admin, or is banned.
+- `404`: the user making the request has not signed up yet, or there is no post with that id.
 
 </details>
 
@@ -1255,7 +1364,7 @@ Lists the dates of every post by start time, one page at a time, optionally filt
 ##### Parameters
 
 - `venue` (query, optional): the id of a venue. Only the dates at this venue are listed.
-- `location` (query, optional): the point to search around, as `lat,lng` in degrees (e.g. `41.6488,-0.8891`). Must be sent together with `max_distance`.
+- `location` (query, optional): the point to search around, as `lat,lng` in degrees (e.g. `40.4168,-3.7038`). Must be sent together with `max_distance`.
 - `max_distance` (query, optional): how far from `location` the venue of a date can be, in meters. Must be sent together with `location`. Dates without venue are left out.
 - `starts_after` (query, optional): a date, `YYYY-MM-DD`. Only the dates starting on this day or later, in the local time of their venue, are listed.
 - `starts_before` (query, optional): a date, `YYYY-MM-DD`. Only the dates starting on this day or earlier, in the local time of their venue, are listed. If it is before `starts_after`, no date is listed.
@@ -1264,22 +1373,32 @@ Lists the dates of every post by start time, one page at a time, optionally filt
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"dates": [
 		{
 			"id": 12,
 			"post": 7,
-			"venue": 1,
-			"startTime": "2027-03-01T20:00:00",
-			"endTime": "2027-03-01T23:30:00",
-			"minPrice": 15,
-			"maxPrice": 30,
-			"ticketsUrl": "https://example.com/tickets"
+			"venue": 5130, // or null if the venue was deleted
+			"startTime": "2024-07-30T21:00:00", // local time of the venue
+			"endTime": null, // or the end time
+			"minPrice": 76, // or null
+			"maxPrice": 451, // or null
+			"ticketsUrl": "https://www.wizinkcenter.es" // or null
+		},
+		{
+			"id": 13,
+			"post": 7,
+			"venue": 5130, // or null if the venue was deleted
+			"startTime": "2024-07-31T21:00:00", // local time of the venue
+			"endTime": null, // or the end time
+			"minPrice": 76, // or null
+			"maxPrice": 451, // or null
+			"ticketsUrl": "https://www.wizinkcenter.es" // or null
 		}
 	],
-	"total": 9,
-	"nextCursor": 12
+	"total": 86,
+	"nextCursor": 13 // null on the last page
 }
 ```
 
@@ -1297,7 +1416,11 @@ Lists the dates of every post by start time, one page at a time, optionally filt
 <details>
 <summary><h4>Get a date — <code>GET /api/dates/:id</code></h4></summary>
 
-The date with the given id, the same for everyone. The dates of the posts of banned artists are not found, even by admins.
+The date with the given id, the same for everyone. The dates of the posts of banned artists are only found by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
 
 ##### Parameters
 
@@ -1305,17 +1428,17 @@ The date with the given id, the same for everyone. The dates of the posts of ban
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"date": {
 		"id": 12,
 		"post": 7,
-		"venue": 1,
-		"startTime": "2027-03-01T20:00:00",
-		"endTime": "2027-03-01T23:30:00",
-		"minPrice": 15,
-		"maxPrice": 30,
-		"ticketsUrl": "https://example.com/tickets"
+		"venue": 5130, // or null if the venue was deleted
+		"startTime": "2024-07-30T21:00:00", // local time of the venue
+		"endTime": null, // or the end time
+		"minPrice": 76, // or null
+		"maxPrice": 451, // or null
+		"ticketsUrl": "https://www.wizinkcenter.es" // or null
 	}
 }
 ```
@@ -1325,7 +1448,8 @@ The date with the given id, the same for everyone. The dates of the posts of ban
 ##### Response codes
 
 - `200`: the date was found. Returns it.
-- `404`: there is no date with that id, or the artist of its post is banned.
+- `401`: the token sent is invalid.
+- `404`: there is no date with that id, or the artist of its post is banned and the user making the request is not an admin.
 
 </details>
 
@@ -1342,22 +1466,32 @@ Lists the dates of a post by start time, one page at a time. The same for everyo
 
 ##### Example response
 
-```json
+```jsonc
 {
 	"dates": [
 		{
 			"id": 12,
 			"post": 7,
-			"venue": 1,
-			"startTime": "2027-03-01T20:00:00",
-			"endTime": "2027-03-01T23:30:00",
-			"minPrice": 15,
-			"maxPrice": 30,
-			"ticketsUrl": "https://example.com/tickets"
+			"venue": 5130, // or null if the venue was deleted
+			"startTime": "2024-07-30T21:00:00", // local time of the venue
+			"endTime": null, // or the end time
+			"minPrice": 76, // or null
+			"maxPrice": 451, // or null
+			"ticketsUrl": "https://www.wizinkcenter.es" // or null
+		},
+		{
+			"id": 13,
+			"post": 7,
+			"venue": 5130, // or null if the venue was deleted
+			"startTime": "2024-07-31T21:00:00", // local time of the venue
+			"endTime": null, // or the end time
+			"minPrice": 76, // or null
+			"maxPrice": 451, // or null
+			"ticketsUrl": "https://www.wizinkcenter.es" // or null
 		}
 	],
 	"total": 2,
-	"nextCursor": 12
+	"nextCursor": null // null on the last page
 }
 ```
 
@@ -1373,11 +1507,812 @@ Lists the dates of a post by start time, one page at a time. The same for everyo
 
 </details>
 
+### Likes
+
+Users like posts. Each user sees whether it likes a post, and the artist of a post sees who likes it; everyone else, admins included, only sees how many likes a post has.
+
+<details>
+<summary><h4>Check my like — <code>GET /api/posts/:id/like</code> 🔑</h4></summary>
+
+Whether the user that owns the token likes the post with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the post.
+
+##### Example response
+
+```jsonc
+{
+	"liked": true
+}
+```
+
+`liked` is `true` if the user likes the post.
+
+##### Response codes
+
+- `200`: returns whether the user likes the post.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+
+</details>
+
+<details>
+<summary><h4>Like a post — <code>POST /api/posts/:id/like</code> 🔑</h4></summary>
+
+Makes the user that owns the token like the post with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the post.
+
+##### Response codes
+
+- `204`: the user now likes the post. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+- `409`: the user already likes the post.
+
+</details>
+
+<details>
+<summary><h4>Unlike a post — <code>DELETE /api/posts/:id/like</code> 🔑</h4></summary>
+
+Makes the user that owns the token stop liking the post with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the post.
+
+##### Response codes
+
+- `204`: the user no longer likes the post. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+- `409`: the user does not like the post.
+
+</details>
+
+<details>
+<summary><h4>Get a post's likes — <code>GET /api/posts/:id/likes</code></h4></summary>
+
+How many users like a post. The artist of the post also gets who they are: their public profiles, sorted by username, one page at a time. Banned users are left out, and not counted, even for admins. The posts of banned artists are not found, even by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users.
+
+##### Parameters
+
+- `id` (path): the id of the post.
+- `limit` (query, optional): users per page, from 1 to 100 (out of range values are clamped). Default `20`. Only used for the artist of the post.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned. Only used for the artist of the post.
+
+##### Example response
+
+For the artist of the post:
+
+```jsonc
+{
+	"likes": [
+		{
+			"username": "hugo",
+			"name": "Hugo García Sánchez",
+			"avatar": "https://images.example.com/avatars/hugo.jpg" // or null
+		},
+		{
+			"username": "marco",
+			"name": "Marco Benavides Rubia",
+			"avatar": null // or the URL of the profile picture
+		}
+	],
+	"total": 312,
+	"nextCursor": "marco" // null on the last page
+}
+```
+
+For anyone else, admins included:
+
+```jsonc
+{
+	"total": 312
+}
+```
+
+`total` is the number of users that like the post, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: the post was found. Returns how many users like it, plus one page of them and the cursor of the next page if the user making the request is its artist.
+- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `404`: there is no post with that id, or its artist is banned.
+
+</details>
+
+### Comments
+
+Users comment on posts, and reply to comments. Everyone sees the same comments, admins included: the comments of banned users, and those on the posts of banned artists, are hidden from everyone.
+
+<details>
+<summary><h4>Comment on a post — <code>POST /api/posts/:id/comments</code> 🔑</h4></summary>
+
+Makes the user that owns the token comment on the post with the given id, or reply to one of its comments. The post must have its comments enabled.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Parameters
+
+- `id` (path): the id of the post.
+
+##### Body
+
+```jsonc
+{
+	"content": "What time does the show start?", // up to 2000 characters
+	"parent": null // optional, the id of a comment of the same post to reply to, or null
+}
+```
+
+- `content` (required): non-empty text, up to 2000 characters.
+- `parent` (optional): the id of the comment of the same post this one replies to, or `null` if it replies to none. Default `null`.
+
+##### Example response
+
+```jsonc
+{
+	"comment": {
+		"id": 123,
+		"content": "What time does the show start?",
+		"author": "marco",
+		"post": 7,
+		"parent": null, // or the id of the comment it replies to
+		"creationDate": "2024-07-29T18:42:10.000Z",
+		"replies": 0
+	}
+}
+```
+
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+
+##### Response codes
+
+- `201`: the comment was created. Returns the new comment.
+- `400`: `content` is missing or not valid, or `parent` is not an id.
+- `401`: the token is missing or invalid.
+- `403`: the post has its comments disabled, or the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id (or its artist is banned), or the `parent` comment is not found on the post.
+
+</details>
+
+<details>
+<summary><h4>List a post's comments — <code>GET /api/posts/:id/comments</code></h4></summary>
+
+Lists the comments on a post that reply to no other comment, oldest first, one page at a time. The same for everyone: the comments of banned users are left out, even for admins.
+
+##### Parameters
+
+- `id` (path): the id of the post.
+- `limit` (query, optional): comments per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```jsonc
+{
+	"comments": [
+		{
+			"id": 123,
+			"content": "What time does the show start?",
+			"author": "marco",
+			"post": 7,
+			"parent": null, // or the id of the comment it replies to
+			"creationDate": "2024-07-29T18:42:10.000Z",
+			"replies": 3
+		}
+	],
+	"total": 27,
+	"nextCursor": 123 // null on the last page
+}
+```
+
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+
+`total` is the number of comments on the post that reply to no other, counting every page. `nextCursor` is the id of the last comment of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: the post was found. Returns one page of its comments, how many it has in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `404`: there is no post with that id, or its artist is banned.
+
+</details>
+
+<details>
+<summary><h4>Get a comment — <code>GET /api/comments/:id</code></h4></summary>
+
+The comment with the given id, the same for everyone. The comments of banned users, and those on the posts of banned artists, are only found by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+
+##### Parameters
+
+- `id` (path): the id of the comment.
+
+##### Example response
+
+```jsonc
+{
+	"comment": {
+		"id": 123,
+		"content": "What time does the show start?",
+		"author": "marco",
+		"post": 7,
+		"parent": null, // or the id of the comment it replies to
+		"creationDate": "2024-07-29T18:42:10.000Z",
+		"replies": 3
+	}
+}
+```
+
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+
+##### Response codes
+
+- `200`: the comment was found. Returns it.
+- `401`: the token sent is invalid.
+- `404`: there is no comment with that id, or its author or the artist of its post is banned and the user making the request is not an admin.
+
+</details>
+
+<details>
+<summary><h4>List a comment's replies — <code>GET /api/comments/:id/replies</code></h4></summary>
+
+Lists the replies to a comment, oldest first, one page at a time. The same for everyone: the replies of banned users are left out, even for admins.
+
+##### Parameters
+
+- `id` (path): the id of the comment.
+- `limit` (query, optional): replies per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```jsonc
+{
+	"replies": [
+		{
+			"id": 124,
+			"content": "At 9 pm, both nights.",
+			"author": "hugo",
+			"post": 7,
+			"parent": 123, // or null if it replies to none
+			"creationDate": "2024-07-29T19:05:47.000Z",
+			"replies": 0
+		}
+	],
+	"total": 3,
+	"nextCursor": 124 // null on the last page
+}
+```
+
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+
+`total` is the number of replies to the comment, counting every page. `nextCursor` is the id of the last reply of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: the comment was found. Returns one page of its replies, how many it has in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `404`: there is no comment with that id, its author is banned, or the artist of its post is banned.
+
+</details>
+
+<details>
+<summary><h4>Delete a comment — <code>DELETE /api/comments/:id</code> 🔑</h4></summary>
+
+Deletes the comment with the given id, along with its replies. Only its author, the artist of its post and admins can delete it. Admins can also delete the comments of banned users.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the comment.
+
+##### Response codes
+
+- `204`: the comment was deleted. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is neither the author of the comment, the artist of its post nor an admin, or is banned.
+- `404`: the user making the request has not signed up yet, or there is no comment with that id.
+
+</details>
+
+### Been and wanna go
+
+Users mark the dates they have been to, optionally rating them, and the dates they want to go to. Each user only sees its own marks.
+
+<details>
+<summary><h4>Check if I have been — <code>GET /api/dates/:id/been</code> 🔑</h4></summary>
+
+Whether the user that owns the token has been to the date with the given id, and its rating.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Example response
+
+```jsonc
+{
+	"been": true,
+	"rating": 5 // 1 to 5, or null if not rated (or not been)
+}
+```
+
+`been` is `true` if the user marked the date as been. `rating` is the rating it gave, from 1 to 5, or `null` if it did not rate it (or has not been).
+
+##### Response codes
+
+- `200`: returns whether the user has been to the date, and its rating.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+
+</details>
+
+<details>
+<summary><h4>Mark as been — <code>POST /api/dates/:id/been</code> 🔑</h4></summary>
+
+Marks that the user that owns the token has been to the date with the given id, optionally rating it.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Body
+
+```jsonc
+{
+	"rating": 5 // optional, 1 to 5, or null to not rate it
+}
+```
+
+- `rating` (optional): the rating of the date, an integer from 1 to 5, or `null` to not rate it. Default `null`. The body can be left out.
+
+##### Response codes
+
+- `204`: the date is now marked as been. Returns nothing.
+- `400`: `rating` is not an integer from 1 to 5, nor `null`.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `409`: the user already marked the date as been.
+
+</details>
+
+<details>
+<summary><h4>Unmark as been — <code>DELETE /api/dates/:id/been</code> 🔑</h4></summary>
+
+Removes the been mark, and its rating, of the user that owns the token on the date with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Response codes
+
+- `204`: the mark was removed. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `409`: the user has not marked the date as been.
+
+</details>
+
+<details>
+<summary><h4>Check if I want to go — <code>GET /api/dates/:id/wannago</code> 🔑</h4></summary>
+
+Whether the user that owns the token wants to go to the date with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Example response
+
+```jsonc
+{
+	"wannago": true
+}
+```
+
+`wannago` is `true` if the user marked that it wants to go to the date.
+
+##### Response codes
+
+- `200`: returns whether the user wants to go to the date.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+
+</details>
+
+<details>
+<summary><h4>Mark as wanna go — <code>POST /api/dates/:id/wannago</code> 🔑</h4></summary>
+
+Marks that the user that owns the token wants to go to the date with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Response codes
+
+- `204`: the date is now marked as wanna go. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `409`: the user already marked the date as wanna go.
+
+</details>
+
+<details>
+<summary><h4>Unmark as wanna go — <code>DELETE /api/dates/:id/wannago</code> 🔑</h4></summary>
+
+Removes the wanna go mark of the user that owns the token on the date with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Response codes
+
+- `204`: the mark was removed. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `409`: the user has not marked the date as wanna go.
+
+</details>
+
+### Reports
+
+Users report users, posts, comments and dates to the admins. Once made, a report is only seen by admins, who delete it when it is resolved. Each user can report each thing once.
+
+<details>
+<summary><h4>Report a user — <code>POST /api/users/:username/report</code> 🔑</h4></summary>
+
+Makes the user that owns the token report the user with the given username.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Parameters
+
+- `username` (path): the username of the user to report. It cannot be the user making the request.
+
+##### Body
+
+```jsonc
+{
+	"reason": "Impersonating Travis Scott." // up to 1000 characters
+}
+```
+
+- `reason` (required): why the user is reported, as non-empty text up to 1000 characters.
+
+##### Example response
+
+```jsonc
+{
+	"report": {
+		"id": 41,
+		"reporter": "oscar",
+		"reason": "Impersonating Travis Scott.",
+		"creationDate": "2024-07-29T21:15:00.000Z",
+		"target": { "user": "travisscott_oficial" } // a single key: user, post, comment or date
+	}
+}
+```
+
+`reporter` is the username of the user who made the report, and `creationDate` when it was made. `target` has a single key, the kind of thing reported: `user` (its username), `post`, `comment` or `date` (their ids).
+
+##### Response codes
+
+- `201`: the report was made. Returns the new report.
+- `400`: `reason` is missing or not valid, or the user reports itself.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, or there is no such user (or it is banned).
+- `409`: the user already reported this user.
+
+</details>
+
+<details>
+<summary><h4>Report a post — <code>POST /api/posts/:id/report</code> 🔑</h4></summary>
+
+Makes the user that owns the token report the post with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Parameters
+
+- `id` (path): the id of the post.
+
+##### Body
+
+```jsonc
+{
+	"reason": "Same dates posted twice." // up to 1000 characters
+}
+```
+
+- `reason` (required): why the post is reported, as non-empty text up to 1000 characters.
+
+##### Example response
+
+```jsonc
+{
+	"report": {
+		"id": 42,
+		"reporter": "oscar",
+		"reason": "Same dates posted twice.",
+		"creationDate": "2024-07-29T21:15:00.000Z",
+		"target": { "post": 8 } // a single key: user, post, comment or date
+	}
+}
+```
+
+`reporter` is the username of the user who made the report, and `creationDate` when it was made. `target` has a single key, the kind of thing reported: `user` (its username), `post`, `comment` or `date` (their ids).
+
+##### Response codes
+
+- `201`: the report was made. Returns the new report.
+- `400`: `reason` is missing or not valid.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+- `409`: the user already reported this post.
+
+</details>
+
+<details>
+<summary><h4>Report a comment — <code>POST /api/comments/:id/report</code> 🔑</h4></summary>
+
+Makes the user that owns the token report the comment with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Parameters
+
+- `id` (path): the id of the comment.
+
+##### Body
+
+```jsonc
+{
+	"reason": "Spam: ticket resale links." // up to 1000 characters
+}
+```
+
+- `reason` (required): why the comment is reported, as non-empty text up to 1000 characters.
+
+##### Example response
+
+```jsonc
+{
+	"report": {
+		"id": 43,
+		"reporter": "oscar",
+		"reason": "Spam: ticket resale links.",
+		"creationDate": "2024-07-29T21:15:00.000Z",
+		"target": { "comment": 125 } // a single key: user, post, comment or date
+	}
+}
+```
+
+`reporter` is the username of the user who made the report, and `creationDate` when it was made. `target` has a single key, the kind of thing reported: `user` (its username), `post`, `comment` or `date` (their ids).
+
+##### Response codes
+
+- `201`: the report was made. Returns the new report.
+- `400`: `reason` is missing or not valid.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no comment with that id, its author is banned, or the artist of its post is banned.
+- `409`: the user already reported this comment.
+
+</details>
+
+<details>
+<summary><h4>Report a date — <code>POST /api/dates/:id/report</code> 🔑</h4></summary>
+
+Makes the user that owns the token report the date with the given id.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Parameters
+
+- `id` (path): the id of the date.
+
+##### Body
+
+```jsonc
+{
+	"reason": "The WiZink Center is now called Movistar Arena." // up to 1000 characters
+}
+```
+
+- `reason` (required): why the date is reported, as non-empty text up to 1000 characters.
+
+##### Example response
+
+```jsonc
+{
+	"report": {
+		"id": 44,
+		"reporter": "oscar",
+		"reason": "The WiZink Center is now called Movistar Arena.",
+		"creationDate": "2024-07-29T21:15:00.000Z",
+		"target": { "date": 12 } // a single key: user, post, comment or date
+	}
+}
+```
+
+`reporter` is the username of the user who made the report, and `creationDate` when it was made. `target` has a single key, the kind of thing reported: `user` (its username), `post`, `comment` or `date` (their ids).
+
+##### Response codes
+
+- `201`: the report was made. Returns the new report.
+- `400`: `reason` is missing or not valid.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `409`: the user already reported this date.
+
+</details>
+
+<details>
+<summary><h4>List reports — <code>GET /api/reports</code> 🛡️</h4></summary>
+
+Lists the reports made by users, newest first, one page at a time, optionally only those of a kind of target, or of one target. Reports of and by banned users are listed too.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `type` (query, optional): `user`, `post`, `comment` or `date`. Only the reports of this kind of target are listed.
+- `target_id` (query, optional): the username (for `user`) or the id (for the rest) of the reported thing. Only its reports are listed. Must be sent together with `type`.
+- `limit` (query, optional): reports per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```jsonc
+{
+	"reports": [
+		{
+			"id": 44,
+			"reporter": "oscar",
+			"reason": "The WiZink Center is now called Movistar Arena.",
+			"creationDate": "2024-07-29T21:15:00.000Z",
+			"target": { "date": 12 } // a single key: user, post, comment or date
+		},
+		{
+			"id": 43,
+			"reporter": "oscar",
+			"reason": "Spam: ticket resale links.",
+			"creationDate": "2024-07-29T21:15:00.000Z",
+			"target": { "comment": 125 } // a single key: user, post, comment or date
+		}
+	],
+	"total": 12,
+	"nextCursor": 43 // null on the last page
+}
+```
+
+`reporter` is the username of the user who made the report, and `creationDate` when it was made. `target` has a single key, the kind of thing reported: `user` (its username), `post`, `comment` or `date` (their ids).
+
+`total` is the number of reports that match, counting every page. `nextCursor` is the id of the last report of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: returns one page of reports, how many match in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, `type` is not valid, `target_id` is sent without `type` or is not an id, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is not an admin, or is banned.
+
+</details>
+
+<details>
+<summary><h4>Delete a report — <code>DELETE /api/reports/:id</code> 🛡️</h4></summary>
+
+Deletes the report with the given id, once it is resolved.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `id` (path): the id of the report.
+
+##### Response codes
+
+- `204`: the report was deleted. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is not an admin, or is banned.
+- `404`: there is no report with that id.
+
+</details>
+
 ## Errors
 
 Every error is returned as `{ "error": "message" }`, with its HTTP status code. The message says what went wrong, for developers; it is not meant to be shown to users.
 
-```json
+```jsonc
 {
 	"error": "User not found"
 }

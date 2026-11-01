@@ -1,3 +1,4 @@
+import type { Database } from "../lib/database.ts";
 import { PgBeenDAO } from "./impl/postgres/been.ts";
 
 
@@ -7,13 +8,13 @@ import { PgBeenDAO } from "./impl/postgres/been.ts";
 /**
  * Value Object (VO) interface for rows in the "been" table.
  *
- * Concerts a user has been to, with an optional 0-5 rating.
+ * Concerts a user has been to, with an optional 1-5 rating.
  *
  * | Column  | Type     | Constraints                 |
  * | ------- | -------- | --------------------------- |
  * | who     | text     | Primary, FK users(username) |
  * | concert | int8     | Primary, FK concerts(id)    |
- * | rating  | smallint | Nullable, between 0 and 5   |
+ * | rating  | smallint | Nullable, between 1 and 5   |
  */
 export type BeenVO = {
 
@@ -23,7 +24,7 @@ export type BeenVO = {
     /** ID of the concert (PK, FK) */
     concert: number;
 
-    /** User's rating of the concert, from 0 to 5 */
+    /** User's rating of the concert, from 1 to 5, or null if not rated */
     rating: number | null;
 }
 
@@ -33,9 +34,28 @@ export type BeenVO = {
 
 /**
  * Data Access Object (DAO) interface for the "been" table.
- * Reads hide banned users and their content, unless includeBanned is true.
  */
-export interface BeenDAO {}
+export interface BeenDAO {
+
+    // ---- Reads ----
+
+    /** Finds the mark of a user on a concert, or null if there is none */
+    find(db: Database, who: string, concert: number): Promise<BeenVO | null>;
+
+    // ---- Writes ----
+
+    /**
+     * Marks that a user has been to a concert.
+     * @throws DuplicateError if the user already marked it
+     */
+    insert(db: Database, vo: BeenVO): Promise<void>;
+
+    /**
+     * Removes the mark of a user on a concert.
+     * @returns whether the user had marked it
+     */
+    delete(db: Database, who: string, concert: number): Promise<boolean>;
+}
 
 /**
  * The DAO for the "been" table: the instance to import and use.

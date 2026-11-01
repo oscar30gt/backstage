@@ -1,0 +1,20 @@
+// /api/users/:username/report — reports a user. Requires authentication (usernameRouter).
+
+import type { RequestHandler } from "express";
+import { Database } from "../../../lib/database.ts";
+import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../../middleware/errors.ts";
+import { createReport, readReason, toReportRes } from "../../reports/helpers.ts";
+import { findUser } from "../helpers.ts";
+
+/**
+ * The user reports another user. Banned users are not found.
+ */
+export const POST: RequestHandler<{ username: string }> = async (req, res) => {
+    const reason = readReason(req.body);
+    const report = await Database.transaction(db =>
+        createReport(db, res.locals.userId, reason, async me => {
+            if (me === req.params.username) throw new HttpError(BAD_REQUEST_400, "You cannot report yourself");
+            return { account: (await findUser(db, req.params.username, false)).username };
+        }));
+    res.status(CREATED_201).json({ report: toReportRes(report) });
+};

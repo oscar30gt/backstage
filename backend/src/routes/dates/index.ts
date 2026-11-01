@@ -1,14 +1,18 @@
 // /api/dates — search of dates (the concerts of the posts). Its router mounts every route under /api/dates.
-// Dates are only read here: they are created with their post and deleted with it.
+// Dates are created with their post and deleted with it: here they are only read, marked (been, wannago) and reported.
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
+import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
 import { ConcertDAO, type ConcertFilter } from "../../tables/concerts.ts";
 import { parseAfterId, parseDay, parseId, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { parseNear } from "../venues/helpers.ts";
 import { toDateRes } from "./helpers.ts";
+import * as been from "./id/been.ts";
 import * as id from "./id/index.ts";
+import * as report from "./id/report.ts";
+import * as wannago from "./id/wannago.ts";
 
 /**
  * Lists dates by start time, one page at a time (limit, after), optionally filtered by venue,
@@ -48,4 +52,17 @@ datesRouter.route("/")
     .get(GET);
 
 datesRouter.route("/:id")
-    .get(id.GET);
+    .get(optionalAuth, id.GET);
+
+datesRouter.route("/:id/been").all(requireAuth)
+    .get(been.GET)
+    .post(been.POST)
+    .delete(been.DELETE);
+
+datesRouter.route("/:id/wannago").all(requireAuth)
+    .get(wannago.GET)
+    .post(wannago.POST)
+    .delete(wannago.DELETE);
+
+datesRouter.route("/:id/report")
+    .post(requireAuth, report.POST);

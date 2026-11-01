@@ -11,7 +11,7 @@ useTestDatabase(import.meta.url);
 const request = startApi();
 
 describe.each([
-    ["POST", "ban"], ["DELETE", "ban"], ["POST", "admin"], ["DELETE", "admin"],
+    ["GET", "ban"], ["POST", "ban"], ["DELETE", "ban"], ["GET", "admin"], ["POST", "admin"], ["DELETE", "admin"],
 ])("%s /users/:username/%s", (method, action) => {
 
     const path = `/users/marco/${action}`;
@@ -32,6 +32,17 @@ describe.each([
     it("answers 404 if there is no such user", async () => {
         await givenUsers(admin);
         expect(await request(method, `/users/nobody/${action}`, { token: OSCAR })).toEqual({ status: 404, body: { error: "User not found" } });
+    });
+});
+
+describe("GET /users/:username/ban and /users/:username/admin", () => {
+
+    it("says whether the user is banned, and whether it is an admin", async () => {
+        await givenUsers(admin, { ...marco, banned: true }, hugo);
+        expect(await request("GET", "/users/marco/ban", { token: OSCAR })).toEqual({ status: 200, body: { banned: true } });
+        expect((await request("GET", "/users/hugo/ban", { token: OSCAR })).body).toEqual({ banned: false });
+        expect(await request("GET", "/users/oscar/admin", { token: OSCAR })).toEqual({ status: 200, body: { isAdmin: true } });
+        expect((await request("GET", "/users/marco/admin", { token: OSCAR })).body).toEqual({ isAdmin: false });
     });
 });
 

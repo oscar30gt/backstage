@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import type { ConcertDAO, ConcertFilter, ConcertSearch, ConcertVO, NewConcert } from "../../concerts.ts";
-import { postNotBanned } from "../../../utils/moderation.ts";
+import { hideBanned, postNotBanned } from "../../../utils/moderation.ts";
 import { point } from "../../../utils/sql.ts";
 
 
@@ -39,9 +39,9 @@ export class PgConcertDAO implements ConcertDAO {
 
     // ---- Reads ----
 
-    async findById(db: Database, id: number): Promise<ConcertVO | null> {
+    async findById(db: Database, id: number, includeBanned = false): Promise<ConcertVO | null> {
         return db.queryOne<ConcertVO>(
-            `SELECT ${COLS} FROM concerts WHERE concerts.id = $1 AND ${postNotBanned("concerts.post")}`,
+            `SELECT ${COLS} FROM concerts WHERE concerts.id = $1 AND ${hideBanned(includeBanned, postNotBanned("concerts.post"))}`,
             [id]
         );
     }

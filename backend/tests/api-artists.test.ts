@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { startApi } from "./utils/api.ts";
+import { artist, startApi } from "./utils/api.ts";
 import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
@@ -17,8 +17,8 @@ describe("GET /artists/:username", () => {
     it("returns the artist profile, the same to everyone", async () => {
         await givenUsers(admin, hugo);
         await givenArtists(hugoArtist);
-        expect(await request("GET", "/artists/hugo")).toEqual({ status: 200, body: { artist: hugoArtist } });
-        expect((await request("GET", "/artists/hugo", { token: OSCAR })).body).toEqual({ artist: hugoArtist });
+        expect(await request("GET", "/artists/hugo")).toEqual({ status: 200, body: { artist: artist(hugoArtist) } });
+        expect((await request("GET", "/artists/hugo", { token: OSCAR })).body).toEqual({ artist: artist(hugoArtist) });
     });
 
     it("answers 404 if the user is not an artist, or does not exist", async () => {
@@ -32,7 +32,7 @@ describe("GET /artists/:username", () => {
         await givenArtists(hugoArtist);
         expect((await request("GET", "/artists/hugo")).status).toBe(404);
         expect((await request("GET", "/artists/hugo", { token: MARCO })).status).toBe(404);
-        expect((await request("GET", "/artists/hugo", { token: OSCAR })).body).toEqual({ artist: hugoArtist });
+        expect((await request("GET", "/artists/hugo", { token: OSCAR })).body).toEqual({ artist: artist(hugoArtist) });
     });
 });
 
@@ -41,7 +41,7 @@ describe("GET /artists/me", () => {
     it("returns the artist profile of the user", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        expect(await request("GET", "/artists/me", { token: HUGO })).toEqual({ status: 200, body: { artist: hugoArtist } });
+        expect(await request("GET", "/artists/me", { token: HUGO })).toEqual({ status: 200, body: { artist: artist(hugoArtist) } });
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user is not an artist or has not signed up", async () => {
@@ -60,7 +60,7 @@ describe("PATCH /artists/me", () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
         const res = await request("PATCH", "/artists/me", { token: HUGO, body: { biography: null, genres: [" Jazz", "jazz", "Soul "] } });
-        const updated = { ...hugoArtist, biography: null, genres: ["jazz", "soul"] };
+        const updated = artist({ ...hugoArtist, biography: null, genres: ["jazz", "soul"] });
         expect(res).toEqual({ status: 200, body: { artist: updated } });
         expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: updated });
     });
@@ -71,7 +71,7 @@ describe("PATCH /artists/me", () => {
         for (const body of [{}, { biography: "" }, { city: 5 }, { genres: "rock" }, { genres: ["rock", " "] }]) {
             expect((await request("PATCH", "/artists/me", { token: HUGO, body })).status, JSON.stringify(body)).toBe(400);
         }
-        expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: hugoArtist });
+        expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: artist(hugoArtist) });
     });
 
     it("answers 403 to banned users and 404 if the user is not an artist", async () => {
@@ -90,7 +90,7 @@ describe("GET /artists (search)", () => {
         await givenUsers(oscar, hugo, marco);
         await givenArtists(marcoArtist, hugoArtist);
         expect(await request("GET", "/artists")).toEqual({
-            status: 200, body: { artists: [hugoArtist, marcoArtist], total: 2, nextCursor: null },
+            status: 200, body: { artists: [artist(hugoArtist), artist(marcoArtist)], total: 2, nextCursor: null },
         });
     });
 
@@ -115,7 +115,7 @@ describe("GET /artists (search)", () => {
     it("lists banned artists only to admins", async () => {
         await givenUsers(admin, { ...hugo, banned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
-        expect((await request("GET", "/artists")).body).toEqual({ artists: [marcoArtist], total: 1, nextCursor: null });
+        expect((await request("GET", "/artists")).body).toEqual({ artists: [artist(marcoArtist)], total: 1, nextCursor: null });
         expect(usernames(await request("GET", "/artists?banned=true"))).toEqual([]);
         expect(usernames(await request("GET", "/artists", { token: OSCAR }))).toEqual(["hugo", "marco"]);
         expect(usernames(await request("GET", "/artists?banned=true", { token: OSCAR }))).toEqual(["hugo"]);

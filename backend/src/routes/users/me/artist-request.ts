@@ -3,7 +3,7 @@
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
-import { CONFLICT_409, CREATED_201, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
+import { CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { ArtistDAO } from "../../../tables/artists.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findMe, toArtistRequest } from "../helpers.ts";
@@ -20,14 +20,13 @@ export const GET: RequestHandler = async (_, res) => {
  * Regular user makes a request to become an artist.
  */
 export const POST: RequestHandler = async (_, res) => {
-    const date = new Date();
     await Database.transaction(async db => {
         const user = await findMe(db, res.locals.userId);
         if (await ArtistDAO.findByUsername(db, user.username, true)) throw new HttpError(CONFLICT_409, "You are already an artist");
         if (user.artistRequestDate !== null) throw new HttpError(CONFLICT_409, "You already have a request pending or rejected");
-        await UserDAO.setArtistRequest(db, user.username, date, true);
+        await UserDAO.setArtistRequest(db, user.username, new Date(), true);
     });
-    res.status(CREATED_201).json({ artistRequest: toArtistRequest({ artistRequestDate: date, artistRequestStatus: true }) });
+    res.status(NO_CONTENT_204).end();
 };
 
 /** 

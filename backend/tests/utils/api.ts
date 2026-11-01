@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll } from "vitest";
 import app from "../../src/app.ts";
+import type { ArtistVO } from "../../src/tables/artists.ts";
 import type { UserVO } from "../../src/tables/users.ts";
 
 // What the API should answer about a user, written by hand to check the routes
@@ -16,6 +17,9 @@ export const moderated = (user: UserVO) => ({ ...profile(user), isAdmin: user.is
 
 /** The account of a user, as the user sees it */
 export const account = (user: UserVO) => ({ ...profile(user), isAdmin: user.isAdmin, settings: user.settings });
+
+/** The artist profile of a user, with its number of followers */
+export const artist = (vo: ArtistVO, followers = 0) => ({ ...vo, followers });
 
 export type ApiResponse = {
 
