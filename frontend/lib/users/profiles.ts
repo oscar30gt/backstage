@@ -9,7 +9,7 @@ export interface UserProfile {
     /** Display name. */
     name: string;
     /** Picture, or `null` if there is none. */
-    avatar: string | null;
+    avatarUrl: string | null;
 }
 
 /** Profile of the logged user, as `/api/users/me` returns it: the public profile, its role and its settings. */
@@ -27,7 +27,7 @@ export interface NewUserProfile {
     /** Display name. */
     name: string;
     /** Picture, `null` (the default) for none. */
-    avatar?: string | null;
+    avatarUrl?: string | null;
 }
 
 /** Changes for `Profiles.update`. Missing fields stay as they are. */
@@ -35,7 +35,7 @@ export interface ProfileChanges {
     /** New display name. */
     name?: string;
     /** New picture URL, saved as it is, or `null` to remove it. For a local picture, use `Profiles.setAvatar`. */
-    avatar?: string | null;
+    avatarUrl?: string | null;
 }
 
 /** How the backend wraps a single profile. */
@@ -67,7 +67,7 @@ export class Profiles {
         const data = await request<ProfileResponse>("/users", {
             method: "POST",
             auth: true,
-            body: { username: profile.username, name: profile.name, avatar: profile.avatar ?? null },
+            body: { username: profile.username, name: profile.name, avatarUrl: profile.avatarUrl ?? null },
         });
         return data.user;
     }
@@ -98,7 +98,7 @@ export class Profiles {
 
         let profile: UserProfile;
         try {
-            profile = await Profiles.update({ avatar: url });
+            profile = await Profiles.update({ avatarUrl: url });
         } catch (e) {
             // Uploaded here but not saved: nobody uses it
             if (url !== picture) await Avatars.remove(url).catch(() => { });
@@ -115,7 +115,7 @@ export class Profiles {
      * @throws {ApiError} if the profile couldn't be saved (see `update`).
      */
     static async removeAvatar(): Promise<UserProfile> {
-        const profile = await Profiles.update({ avatar: null });
+        const profile = await Profiles.update({ avatarUrl: null });
         await Profiles.deleteOldAvatars(null);
         return profile;
     }

@@ -76,7 +76,7 @@ export default function LoginPage() {
             show("done");
             return;
         }
-        update({ name: user.name ?? "", avatar: user.picture });
+        update({ name: user.name ?? "", avatarUrl: user.picture });
         show("signup-profile");
     };
 

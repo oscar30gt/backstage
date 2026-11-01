@@ -60,10 +60,10 @@ export function SignUpProfileStep({ form, update, onNext }: SignUpProfileStepPro
         </SlideItem>
         <SlideItem index={2}>
             <ImagePicker
-                label={form.avatar ? "Change picture" : "Profile Picture (optional)"}
-                value={form.avatar}
-                onPick={(avatar) => update({ avatar })}
-                onClear={() => update({ avatar: null })}
+                label={form.avatarUrl ? "Change picture" : "Profile Picture (optional)"}
+                value={form.avatarUrl}
+                onPick={(avatarUrl) => update({ avatarUrl })}
+                onClear={() => update({ avatarUrl: null })}
                 round
             />
         </SlideItem>

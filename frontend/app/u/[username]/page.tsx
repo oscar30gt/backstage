@@ -79,7 +79,7 @@ export default function ProfilePage() {
             <Button label="Log out" style="secondary" size="medium" onClick={logOut} />
 
             <h2>Profile picture</h2>
-            <AvatarForm avatar={profile.avatar} onSave={(avatar) => updateProfile((prev) => ({ ...prev, avatar }))} />
+            <AvatarForm avatarUrl={profile.avatarUrl} onSave={(avatarUrl) => updateProfile((prev) => ({ ...prev, avatarUrl }))} />
 
             <h2>Email and password</h2>
             <CredentialsForm email={own.email} />

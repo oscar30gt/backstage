@@ -41,17 +41,17 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
         setError("");
 
         try {
-            let avatar = form.avatar;
-            if (avatar && Avatars.isLocal(avatar)) {
+            let avatarUrl = form.avatarUrl;
+            if (avatarUrl && Avatars.isLocal(avatarUrl)) {
                 setStatus("Uploading picture...");
-                avatar = await Avatars.upload(avatar);
+                avatarUrl = await Avatars.upload(avatarUrl);
                 // Kept as uploaded, so trying again (e.g. username taken) doesn't upload it twice
-                update({ avatar });
+                update({ avatarUrl });
             }
 
             setStatus("Creating account...");
             // TODO: send the genres once the backend accepts them, POST /api/users doesn't yet
-            const profile = await Profiles.create({ username: form.username, name: displayName(form), avatar });
+            const profile = await Profiles.create({ username: form.username, name: displayName(form), avatarUrl });
             onCreated(profile);
         } catch (e) {
             setError(errorMessage(e));
