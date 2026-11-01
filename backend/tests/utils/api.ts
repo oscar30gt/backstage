@@ -10,10 +10,10 @@ import type { UserVO } from "../../src/tables/users.ts";
 // What the API should answer about a user, written by hand to check the routes
 
 /** The public profile of a user */
-export const profile = ({ username, name, profilePic }: UserVO) => ({ username, name, avatar: profilePic });
+export const profile = ({ username, name, avatarUrl }: UserVO) => ({ username, name, avatarUrl });
 
 /** The profile of a user, as admins see it */
-export const moderated = (user: UserVO) => ({ ...profile(user), isAdmin: user.isAdmin, banned: user.banned });
+export const moderated = (user: UserVO) => ({ ...profile(user), isAdmin: user.isAdmin, isBanned: user.isBanned });
 
 /** The account of a user, as the user sees it */
 export const account = (user: UserVO) => ({ ...profile(user), isAdmin: user.isAdmin, settings: user.settings });

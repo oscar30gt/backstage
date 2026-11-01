@@ -10,22 +10,22 @@ import { PgWannaGoDAO } from "./impl/postgres/wanna_go.ts";
  *
  * Concerts a user wants to go to.
  *
- * | Column  | Type        | Constraints                 |
- * | ------- | ----------- | --------------------------- |
- * | who     | text        | Primary, FK users(username) |
- * | concert | int8        | Primary, FK concerts(id)    |
- * | date    | timestamptz | Default CURRENT_TIMESTAMP   |
+ * | Column        | Type        | Constraints                 |
+ * | ------------- | ----------- | --------------------------- |
+ * | username      | text        | Primary, FK users(username) |
+ * | concert       | int8        | Primary, FK concerts(id)    |
+ * | creation_date | timestamptz | Default CURRENT_TIMESTAMP   |
  */
 export type WannaGoVO = {
 
     /** Username of the user who wants to go (PK, FK) */
-    who: string;
+    username: string;
 
     /** ID of the concert (PK, FK) */
     concert: number;
 
     /** When the user marked the concert */
-    date: Date;
+    creationDate: Date;
 }
 
 
@@ -40,7 +40,7 @@ export interface WannaGoDAO {
     // ---- Reads ----
 
     /** Whether a user wants to go to a concert */
-    exists(db: Database, who: string, concert: number): Promise<boolean>;
+    exists(db: Database, username: string, concert: number): Promise<boolean>;
 
     // ---- Writes ----
 
@@ -48,13 +48,13 @@ export interface WannaGoDAO {
      * Marks that a user wants to go to a concert, from now on.
      * @throws DuplicateError if the user already marked it
      */
-    insert(db: Database, who: string, concert: number): Promise<void>;
+    insert(db: Database, username: string, concert: number): Promise<void>;
 
     /**
      * Removes the mark of a user on a concert.
      * @returns whether the user had marked it
      */
-    delete(db: Database, who: string, concert: number): Promise<boolean>;
+    delete(db: Database, username: string, concert: number): Promise<boolean>;
 }
 
 /**

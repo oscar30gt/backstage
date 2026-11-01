@@ -18,7 +18,7 @@ import { usernameRouter } from "./username/index.ts";
 export const GET: RequestHandler = async (req, res) => {
     const { q, limit, after, banned } = readQuery(req.query, "q", "limit", "after", "banned");
     const pageSize = parseLimit(limit);
-    const filter: UserFilter = { query: q?.trim() ?? null, banned: parseBanned(banned) };
+    const filter: UserFilter = { query: q?.trim() ?? null, isBanned: parseBanned(banned) };
 
     // One user more than asked tells whether there is a next page
     const [isAdmin, users, total] = await Database.transaction(async db => {
@@ -35,14 +35,14 @@ export const GET: RequestHandler = async (req, res) => {
  * Creates the profile of the user that just signed up in Supabase Auth.
  */
 export const POST: RequestHandler = async (req, res) => {
-    const { username, name, avatar = null } = req.body ?? {};
+    const { username, name, avatarUrl = null } = req.body ?? {};
     if (!isNonemptyString(username) || !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "username and name are required");
-    if (avatar !== null && !isNonemptyString(avatar)) throw new HttpError(BAD_REQUEST_400, "avatar must be non-empty text or null");
+    if (avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
 
     const authId: string = res.locals.userId;
     const vo: UserVO = {
-        username, name, profilePic: avatar, authId,
-        settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false,
+        username, name, avatarUrl, authId,
+        settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
     };
     await Database.transaction(db => UserDAO.insert(db, vo));
     res.status(CREATED_201).json({ user: toProfile(vo) });

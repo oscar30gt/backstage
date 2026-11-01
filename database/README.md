@@ -6,11 +6,11 @@ _Backstage_ uses a PostgreSQL database hosted on Supabase. The database is struc
 
 ### Entity Relationship Diagram
 
-![ERD](./docs/entity-relationship.png)
+![ERD](./docs/ER-diagram.png)
 
 ### Relational Diagram
 
-![RD](./docs/relational.png)
+![RD](./docs/relational-diagram.png)
 
 ### Schemas and Roles
 

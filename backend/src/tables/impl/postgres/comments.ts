@@ -4,7 +4,7 @@ import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** Columns of the "comments" table */
-const COLS = `comments.id, comments.author, comments.post, comments.date, comments.content, comments.parent`;
+const COLS = `comments.id, comments.author, comments.post, comments.creation_date AS "creationDate", comments.content, comments.parent`;
 
 /** Columns of the "comments" table, plus its number of replies and the owner of its post. Needs "posts" joined */
 const DETAILS = `${COLS},

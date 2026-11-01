@@ -4,16 +4,16 @@ import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** Columns of the "posts" table */
-const COLS = `posts.id, posts.title, posts.description, posts.banner_pic AS "bannerPic",
+const COLS = `posts.id, posts.title, posts.description, posts.banner_url AS "bannerUrl",
               posts.theme_color AS "themeColor", posts.genre, posts.age_rating AS "ageRating",
               posts.comments_enabled AS "commentsEnabled", posts.owner, posts.creation_date AS "creationDate"`;
 
 /** Columns of the "posts" table, plus its mentions and the number of its concerts, likes and comments */
 const DETAILS = `${COLS},
-    ARRAY(SELECT m.mentioned FROM post_mentions m
-          WHERE m.post = posts.id AND ${userNotBanned("m.mentioned")} ORDER BY m.mentioned) AS mentions,
+    ARRAY(SELECT m.artist FROM mentions m
+          WHERE m.post = posts.id AND ${userNotBanned("m.artist")} ORDER BY m.artist) AS mentions,
     (SELECT count(*) FROM concerts c WHERE c.post = posts.id) AS "concertCount",
-    (SELECT count(*) FROM likes l WHERE l.liked = posts.id AND ${userNotBanned("l.liker")}) AS "likeCount",
+    (SELECT count(*) FROM likes l WHERE l.post = posts.id AND ${userNotBanned("l.username")}) AS "likeCount",
     (SELECT count(*) FROM comments c WHERE c.post = posts.id AND c.parent IS NULL AND ${userNotBanned("c.author")}) AS "commentCount"`;
 
 /** Hides the posts of banned artists */
@@ -26,8 +26,8 @@ const visible = (includeBanned: boolean): string =>
  */
 const MATCHES =
     `($1::text[] IS NULL OR posts.owner = ANY($1)
-                         OR EXISTS (SELECT 1 FROM post_mentions m
-                                    WHERE m.post = posts.id AND m.mentioned = ANY($1) AND ${userNotBanned("m.mentioned")}))
+                         OR EXISTS (SELECT 1 FROM mentions m
+                                    WHERE m.post = posts.id AND m.artist = ANY($1) AND ${userNotBanned("m.artist")}))
      AND ($2::date IS NULL OR posts.creation_date >= $2::date::timestamp AT TIME ZONE 'UTC')
      AND ($3::date IS NULL OR posts.creation_date < ($3::date + 1)::timestamp AT TIME ZONE 'UTC')
      AND ($4::int IS NULL OR posts.age_rating IS NULL OR posts.age_rating <= $4)
@@ -69,9 +69,9 @@ export class PgPostDAO implements PostDAO {
 
     async insert(db: Database, post: NewPost): Promise<PostVO> {
         const row = await db.queryOne<PostVO>(
-            `INSERT INTO posts (title, description, banner_pic, theme_color, genre, age_rating, comments_enabled, owner)
+            `INSERT INTO posts (title, description, banner_url, theme_color, genre, age_rating, comments_enabled, owner)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${COLS}`,
-            [post.title, post.description, post.bannerPic, post.themeColor, post.genre, post.ageRating, post.commentsEnabled, post.owner]
+            [post.title, post.description, post.bannerUrl, post.themeColor, post.genre, post.ageRating, post.commentsEnabled, post.owner]
         );
         return row!;
     }

@@ -26,14 +26,14 @@ describe("GET /users/me/following", () => {
     });
 
     it("hides banned artists", async () => {
-        await givenUsers(oscar, { ...hugo, banned: true }, marco);
+        await givenUsers(oscar, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await givenFollows(["oscar", "hugo"], ["oscar", "marco"]);
         expect((await request("GET", "/users/me/following", { token: OSCAR })).body).toEqual({ following: [artist(marcoArtist, 1)], total: 1, nextCursor: null });
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user has not signed up", async () => {
-        await givenUsers({ ...oscar, banned: true });
+        await givenUsers({ ...oscar, isBanned: true });
         expect((await request("GET", "/users/me/following")).status).toBe(401);
         expect((await request("GET", "/users/me/following", { token: OSCAR })).status).toBe(403);
         expect((await request("GET", "/users/me/following", { token: NEWCOMER })).status).toBe(404);
@@ -71,7 +71,7 @@ describe("GET, POST and DELETE /artists/:username/follow", () => {
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user has not signed up or the artist is not found", async () => {
-        await givenUsers({ ...oscar, banned: true }, { ...hugo, banned: true }, marco);
+        await givenUsers({ ...oscar, isBanned: true }, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         for (const method of ["GET", "POST", "DELETE"]) {
             expect((await request(method, "/artists/marco/follow")).status, method).toBe(401);
@@ -88,7 +88,7 @@ describe("GET, POST and DELETE /artists/:username/follow", () => {
 describe("GET /artists/:username/followers", () => {
 
     it("counts the followers in the artist profile, without the banned ones", async () => {
-        await givenUsers(oscar, hugo, { ...marco, banned: true });
+        await givenUsers(oscar, hugo, { ...marco, isBanned: true });
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
         expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: artist(hugoArtist, 1) });
@@ -115,7 +115,7 @@ describe("GET /artists/:username/followers", () => {
     });
 
     it("hides banned followers, even to the artist", async () => {
-        await givenUsers({ ...oscar, banned: true }, hugo, marco);
+        await givenUsers({ ...oscar, isBanned: true }, hugo, marco);
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
         expect((await request("GET", "/artists/hugo/followers", { token: HUGO })).body)
@@ -123,7 +123,7 @@ describe("GET /artists/:username/followers", () => {
     });
 
     it("answers 404 if the user is not an artist, or the artist is banned and the viewer is not an admin", async () => {
-        await givenUsers(admin, { ...hugo, banned: true }, marco);
+        await givenUsers(admin, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist);
         expect((await request("GET", "/artists/marco/followers")).status).toBe(404);
         expect((await request("GET", "/artists/hugo/followers")).status).toBe(404);

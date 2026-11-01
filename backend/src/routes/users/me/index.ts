@@ -20,18 +20,18 @@ export const GET: RequestHandler = async (req, res) => {
 };
 
 /**
- * Changes only the fields sent of the user's profile. A null avatar removes it, and the settings are merged.
+ * Changes only the fields sent of the user's profile. A null avatarUrl removes it, and the settings are merged.
  */
 export const PATCH: RequestHandler = async (req, res) => {
-    const { name, avatar, settings } = req.body ?? {};
-    if (name === undefined && avatar === undefined && settings === undefined) throw new HttpError(BAD_REQUEST_400, "Send name, avatar and/or settings");
+    const { name, avatarUrl, settings } = req.body ?? {};
+    if (name === undefined && avatarUrl === undefined && settings === undefined) throw new HttpError(BAD_REQUEST_400, "Send name, avatarUrl and/or settings");
     if (name !== undefined && !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "name must be non-empty text");
-    if (avatar !== undefined && avatar !== null && !isNonemptyString(avatar)) throw new HttpError(BAD_REQUEST_400, "avatar must be non-empty text or null");
+    if (avatarUrl !== undefined && avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
     if (settings !== undefined && !isPlainObject(settings)) throw new HttpError(BAD_REQUEST_400, "settings must be an object");
 
     // Checked after updating, in a single query: throwing rolls the changes of a banned user back
     const user = await Database.transaction(async db => {
-        const user = await UserDAO.updateByAuthId(db, res.locals.userId, { name, profilePic: avatar, settings });
+        const user = await UserDAO.updateByAuthId(db, res.locals.userId, { name, avatarUrl, settings });
         if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
         assertNotBanned(user);
         return user;

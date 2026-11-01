@@ -60,7 +60,7 @@ export type ArtistFilter = {
     genres: string[] | null;
 
     /** Only banned (true) or not banned (false) artists. Missing to list both */
-    banned?: boolean;
+    isBanned?: boolean;
 
     /** Only the artists followed by the user with this username. Missing to list everyone */
     followedBy?: string;

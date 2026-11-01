@@ -29,7 +29,7 @@ export type CommentRes = {
 export function toCommentRes(comment: Omit<CommentDetails, "postOwner">): CommentRes {
     return {
         id: comment.id, content: comment.content, author: comment.author, post: comment.post,
-        parent: comment.parent, creationDate: comment.date, replies: comment.replies,
+        parent: comment.parent, creationDate: comment.creationDate, replies: comment.replies,
     };
 }
 

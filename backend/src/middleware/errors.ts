@@ -44,7 +44,7 @@ export const INVALID_USERNAME = "Invalid username: use 3 to 30 lowercase letters
 const CONSTRAINT_MESSAGES: Record<string, string> = {
     users_username_format: INVALID_USERNAME,
     users_name_length: "name must be at most 50 characters",
-    users_profile_pic_length: "avatar must be at most 2048 characters",
+    users_avatar_url_length: "avatarUrl must be at most 2048 characters",
     users_settings_size: "settings must be at most 4 KB",
 };
 

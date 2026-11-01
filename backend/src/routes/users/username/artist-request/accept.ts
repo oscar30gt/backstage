@@ -13,7 +13,7 @@ import { findUser } from "../../helpers.ts";
 export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     const artist = await Database.transaction(async db => {
         const user = await findUser(db, req.params.username);
-        if (!user.artistRequestStatus) throw new HttpError(CONFLICT_409, "User has no pending request");
+        if (!user.artistRequestPending) throw new HttpError(CONFLICT_409, "User has no pending request");
         const artist: ArtistVO = { username: user.username, biography: null, genres: [], city: null };
         await UserDAO.setArtistRequest(db, user.username, null, false);
         await ArtistDAO.insert(db, artist);

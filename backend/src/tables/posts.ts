@@ -15,7 +15,7 @@ import { PgPostDAO } from "./impl/postgres/posts.ts";
  * | id               | int8        | Primary, Identity         |
  * | title            | text        |                           |
  * | description      | text        | Nullable                  |
- * | banner_pic       | text        | Nullable                  |
+ * | banner_url       | text        | Nullable                  |
  * | theme_color      | text        | Default '#000000'         |
  * | genre            | text        | Nullable                  |
  * | age_rating       | smallint    | Nullable                  |
@@ -35,7 +35,7 @@ export type PostVO = {
     description: string | null;
 
     /** URL to the post's banner picture */
-    bannerPic: string | null;
+    bannerUrl: string | null;
 
     /** Theme color of the post, as a hex string (e.g. "#000000") */
     themeColor: string;

@@ -14,7 +14,7 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     const report = await Database.transaction(db =>
         createReport(db, res.locals.userId, reason, async me => {
             if (me === req.params.username) throw new HttpError(BAD_REQUEST_400, "You cannot report yourself");
-            return { account: (await findUser(db, req.params.username, false)).username };
+            return { reportedUser: (await findUser(db, req.params.username, false)).username };
         }));
     res.status(CREATED_201).json({ report: toReportRes(report) });
 };

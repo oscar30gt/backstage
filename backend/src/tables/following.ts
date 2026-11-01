@@ -11,11 +11,11 @@ import { PgFollowingDAO } from "./impl/postgres/following.ts";
  * Users following artists (N:M between users and artists).
  * An artist cannot follow themselves.
  *
- * | Column   | Type        | Constraints                   |
- * | -------- | ----------- | ----------------------------- |
- * | follower | text        | Primary, FK users(username)   |
- * | followed | text        | Primary, FK artists(username) |
- * | date     | timestamptz | Default CURRENT_TIMESTAMP     |
+ * | Column        | Type        | Constraints                   |
+ * | ------------- | ----------- | ----------------------------- |
+ * | follower      | text        | Primary, FK users(username)   |
+ * | artist        | text        | Primary, FK artists(username) |
+ * | creation_date | timestamptz | Default CURRENT_TIMESTAMP     |
  */
 export type FollowingVO = {
 
@@ -23,10 +23,10 @@ export type FollowingVO = {
     follower: string;
 
     /** Username of the followed artist (PK, FK) */
-    followed: string;
+    artist: string;
 
     /** When the user started following the artist */
-    date: Date;
+    creationDate: Date;
 }
 
 
@@ -42,7 +42,7 @@ export interface FollowingDAO {
     // ---- Reads ----
 
     /** Whether a user follows an artist */
-    exists(db: Database, follower: string, followed: string): Promise<boolean>;
+    exists(db: Database, follower: string, artist: string): Promise<boolean>;
 
     // ---- Writes ----
 
@@ -50,13 +50,13 @@ export interface FollowingDAO {
      * Makes a user follow an artist, from now on.
      * @throws DuplicateError if the user already follows the artist
      */
-    insert(db: Database, follower: string, followed: string): Promise<void>;
+    insert(db: Database, follower: string, artist: string): Promise<void>;
 
     /**
      * Makes a user stop following an artist.
      * @returns whether the user was following the artist
      */
-    delete(db: Database, follower: string, followed: string): Promise<boolean>;
+    delete(db: Database, follower: string, artist: string): Promise<boolean>;
 }
 
 /**

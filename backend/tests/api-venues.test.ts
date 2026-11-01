@@ -73,7 +73,7 @@ describe("POST /venues", () => {
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user has not signed up", async () => {
-        await givenUsers({ ...oscar, banned: true });
+        await givenUsers({ ...oscar, isBanned: true });
         expect((await request("POST", "/venues", { body })).status).toBe(401);
         expect((await request("POST", "/venues", { token: OSCAR, body })).status).toBe(403);
         expect((await request("POST", "/venues", { token: NEWCOMER, body })).status).toBe(404);

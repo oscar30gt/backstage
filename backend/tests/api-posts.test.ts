@@ -22,7 +22,7 @@ async function givenWorld(): Promise<void> {
 
 /** What the API should answer about hugoPost, with the given id and number of dates */
 const hugoPostRes = (id: number, dates = 1) => ({
-    id, title: "Hugo en directo", description: null, banner: null, theme: "#000000", genre: null, ageRating: null,
+    id, title: "Hugo en directo", description: null, bannerUrl: null, themeColor: "#000000", genre: null, ageRating: null,
     commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates, likes: 0, comments: 0,
 });
 
@@ -67,7 +67,7 @@ describe("GET /posts", () => {
     });
 
     it("hides the posts of banned artists, even from admins", async () => {
-        await givenUsers(admin, { ...hugo, banned: true });
+        await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         await givenPost(hugoPost);
@@ -87,8 +87,8 @@ describe("GET /posts", () => {
 describe("POST /posts", () => {
 
     const body = {
-        title: "Gira de otoño", description: "Two dates across Aragón.", banner: "https://example.com/gira.png",
-        theme: "#1a2b3c", genre: " Indie ", ageRating: 16, commentsEnabled: false, mentions: ["marco"],
+        title: "Gira de otoño", description: "Two dates across Aragón.", bannerUrl: "https://example.com/gira.png",
+        themeColor: "#1a2b3c", genre: " Indie ", ageRating: 16, commentsEnabled: false, mentions: ["marco"],
         dates: [
             { venue: 1, startTime: "2027-03-08T20:00:00Z", endTime: "2027-03-08T22:00", minPrice: 15, maxPrice: 30, ticketsUrl: "https://example.com/t" },
             { venue: 1, startTime: "2027-03-01T20:00:00" },
@@ -99,7 +99,7 @@ describe("POST /posts", () => {
         await givenWorld();
         const res = await request("POST", "/posts", { token: HUGO, body });
         const post = {
-            id: 1, title: body.title, description: body.description, banner: body.banner, theme: body.theme,
+            id: 1, title: body.title, description: body.description, bannerUrl: body.bannerUrl, themeColor: body.themeColor,
             genre: "indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
             mentions: ["marco"], dates: 2, likes: 0, comments: 0,
         };
@@ -113,7 +113,7 @@ describe("POST /posts", () => {
 
     it("fills the optional fields with their defaults", async () => {
         await givenWorld();
-        const res = await request("POST", "/posts", { token: HUGO, body: { title: "Hugo en directo", theme: "#000000", dates: [{ venue: 1, startTime: "2027-01-15T21:00" }] } });
+        const res = await request("POST", "/posts", { token: HUGO, body: { title: "Hugo en directo", themeColor: "#000000", dates: [{ venue: 1, startTime: "2027-01-15T21:00" }] } });
         expect(res).toEqual({ status: 201, body: { post: hugoPostRes(1) } });
     });
 
@@ -121,8 +121,8 @@ describe("POST /posts", () => {
         await givenWorld();
         const date = body.dates[1];
         for (const changes of [
-            { title: undefined }, { title: "" }, { description: "" }, { banner: "x".repeat(2049) }, { theme: "black" },
-            { theme: "#12345" }, { genre: 5 }, { ageRating: -1 }, { ageRating: 100 }, { ageRating: 1.5 }, { commentsEnabled: "no" },
+            { title: undefined }, { title: "" }, { description: "" }, { bannerUrl: "x".repeat(2049) }, { themeColor: "black" },
+            { themeColor: "#12345" }, { genre: 5 }, { ageRating: -1 }, { ageRating: 100 }, { ageRating: 1.5 }, { commentsEnabled: "no" },
             { mentions: "marco" }, { mentions: [""] }, { mentions: Array(21).fill("marco") },
             { dates: undefined }, { dates: [] }, { dates: Array(101).fill(date) }, { dates: [{ ...date, venue: undefined }] },
             { dates: [{ ...date, venue: "1" }] }, { dates: [{ ...date, startTime: undefined }] },
@@ -140,7 +140,7 @@ describe("POST /posts", () => {
     it("answers 401 without token, 403 to banned users and non-artists, and 404 if the user has not signed up", async () => {
         await givenWorld();
         const BANNED = "00000000-0000-0000-0000-000000000009";
-        await givenUsers({ ...oscar, username: "banned", authId: BANNED, banned: true });
+        await givenUsers({ ...oscar, username: "banned", authId: BANNED, isBanned: true });
         expect((await request("POST", "/posts", { body })).status).toBe(401);
         expect((await request("POST", "/posts", { token: BANNED, body })).status).toBe(403);
         expect(await request("POST", "/posts", { token: OSCAR, body })).toEqual({ status: 403, body: { error: "Only artists can create posts" } });
@@ -168,7 +168,7 @@ describe("GET /posts/:id", () => {
     });
 
     it("answers 404 if there is no such post, the id is not valid, or its owner is banned", async () => {
-        await givenUsers(marco, { ...hugo, banned: true });
+        await givenUsers(marco, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const id = await givenPost(hugoPost);
@@ -178,7 +178,7 @@ describe("GET /posts/:id", () => {
     });
 
     it("finds the posts of banned artists for admins", async () => {
-        await givenUsers(admin, { ...hugo, banned: true });
+        await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const id = await givenPost(hugoPost);
@@ -196,7 +196,7 @@ describe("DELETE /posts/:id", () => {
     });
 
     it("deletes any post for admins, even of banned artists", async () => {
-        await givenUsers(admin, { ...hugo, banned: true });
+        await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const id = await givenPost(hugoPost);
@@ -213,7 +213,7 @@ describe("DELETE /posts/:id", () => {
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user has not signed up", async () => {
-        await givenUsers({ ...hugo, banned: true });
+        await givenUsers({ ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
         await givenVenues(ebro);
         const id = await givenPost(hugoPost);

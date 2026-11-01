@@ -9,19 +9,19 @@ import { PgReportDAO } from "./impl/postgres/reports.ts";
  * Value Object (VO) interface for rows in the "reports" table.
  *
  * Reports of users, posts, comments or concerts. Each report targets exactly one of them,
- * so only one of account, post, comment and concert is set. Users cannot report themselves,
+ * so only one of reported_user, post, comment and concert is set. Users cannot report themselves,
  * nor report the same thing twice.
  *
- * | Column   | Type        | Constraints                  |
- * | -------- | ----------- | ---------------------------- |
- * | id       | int8        | Primary, Identity            |
- * | reporter | text        | FK users(username)           |
- * | account  | text        | FK users(username), Nullable |
- * | post     | int8        | FK posts(id), Nullable       |
- * | comment  | int8        | FK comments(id), Nullable    |
- * | concert  | int8        | FK concerts(id), Nullable    |
- * | reason   | text        | Nullable                     |
- * | date     | timestamptz | Default CURRENT_TIMESTAMP    |
+ * | Column        | Type        | Constraints                  |
+ * | ------------- | ----------- | ---------------------------- |
+ * | id            | int8        | Primary, Identity            |
+ * | reporter      | text        | FK users(username)           |
+ * | reported_user | text        | FK users(username), Nullable |
+ * | post          | int8        | FK posts(id), Nullable       |
+ * | comment       | int8        | FK comments(id), Nullable    |
+ * | concert       | int8        | FK concerts(id), Nullable    |
+ * | reason        | text        | Nullable                     |
+ * | creation_date | timestamptz | Default CURRENT_TIMESTAMP    |
  */
 export type ReportVO = {
 
@@ -32,7 +32,7 @@ export type ReportVO = {
     reporter: string;
 
     /** Username of the reported user (FK), null if the report targets something else */
-    account: string | null;
+    reportedUser: string | null;
 
     /** ID of the reported post (FK), null if the report targets something else */
     post: number | null;
@@ -47,14 +47,14 @@ export type ReportVO = {
     reason: string | null;
 
     /** When the report was made */
-    date: Date;
+    creationDate: Date;
 }
 
-/** Fields accepted when creating a report; the database generates the id and the date */
-export type NewReport = Omit<ReportVO, "id" | "date">;
+/** Fields accepted when creating a report; the database generates the id and the creation date */
+export type NewReport = Omit<ReportVO, "id" | "creationDate">;
 
-/** The column of the reported thing */
-export type ReportTarget = "account" | "post" | "comment" | "concert";
+/** The field of the reported thing */
+export type ReportTarget = "reportedUser" | "post" | "comment" | "concert";
 
 
 /** The reports a search matches, on every page */
@@ -106,7 +106,7 @@ export interface ReportDAO {
 
     /**
      * Inserts a new report. Its reporter and target must exist.
-     * @returns the report, with its generated id and date
+     * @returns the report, with its generated id and creation date
      * @throws DuplicateError if the reporter already reported the target
      */
     insert(db: Database, report: NewReport): Promise<ReportVO>;

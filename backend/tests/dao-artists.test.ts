@@ -26,7 +26,7 @@ describe("reads", () => {
     });
 
     it("counts the followers of an artist that are not banned", async () => {
-        await givenUsers(oscar, hugo, { ...marco, banned: true });
+        await givenUsers(oscar, hugo, { ...marco, isBanned: true });
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
         expect((await tx(db => ArtistDAO.findByUsername(db, "hugo")))?.followers).toBe(1);
@@ -47,7 +47,7 @@ describe("reads", () => {
     });
 
     it("hides banned artists unless includeBanned is true", async () => {
-        await givenUsers({ ...hugo, banned: true }, marco);
+        await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await tx(async db => {
             expect(await ArtistDAO.findByUsername(db, "hugo")).toBeNull();
@@ -97,17 +97,17 @@ describe("reads", () => {
     });
 
     it("filters the search by ban, without showing hidden artists", async () => {
-        await givenUsers({ ...hugo, banned: true }, marco);
+        await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         expect(await search({})).toEqual(["marco"]);
-        expect(await search({ banned: true })).toEqual([]);
+        expect(await search({ isBanned: true })).toEqual([]);
         expect(await search({}, true)).toEqual(["hugo", "marco"]);
-        expect(await search({ banned: true }, true)).toEqual(["hugo"]);
-        expect(await search({ banned: false }, true)).toEqual(["marco"]);
+        expect(await search({ isBanned: true }, true)).toEqual(["hugo"]);
+        expect(await search({ isBanned: false }, true)).toEqual(["marco"]);
     });
 
     it("counts the artists that match the filter on every page, without showing hidden artists", async () => {
-        await givenUsers(oscar, { ...hugo, banned: true }, marco);
+        await givenUsers(oscar, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await givenFollows(["oscar", "hugo"], ["oscar", "marco"]);
         await tx(async db => {

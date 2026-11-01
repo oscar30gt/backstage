@@ -15,14 +15,14 @@ const CHECK_VIOLATION = "23514";
 const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
 
 /** A report of oscar, with no target yet */
-const report: NewReport = { reporter: "oscar", account: null, post: null, comment: null, concert: null, reason: "Spam" };
+const report: NewReport = { reporter: "oscar", reportedUser: null, post: null, comment: null, concert: null, reason: "Spam" };
 
 /** One report of each kind of target, ids 1 to 4: marco, post 1, comment 1 and date 1 */
 async function givenReports(): Promise<void> {
     const post = await givenHugoPost();
     await givenComment("hugo", post);
     await tx(async db => {
-        await ReportDAO.insert(db, { ...report, account: "marco" });
+        await ReportDAO.insert(db, { ...report, reportedUser: "marco" });
         await ReportDAO.insert(db, { ...report, post });
         await ReportDAO.insert(db, { ...report, comment: 1 });
         await ReportDAO.insert(db, { ...report, concert: 1 });
@@ -44,9 +44,9 @@ describe("reads", () => {
 
     it("finds the reports of a kind of target, or of one target", async () => {
         await givenReports();
-        expect(await search({ type: "account" })).toEqual([1]);
+        expect(await search({ type: "reportedUser" })).toEqual([1]);
         expect(await search({ type: "concert" })).toEqual([4]);
-        expect(await search({ type: "account", target: "marco" })).toEqual([1]);
+        expect(await search({ type: "reportedUser", target: "marco" })).toEqual([1]);
         expect(await search({ type: "post", target: "1" })).toEqual([2]);
         expect(await search({ type: "post", target: "2" })).toEqual([]);
     });
@@ -64,15 +64,15 @@ describe("writes", () => {
 
     it("inserts a report, and returns it with its id and date", async () => {
         await givenHugoPost();
-        expect(await tx(db => ReportDAO.insert(db, { ...report, account: "hugo" })))
-            .toEqual({ ...report, account: "hugo", id: 1, date: expect.any(Date) });
+        expect(await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo" })))
+            .toEqual({ ...report, reportedUser: "hugo", id: 1, creationDate: expect.any(Date) });
     });
 
     it("rejects a repeated report, one without target or with two, and reporting oneself", async () => {
         await givenHugoPost();
-        await tx(db => ReportDAO.insert(db, { ...report, account: "hugo" }));
-        await expect(tx(db => ReportDAO.insert(db, { ...report, account: "hugo", reason: "Other" }))).rejects.toThrow(DuplicateError);
-        for (const target of [{}, { account: "marco", post: 1 }, { account: "oscar" }]) {
+        await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo" }));
+        await expect(tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo", reason: "Other" }))).rejects.toThrow(DuplicateError);
+        for (const target of [{}, { reportedUser: "marco", post: 1 }, { reportedUser: "oscar" }]) {
             await expect(tx(db => ReportDAO.insert(db, { ...report, ...target }))).rejects.toMatchObject({ code: CHECK_VIOLATION });
         }
     });

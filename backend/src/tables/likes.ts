@@ -10,22 +10,22 @@ import { PgLikeDAO } from "./impl/postgres/likes.ts";
  *
  * Users liking posts (N:M). A user can like a post only once.
  *
- * | Column | Type        | Constraints                 |
- * | ------ | ----------- | --------------------------- |
- * | liker  | text        | Primary, FK users(username) |
- * | liked  | int8        | Primary, FK posts(id)       |
- * | date   | timestamptz | Default CURRENT_TIMESTAMP   |
+ * | Column        | Type        | Constraints                 |
+ * | ------------- | ----------- | --------------------------- |
+ * | username      | text        | Primary, FK users(username) |
+ * | post          | int8        | Primary, FK posts(id)       |
+ * | creation_date | timestamptz | Default CURRENT_TIMESTAMP   |
  */
 export type LikeVO = {
 
     /** Username of the user who likes the post (PK, FK) */
-    liker: string;
+    username: string;
 
     /** ID of the liked post (PK, FK) */
-    liked: number;
+    post: number;
 
     /** When the post was liked */
-    date: Date;
+    creationDate: Date;
 }
 
 
@@ -41,7 +41,7 @@ export interface LikeDAO {
     // ---- Reads ----
 
     /** Whether a user likes a post */
-    exists(db: Database, liker: string, post: number): Promise<boolean>;
+    exists(db: Database, username: string, post: number): Promise<boolean>;
 
     // ---- Writes ----
 
@@ -49,13 +49,13 @@ export interface LikeDAO {
      * Makes a user like a post, from now on.
      * @throws DuplicateError if the user already likes the post
      */
-    insert(db: Database, liker: string, post: number): Promise<void>;
+    insert(db: Database, username: string, post: number): Promise<void>;
 
     /**
      * Makes a user stop liking a post.
      * @returns whether the user liked the post
      */
-    delete(db: Database, liker: string, post: number): Promise<boolean>;
+    delete(db: Database, username: string, post: number): Promise<boolean>;
 }
 
 /**

@@ -4,11 +4,11 @@ import type { NewReport, ReportDAO, ReportFilter, ReportSearch, ReportVO } from 
 
 
 /** Columns of the "reports" table */
-const COLS = `reports.id, reports.reporter, reports.account, reports.post, reports.comment, reports.concert,
-              reports.reason, reports.date`;
+const COLS = `reports.id, reports.reporter, reports.reported_user AS "reportedUser", reports.post, reports.comment,
+              reports.concert, reports.reason, reports.creation_date AS "creationDate"`;
 
-/** The target of a report, as text, in the column chosen by the placeholder $1 (null if it is not that kind) */
-const TARGET = `CASE $1::text WHEN 'account' THEN reports.account
+/** The target of a report, as text, in the column of the `ReportTarget` in the placeholder $1 (null if it is not that kind) */
+const TARGET = `CASE $1::text WHEN 'reportedUser' THEN reports.reported_user
                               WHEN 'post' THEN reports.post::text
                               WHEN 'comment' THEN reports.comment::text
                               WHEN 'concert' THEN reports.concert::text END`;
@@ -42,9 +42,9 @@ export class PgReportDAO implements ReportDAO {
 
     async insert(db: Database, report: NewReport): Promise<ReportVO> {
         const row = await db.queryOne<ReportVO>(
-            `INSERT INTO reports (reporter, account, post, comment, concert, reason) VALUES ($1, $2, $3, $4, $5, $6)
+            `INSERT INTO reports (reporter, reported_user, post, comment, concert, reason) VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT DO NOTHING RETURNING ${COLS}`,
-            [report.reporter, report.account, report.post, report.comment, report.concert, report.reason]
+            [report.reporter, report.reportedUser, report.post, report.comment, report.concert, report.reason]
         );
         if (!row) throw new DuplicateError(`"${report.reporter}" already reported this`);
         return row;

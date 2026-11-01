@@ -10,16 +10,16 @@ import { PgBeenDAO } from "./impl/postgres/been.ts";
  *
  * Concerts a user has been to, with an optional 1-5 rating.
  *
- * | Column  | Type     | Constraints                 |
- * | ------- | -------- | --------------------------- |
- * | who     | text     | Primary, FK users(username) |
- * | concert | int8     | Primary, FK concerts(id)    |
- * | rating  | smallint | Nullable, between 1 and 5   |
+ * | Column   | Type     | Constraints                 |
+ * | -------- | -------- | --------------------------- |
+ * | username | text     | Primary, FK users(username) |
+ * | concert  | int8     | Primary, FK concerts(id)    |
+ * | rating   | smallint | Nullable, between 1 and 5   |
  */
 export type BeenVO = {
 
     /** Username of the user who went to the concert (PK, FK) */
-    who: string;
+    username: string;
 
     /** ID of the concert (PK, FK) */
     concert: number;
@@ -40,7 +40,7 @@ export interface BeenDAO {
     // ---- Reads ----
 
     /** Finds the mark of a user on a concert, or null if there is none */
-    find(db: Database, who: string, concert: number): Promise<BeenVO | null>;
+    find(db: Database, username: string, concert: number): Promise<BeenVO | null>;
 
     // ---- Writes ----
 
@@ -54,7 +54,7 @@ export interface BeenDAO {
      * Removes the mark of a user on a concert.
      * @returns whether the user had marked it
      */
-    delete(db: Database, who: string, concert: number): Promise<boolean>;
+    delete(db: Database, username: string, concert: number): Promise<boolean>;
 }
 
 /**

@@ -21,20 +21,20 @@ describe("POST /users (sign up)", () => {
 
     it("creates the profile of the account, with the defaults", async () => {
         const res = await request("POST", "/users", { token: NEWCOMER, body });
-        expect(res).toEqual({ status: 201, body: { user: { ...body, avatar: null } } });
+        expect(res).toEqual({ status: 201, body: { user: { ...body, avatarUrl: null } } });
         expect(await readUser("newbie")).toEqual({
-            ...body, profilePic: null, authId: NEWCOMER,
-            settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false,
+            ...body, avatarUrl: null, authId: NEWCOMER,
+            settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
         });
     });
 
-    it("saves the avatar", async () => {
-        const res = await request("POST", "/users", { token: NEWCOMER, body: { ...body, avatar: "https://example.com/new.png" } });
-        expect(res.body.user.avatar).toBe("https://example.com/new.png");
+    it("saves the avatar URL", async () => {
+        const res = await request("POST", "/users", { token: NEWCOMER, body: { ...body, avatarUrl: "https://example.com/new.png" } });
+        expect(res.body.user.avatarUrl).toBe("https://example.com/new.png");
     });
 
     it("answers 400 if a field is missing or not valid", async () => {
-        for (const invalid of [{ name: "New" }, { username: "newbie" }, { ...body, name: " " }, { ...body, avatar: "" }, { ...body, avatar: 5 }]) {
+        for (const invalid of [{ name: "New" }, { username: "newbie" }, { ...body, name: " " }, { ...body, avatarUrl: "" }, { ...body, avatarUrl: 5 }]) {
             expect((await request("POST", "/users", { token: NEWCOMER, body: invalid })).status, JSON.stringify(invalid)).toBe(400);
         }
         expect(await readUser("newbie")).toBeNull();
@@ -44,7 +44,7 @@ describe("POST /users (sign up)", () => {
         const errors = async (changes: object) => (await request("POST", "/users", { token: NEWCOMER, body: { ...body, ...changes } })).body;
         expect(await errors({ username: "New User" })).toEqual({ error: expect.stringMatching(/^Invalid username/) });
         expect(await errors({ name: "a".repeat(51) })).toEqual({ error: "name must be at most 50 characters" });
-        expect(await errors({ avatar: "a".repeat(2049) })).toEqual({ error: "avatar must be at most 2048 characters" });
+        expect(await errors({ avatarUrl: "a".repeat(2049) })).toEqual({ error: "avatarUrl must be at most 2048 characters" });
     });
 
     it("answers 401 without token or with an invalid one", async () => {
@@ -73,7 +73,7 @@ describe("GET /users/:username", () => {
     });
 
     it("finds banned users only for admins", async () => {
-        const banned = { ...hugo, banned: true };
+        const banned = { ...hugo, isBanned: true };
         await givenUsers(admin, banned, marco);
         expect((await request("GET", "/users/hugo")).status).toBe(404);
         expect((await request("GET", "/users/hugo", { token: MARCO })).status).toBe(404);
@@ -81,7 +81,7 @@ describe("GET /users/:username", () => {
     });
 
     it("treats banned admins as anyone", async () => {
-        await givenUsers({ ...admin, banned: true }, hugo);
+        await givenUsers({ ...admin, isBanned: true }, hugo);
         expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: profile(hugo) });
     });
 
@@ -109,7 +109,7 @@ describe("GET /users/me", () => {
     });
 
     it("answers 403 to banned users", async () => {
-        await givenUsers({ ...hugo, banned: true });
+        await givenUsers({ ...hugo, isBanned: true });
         expect((await request("GET", "/users/me", { token: HUGO })).status).toBe(403);
     });
 
@@ -124,8 +124,8 @@ describe("PATCH /users/me", () => {
         await givenUsers(hugo);
         expect((await request("PATCH", "/users/me", { token: HUGO, body: { name: "Hugo G." } })).body)
             .toEqual({ user: account({ ...hugo, name: "Hugo G." }) });
-        expect((await request("PATCH", "/users/me", { token: HUGO, body: { avatar: null } })).body)
-            .toEqual({ user: account({ ...hugo, name: "Hugo G.", profilePic: null }) });
+        expect((await request("PATCH", "/users/me", { token: HUGO, body: { avatarUrl: null } })).body)
+            .toEqual({ user: account({ ...hugo, name: "Hugo G.", avatarUrl: null }) });
     });
 
     it("merges the first level keys of the settings", async () => {
@@ -137,7 +137,7 @@ describe("PATCH /users/me", () => {
     it("answers 400 if no field is sent, or one is not valid", async () => {
         await givenUsers(hugo);
         const invalid = [
-            {}, { name: "" }, { name: null }, { name: "a".repeat(51) }, { avatar: "" }, { avatar: "a".repeat(2049) },
+            {}, { name: "" }, { name: null }, { name: "a".repeat(51) }, { avatarUrl: "" }, { avatarUrl: "a".repeat(2049) },
             { settings: [] }, { settings: "dark" }, { settings: { a: "x".repeat(4100) } },
         ];
         for (const body of invalid) {
@@ -151,7 +151,7 @@ describe("PATCH /users/me", () => {
     });
 
     it("answers 403 to banned users, without changing them", async () => {
-        const banned = { ...hugo, banned: true };
+        const banned = { ...hugo, isBanned: true };
         await givenUsers(banned);
         expect((await request("PATCH", "/users/me", { token: HUGO, body: { name: "Hugo G." } })).status).toBe(403);
         expect(await readUser("hugo")).toEqual(banned);
@@ -196,7 +196,7 @@ describe("DELETE /users/me", () => {
     });
 
     it("answers 403 to banned users, without deleting anything", async () => {
-        await givenUsers({ ...hugo, banned: true });
+        await givenUsers({ ...hugo, isBanned: true });
         expect((await request("DELETE", "/users/me", { token: HUGO })).status).toBe(403);
         expect(await readUser("hugo")).not.toBeNull();
         expect(deleteSupabaseUser).not.toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe("GET /users (search)", () => {
     });
 
     it("lists banned users only to admins, with the moderation flags", async () => {
-        const banned = { ...marco, banned: true };
+        const banned = { ...marco, isBanned: true };
         await givenUsers(admin, banned, hugo);
         expect(usernames(await request("GET", "/users"))).toEqual(["hugo", "oscar"]);
         expect(usernames(await request("GET", "/users?banned=true"))).toEqual([]);
@@ -258,7 +258,7 @@ describe("GET /users (search)", () => {
 describe("GET /users/:username/username-available", () => {
 
     it("says whether nobody has the username, banned users included", async () => {
-        await givenUsers(hugo, { ...marco, banned: true });
+        await givenUsers(hugo, { ...marco, isBanned: true });
         expect(await request("GET", "/users/newbie/username-available")).toEqual({ status: 200, body: { available: true } });
         expect((await request("GET", "/users/hugo/username-available")).body).toEqual({ available: false });
         expect((await request("GET", "/users/marco/username-available")).body).toEqual({ available: false });

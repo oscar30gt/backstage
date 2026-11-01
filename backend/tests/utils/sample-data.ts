@@ -6,14 +6,14 @@ import { CommentDAO } from "../../src/tables/comments.ts";
 import { ConcertDAO, type NewConcert } from "../../src/tables/concerts.ts";
 import { FollowingDAO } from "../../src/tables/following.ts";
 import { PostDAO, type NewPost } from "../../src/tables/posts.ts";
-import { PostMentionDAO } from "../../src/tables/post_mentions.ts";
+import { MentionDAO } from "../../src/tables/mentions.ts";
 import { UserDAO, type UserVO } from "../../src/tables/users.ts";
 import { VenueDAO, type VenueVO } from "../../src/tables/venues.ts";
 
 /** Every table of ddl.sql */
 export const TABLES = [
     "artists", "been", "comments", "concerts", "following", "likes",
-    "post_mentions", "posts", "reports", "users", "venues", "wanna_go",
+    "mentions", "posts", "reports", "users", "venues", "wanna_go",
 ];
 
 // Supabase Auth ids of the users. With the Supabase mock, they are also their tokens
@@ -32,12 +32,12 @@ export const NEWCOMER = "00000000-0000-0000-0000-000000000004";
 
 /** A user with every column at its default value */
 const user = (username: string, name: string, authId: string): UserVO => ({
-    username, name, profilePic: null, authId,
-    settings: {}, artistRequestDate: null, artistRequestStatus: false, isAdmin: false, banned: false,
+    username, name, avatarUrl: null, authId,
+    settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
 });
 
 export const oscar: UserVO = user("oscar", "Óscar Grimal Torres", OSCAR);
-export const hugo: UserVO = { ...user("hugo", "Hugo García Sánchez", HUGO), profilePic: "https://example.com/hugo.png" };
+export const hugo: UserVO = { ...user("hugo", "Hugo García Sánchez", HUGO), avatarUrl: "https://example.com/hugo.png" };
 export const marco: UserVO = user("marco", "Marco Benavides Rubia", MARCO);
 
 /** oscar, as an admin */
@@ -54,7 +54,7 @@ export const alto: VenueVO = { id: 2, name: "Auditorio Alto", coordinates: { lat
 
 /** A post of hugo, with every optional field empty */
 export const hugoPost: NewPost = {
-    title: "Hugo en directo", description: null, bannerPic: null, themeColor: "#000000",
+    title: "Hugo en directo", description: null, bannerUrl: null, themeColor: "#000000",
     genre: null, ageRating: null, commentsEnabled: true, owner: "hugo",
 };
 
@@ -75,10 +75,10 @@ export const givenArtists = (...artists: ArtistVO[]): Promise<void> =>
         for (const vo of artists) await ArtistDAO.insert(db, vo);
     });
 
-/** Inserts the follows, as [follower, followed] pairs, in one transaction. The follower and the artist must exist */
+/** Inserts the follows, as [follower, artist] pairs, in one transaction. The follower and the artist must exist */
 export const givenFollows = (...follows: [string, string][]): Promise<void> =>
     Database.transaction(async db => {
-        for (const [follower, followed] of follows) await FollowingDAO.insert(db, follower, followed);
+        for (const [follower, artist] of follows) await FollowingDAO.insert(db, follower, artist);
     });
 
 /** Inserts the venues, in one transaction */
@@ -95,7 +95,7 @@ export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = 
     Database.transaction(async db => {
         const { id } = await PostDAO.insert(db, post);
         await ConcertDAO.insertAll(db, concerts.map(concert => ({ ...concert, post: id })));
-        if (mentions.length > 0) await PostMentionDAO.insertAll(db, id, mentions);
+        if (mentions.length > 0) await MentionDAO.insertAll(db, id, mentions);
         return id;
     });
 

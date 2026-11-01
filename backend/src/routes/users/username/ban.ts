@@ -13,7 +13,7 @@ import { findUser } from "../helpers.ts";
  */
 export const GET: RequestHandler<{ username: string }> = async (req, res) => {
     const user = await Database.transaction(db => findUser(db, req.params.username));
-    res.json({ banned: user.banned });
+    res.json({ isBanned: user.isBanned });
 };
 
 /**
@@ -22,7 +22,7 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
 export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     await Database.transaction(async db => {
         const user = await findUser(db, req.params.username);
-        if (user.banned) throw new HttpError(CONFLICT_409, "User is already banned");
+        if (user.isBanned) throw new HttpError(CONFLICT_409, "User is already banned");
         await UserDAO.setBanned(db, user.username, true);
     });
     res.status(NO_CONTENT_204).end();
@@ -34,7 +34,7 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
 export const DELETE: RequestHandler<{ username: string }> = async (req, res) => {
     await Database.transaction(async db => {
         const user = await findUser(db, req.params.username);
-        if (!user.banned) throw new HttpError(CONFLICT_409, "User is not banned");
+        if (!user.isBanned) throw new HttpError(CONFLICT_409, "User is not banned");
         await UserDAO.setBanned(db, user.username, false);
     });
     res.status(NO_CONTENT_204).end();
