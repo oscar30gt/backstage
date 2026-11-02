@@ -20,6 +20,14 @@ export interface UserAccount extends UserProfile {
     settings: Record<string, unknown>;
 }
 
+/** Request of the logged user to become an artist, as `/api/users/me/artist-request` returns it. */
+export interface ArtistRequest {
+    /** When it was made (ISO date), or `null` if there is no request. */
+    creationDate: string | null;
+    /** `"pending"` while an admin reviews it, `"rejected"`, or `null` if there is none. */
+    status: "pending" | "rejected" | null;
+}
+
 /** Data to create a profile. */
 export interface NewUserProfile {
     /** 3 to 30 lowercase letters, digits or underscores, see `Profiles.USERNAME_PATTERN`. */
@@ -82,6 +90,36 @@ export class Profiles {
         const data = await request<AccountResponse>("/users/me", { method: "PATCH", auth: true, body: changes });
         if (!data) throw new ApiError("You have not signed up yet", 404);
         return data.user;
+    }
+
+    /**
+     * Artist request of the logged user. Accepted requests are cleared, so an artist has none.
+     * @throws {ApiError} 401 if nobody is logged in, 403 if the account is banned,
+     * 404 if the user has no profile yet.
+     */
+    static async getArtistRequest(): Promise<ArtistRequest> {
+        const data = await request<{ artistRequest: ArtistRequest }>("/users/me/artist-request", { auth: true });
+        if (!data) throw new ApiError("You have not signed up yet", 404);
+        return data.artistRequest;
+    }
+
+    /**
+     * Asks admins for an artist profile: makes a pending request. The user becomes an artist
+     * only once an admin accepts it. A rejected request must be deleted before asking again.
+     * @throws {ApiError} 409 if the user is already an artist or already has a request,
+     * 401 if nobody is logged in, 403 if the account is banned.
+     */
+    static async requestArtist(): Promise<void> {
+        await request<void>("/users/me/artist-request", { method: "POST", auth: true });
+    }
+
+    /**
+     * Deletes the artist request of the logged user, pending or rejected, so they can ask again.
+     * @throws {ApiError} 409 if there is no request, 401 if nobody is logged in,
+     * 403 if the account is banned.
+     */
+    static async deleteArtistRequest(): Promise<void> {
+        await request<void>("/users/me/artist-request", { method: "DELETE", auth: true });
     }
 
     /**

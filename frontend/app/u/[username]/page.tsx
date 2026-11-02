@@ -8,6 +8,7 @@ import { FormError } from "../../../components/forms/formError";
 import { useProfile } from "../../../hooks/useProfile";
 import { Authentication, AuthUser } from "../../../lib/users";
 import { errorMessage } from "../../login/flow";
+import { ArtistRequest } from "./components/artistRequest";
 import { AvatarForm } from "./components/avatarForm";
 import { CredentialsForm } from "./components/credentialsForm";
 import { DeleteAccountButton } from "./components/deleteAccountButton";
@@ -16,8 +17,8 @@ import "./page.css";
 
 /**
  * Profile of a user, `/u/:username`. On your own profile it also shows the account settings:
- * log out, change or remove the picture, change email and password, add Google or
- * Spotify as login options, and delete the account.
+ * log out, ask to be an artist, change or remove the picture, change email and password,
+ * add Google or Spotify as login options, and delete the account.
  *
  * Temporary, unstyled page: these settings will move elsewhere.
  */
@@ -77,6 +78,8 @@ export default function ProfilePage() {
 
         {isOwn && own && <>
             <Button label="Log out" style="secondary" size="medium" onClick={logOut} />
+
+            <ArtistRequest />
 
             <h2>Profile picture</h2>
             <AvatarForm avatarUrl={profile.avatarUrl} onSave={(avatarUrl) => updateProfile((prev) => ({ ...prev, avatarUrl }))} />
