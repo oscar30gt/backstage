@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { startApi } from "./utils/api.ts";
-import { MARCO, NEWCOMER, OSCAR, givenHugoPost } from "./utils/sample-data.ts";
+import { HUGO, MARCO, NEWCOMER, OSCAR, admin, givenHugoPost, givenUsers } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
@@ -80,5 +80,89 @@ describe("GET, POST and DELETE /dates/:id/wannago", () => {
         }
         await ban("oscar");
         expect((await request("POST", "/dates/1/wannago", { token: OSCAR })).status).toBe(403);
+    });
+});
+
+describe("GET /dates/:id/beens", () => {
+
+    it("gives the artist of the post who has been and their ratings, one page at a time, and the rest how many and the average", async () => {
+        await givenHugoPost();
+        await request("POST", "/dates/1/been", { token: OSCAR, body: { rating: 4 } });
+        await request("POST", "/dates/1/been", { token: MARCO });
+        await request("POST", "/dates/1/been", { token: HUGO, body: { rating: 5 } });
+
+        expect(await request("GET", "/dates/1/beens", { token: HUGO })).toEqual({
+            status: 200,
+            body: {
+                beens: [{ username: "hugo", rating: 5 }, { username: "marco", rating: null }, { username: "oscar", rating: 4 }],
+                avgRating: 4.5, total: 3, nextCursor: null,
+            },
+        });
+        expect((await request("GET", "/dates/1/beens?limit=2", { token: HUGO })).body).toEqual({
+            beens: [{ username: "hugo", rating: 5 }, { username: "marco", rating: null }], avgRating: 4.5, total: 3, nextCursor: "marco",
+        });
+        expect((await request("GET", "/dates/1/beens?limit=2&after=marco", { token: HUGO })).body).toEqual({
+            beens: [{ username: "oscar", rating: 4 }], avgRating: 4.5, total: 3, nextCursor: null,
+        });
+
+        expect(await request("GET", "/dates/1/beens")).toEqual({ status: 200, body: { total: 3, avgRating: 4.5 } });
+        expect((await request("GET", "/dates/1/beens", { token: MARCO })).body).toEqual({ total: 3, avgRating: 4.5 });
+        await givenUsers({ ...admin, username: "boss", authId: NEWCOMER });
+        expect((await request("GET", "/dates/1/beens", { token: NEWCOMER })).body).toEqual({ total: 3, avgRating: 4.5 });
+    });
+
+    it("gives a null average without ratings, and leaves banned users out of the list, the total and the average", async () => {
+        await givenHugoPost();
+        expect((await request("GET", "/dates/1/beens", { token: HUGO })).body).toEqual({ beens: [], avgRating: null, total: 0, nextCursor: null });
+        await request("POST", "/dates/1/been", { token: MARCO });
+        expect((await request("GET", "/dates/1/beens")).body).toEqual({ total: 1, avgRating: null });
+        await request("POST", "/dates/1/been", { token: OSCAR, body: { rating: 2 } });
+        await ban("oscar");
+        expect((await request("GET", "/dates/1/beens", { token: HUGO })).body).toEqual({
+            beens: [{ username: "marco", rating: null }], avgRating: null, total: 1, nextCursor: null,
+        });
+    });
+
+    it("answers 400 if limit is not valid, 401 if the token is invalid and 404 if the date is not found", async () => {
+        await givenHugoPost();
+        expect((await request("GET", "/dates/1/beens?limit=abc")).status).toBe(400);
+        expect((await request("GET", "/dates/1/beens", { token: "bad" })).status).toBe(401);
+        expect(await request("GET", "/dates/9/beens")).toEqual({ status: 404, body: { error: "Date not found" } });
+        await ban("hugo");
+        expect((await request("GET", "/dates/1/beens")).status).toBe(404);
+    });
+});
+
+describe("GET /dates/:id/wannagos", () => {
+
+    it("gives the artist of the post the usernames of who wants to go, one page at a time, and the rest only how many", async () => {
+        await givenHugoPost();
+        await request("POST", "/dates/1/wannago", { token: OSCAR });
+        await request("POST", "/dates/1/wannago", { token: MARCO });
+
+        expect(await request("GET", "/dates/1/wannagos", { token: HUGO })).toEqual({
+            status: 200, body: { wannagos: ["marco", "oscar"], total: 2, nextCursor: null },
+        });
+        expect((await request("GET", "/dates/1/wannagos?limit=1", { token: HUGO })).body).toEqual({ wannagos: ["marco"], total: 2, nextCursor: "marco" });
+        expect((await request("GET", "/dates/1/wannagos?limit=1&after=marco", { token: HUGO })).body).toEqual({ wannagos: ["oscar"], total: 2, nextCursor: null });
+
+        expect(await request("GET", "/dates/1/wannagos")).toEqual({ status: 200, body: { total: 2 } });
+        expect((await request("GET", "/dates/1/wannagos", { token: OSCAR })).body).toEqual({ total: 2 });
+    });
+
+    it("leaves banned users out, and answers 404 if the date is not found", async () => {
+        await givenHugoPost();
+        await request("POST", "/dates/1/wannago", { token: MARCO });
+        await ban("marco");
+        expect((await request("GET", "/dates/1/wannagos", { token: HUGO })).body).toEqual({ wannagos: [], total: 0, nextCursor: null });
+        expect((await request("GET", "/dates/9/wannagos")).status).toBe(404);
+        await ban("hugo");
+        expect((await request("GET", "/dates/1/wannagos")).status).toBe(404);
+    });
+
+    it("answers 400 if limit is not valid, and 401 if the token is invalid", async () => {
+        await givenHugoPost();
+        expect((await request("GET", "/dates/1/wannagos?limit=abc")).status).toBe(400);
+        expect((await request("GET", "/dates/1/wannagos", { token: "bad" })).status).toBe(401);
     });
 });

@@ -10,9 +10,11 @@ import { parseAfterId, parseDay, parseId, parseLimit, readQuery, toPage } from "
 import { parseNear } from "../venues/helpers.ts";
 import { toDateRes } from "./helpers.ts";
 import * as been from "./id/been.ts";
+import * as beens from "./id/beens.ts";
 import * as id from "./id/index.ts";
 import * as report from "./id/report.ts";
 import * as wannago from "./id/wannago.ts";
+import * as wannagos from "./id/wannagos.ts";
 
 /**
  * Lists dates by start time, one page at a time (limit, after), optionally filtered by venue,
@@ -63,6 +65,12 @@ datesRouter.route("/:id/wannago").all(requireAuth)
     .get(wannago.GET)
     .post(wannago.POST)
     .delete(wannago.DELETE);
+
+datesRouter.route("/:id/beens")
+    .get(optionalAuth, beens.GET);
+
+datesRouter.route("/:id/wannagos")
+    .get(optionalAuth, wannagos.GET);
 
 datesRouter.route("/:id/report")
     .post(requireAuth, report.POST);

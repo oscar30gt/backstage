@@ -29,11 +29,26 @@ export type WannaGoVO = {
 }
 
 
+/** The marks on a concert, one page at a time */
+export type WannaGoSearch = {
+
+    /** ID of the concert */
+    concert: number;
+
+    /** Maximum number of marks in the page */
+    limit: number;
+
+    /** Username after which the page starts, or null for the first page */
+    after: string | null;
+}
+
+
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
 /**
  * Data Access Object (DAO) interface for the "wanna_go" table.
+ * Lists and counts hide the marks of banned users.
  */
 export interface WannaGoDAO {
 
@@ -41,6 +56,18 @@ export interface WannaGoDAO {
 
     /** Whether a user wants to go to a concert */
     exists(db: Database, username: string, concert: number): Promise<boolean>;
+
+    /**
+     * Lists the marks on a concert sorted by username, one page at a time.
+     * @returns the list of marks
+     */
+    search(db: Database, search: WannaGoSearch): Promise<WannaGoVO[]>;
+
+    /**
+     * Counts the marks on a concert, on every page.
+     * @returns the number of marks
+     */
+    count(db: Database, concert: number): Promise<number>;
 
     // ---- Writes ----
 

@@ -4,6 +4,8 @@
 import type { Database } from "../../lib/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { ConcertDAO, type ConcertVO } from "../../tables/concerts.ts";
+import { PostDAO } from "../../tables/posts.ts";
+import { UserDAO } from "../../tables/users.ts";
 import { parseId } from "../pagination.ts";
 
 
@@ -46,4 +48,17 @@ export async function findDate(db: Database, id: string, includeBanned = false):
     const date = dateId === null ? null : await ConcertDAO.findById(db, dateId, includeBanned);
     if (!date) throw new HttpError(NOT_FOUND_404, "Date not found");
     return date;
+}
+
+/**
+ * Whether the user making the request is the artist of the post of the date, for the routes that show more to it.
+ * Banned artists are not: they act as if they were not logged in.
+ * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
+ */
+export async function viewerOwnsDate(db: Database, authId: string | undefined, date: ConcertVO): Promise<boolean> {
+    if (authId === undefined) return false;
+    const viewer = await UserDAO.findByAuthId(db, authId);
+    if (viewer === null) return false;
+    const post = await PostDAO.findById(db, date.post);
+    return post?.owner === viewer.username;
 }

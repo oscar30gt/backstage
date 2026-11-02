@@ -1,6 +1,7 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { BeenDAO, BeenVO } from "../../been.ts";
+import type { BeenDAO, BeenSearch, BeenStats, BeenVO } from "../../been.ts";
+import { userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** PostgreSQL implementation of `BeenDAO`. */
@@ -10,6 +11,25 @@ export class PgBeenDAO implements BeenDAO {
 
     async find(db: Database, username: string, concert: number): Promise<BeenVO | null> {
         return db.queryOne<BeenVO>(`SELECT username, concert, rating FROM been WHERE username = $1 AND concert = $2`, [username, concert]);
+    }
+
+    async search(db: Database, search: BeenSearch): Promise<BeenVO[]> {
+        return db.query<BeenVO>(
+            `SELECT username, concert, rating FROM been
+             WHERE concert = $1 AND ${userNotBanned("been.username")} AND ($2::text IS NULL OR username > $2)
+             ORDER BY username LIMIT $3`,
+            [search.concert, search.after, search.limit]
+        );
+    }
+
+    async stats(db: Database, concert: number): Promise<BeenStats> {
+        // avg skips the null ratings, and is null if all are
+        const row = await db.queryOne<BeenStats>(
+            `SELECT count(*) AS total, avg(rating)::float8 AS "avgRating" FROM been
+             WHERE concert = $1 AND ${userNotBanned("been.username")}`,
+            [concert]
+        );
+        return row!;
     }
 
     // ---- Writes ----

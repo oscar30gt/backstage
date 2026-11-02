@@ -29,11 +29,36 @@ export type BeenVO = {
 }
 
 
+/** The marks on a concert, one page at a time */
+export type BeenSearch = {
+
+    /** ID of the concert */
+    concert: number;
+
+    /** Maximum number of marks in the page */
+    limit: number;
+
+    /** Username after which the page starts, or null for the first page */
+    after: string | null;
+}
+
+/** Summary of the marks on a concert, on every page */
+export type BeenStats = {
+
+    /** Number of users that have been to the concert */
+    total: number;
+
+    /** Average of the ratings, leaving out the marks without one, or null if there are none */
+    avgRating: number | null;
+}
+
+
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
 /**
  * Data Access Object (DAO) interface for the "been" table.
+ * Lists and summaries hide the marks of banned users.
  */
 export interface BeenDAO {
 
@@ -41,6 +66,18 @@ export interface BeenDAO {
 
     /** Finds the mark of a user on a concert, or null if there is none */
     find(db: Database, username: string, concert: number): Promise<BeenVO | null>;
+
+    /**
+     * Lists the marks on a concert sorted by username, one page at a time.
+     * @returns the list of marks
+     */
+    search(db: Database, search: BeenSearch): Promise<BeenVO[]>;
+
+    /**
+     * Counts the marks on a concert and averages their ratings, on every page.
+     * @returns the number of marks and the average rating
+     */
+    stats(db: Database, concert: number): Promise<BeenStats>;
 
     // ---- Writes ----
 

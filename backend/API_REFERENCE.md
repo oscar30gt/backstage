@@ -1849,9 +1849,9 @@ Deletes the comment with the given id, along with its replies. Only its author, 
 
 </details>
 
-### Been and wanna go
+### Been and Wanna go
 
-Users mark the dates they have been to, optionally rating them, and the dates they want to go to. Each user only sees its own marks.
+Users mark the dates they have been to, optionally rating them, and the dates they want to go to. Each user only sees its own marks, except the artist of the post, who sees who marked its dates.
 
 <details>
 <summary><h4>Check if I have been — <code>GET /api/dates/:id/been</code> 🔑</h4></summary>
@@ -2019,6 +2019,109 @@ Removes the wanna go mark of the user that owns the token on the date with the g
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
 - `409`: the user has not marked the date as wanna go.
+
+</details>
+
+<details>
+<summary><h4>List a date's beens — <code>GET /api/dates/:id/beens</code></h4></summary>
+
+How many users have been to a date, and the average of their ratings. The artist of the post of the date also gets who they are and the rating each gave, sorted by username, one page at a time. Banned users are left out, and not counted nor averaged, even for admins. The dates of the posts of banned artists are not found, even by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users.
+
+##### Parameters
+
+- `id` (path): the id of the date.
+- `limit` (query, optional): users per page, from 1 to 100 (out of range values are clamped). Default `20`. Only used for the artist of the post.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned. Only used for the artist of the post.
+
+##### Example response
+
+For the artist of the post:
+
+```json
+{
+	"beens": [
+		{
+			"username": "hugo",
+			"rating": 5 // 1 to 5, or null if not rated
+		},
+		{
+			"username": "marco",
+			"rating": null // or 1 to 5
+		}
+	],
+	"avgRating": 4.25, // or null if no one rated it
+	"total": 87,
+	"nextCursor": "marco" // null on the last page
+}
+```
+
+For anyone else, admins included:
+
+```json
+{
+	"total": 87,
+	"avgRating": 4.25 // or null if no one rated it
+}
+```
+
+`total` is the number of users that have been to the date, counting every page. `avgRating` is the average of every rating given, not only those of the page: users that did not rate the date are left out of it, and it is `null` if none did. `nextCursor` is the username of the last user of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: the date was found. Returns how many users have been to it and their average rating, plus one page of them and the cursor of the next page if the user making the request is the artist of its post.
+- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `404`: there is no date with that id, or the artist of its post is banned.
+
+</details>
+
+<details>
+<summary><h4>List a date's wanna gos — <code>GET /api/dates/:id/wannagos</code></h4></summary>
+
+How many users want to go to a date. The artist of the post of the date also gets who they are: their usernames, sorted, one page at a time. Banned users are left out, and not counted, even for admins. The dates of the posts of banned artists are not found, even by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users.
+
+##### Parameters
+
+- `id` (path): the id of the date.
+- `limit` (query, optional): users per page, from 1 to 100 (out of range values are clamped). Default `20`. Only used for the artist of the post.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned. Only used for the artist of the post.
+
+##### Example response
+
+For the artist of the post:
+
+```json
+{
+	"wannagos": ["hugo", "marco"],
+	"total": 154,
+	"nextCursor": "marco" // null on the last page
+}
+```
+
+For anyone else, admins included:
+
+```json
+{
+	"total": 154
+}
+```
+
+`wannagos` are the usernames of the users of the page. `total` is the number of users that want to go to the date, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: the date was found. Returns how many users want to go to it, plus one page of their usernames and the cursor of the next page if the user making the request is the artist of its post.
+- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `404`: there is no date with that id, or the artist of its post is banned.
 
 </details>
 

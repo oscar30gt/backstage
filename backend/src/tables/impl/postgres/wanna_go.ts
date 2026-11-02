@@ -1,6 +1,7 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { WannaGoDAO } from "../../wanna_go.ts";
+import type { WannaGoDAO, WannaGoSearch, WannaGoVO } from "../../wanna_go.ts";
+import { userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** PostgreSQL implementation of `WannaGoDAO`. */
@@ -10,6 +11,23 @@ export class PgWannaGoDAO implements WannaGoDAO {
 
     async exists(db: Database, username: string, concert: number): Promise<boolean> {
         return await db.queryOne(`SELECT 1 FROM wanna_go WHERE username = $1 AND concert = $2`, [username, concert]) !== null;
+    }
+
+    async search(db: Database, search: WannaGoSearch): Promise<WannaGoVO[]> {
+        return db.query<WannaGoVO>(
+            `SELECT username, concert, creation_date AS "creationDate" FROM wanna_go
+             WHERE concert = $1 AND ${userNotBanned("wanna_go.username")} AND ($2::text IS NULL OR username > $2)
+             ORDER BY username LIMIT $3`,
+            [search.concert, search.after, search.limit]
+        );
+    }
+
+    async count(db: Database, concert: number): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM wanna_go WHERE concert = $1 AND ${userNotBanned("wanna_go.username")}`,
+            [concert]
+        );
+        return row!.count;
     }
 
     // ---- Writes ----
