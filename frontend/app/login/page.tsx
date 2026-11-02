@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import logo from "../../assets/logo.png";
+import logo from "../../assets/logo/logo.png";
 import { SlideStage } from "../../components/animation/slideStage";
 import { AuthUser, UserProfile } from "../../lib/users";
 import { Typewriter } from "./components/typewriter";

@@ -1,0 +1,96 @@
+/*
+ * Every header button is a HeaderButton: toggles and menu triggers only add states on top,
+ * so they all share this look.
+ */
+.backstage-header-button {
+    --header-button-accent: var(--backstage-primary);
+
+    align-items: center;
+    background-color: transparent;
+    border: none;
+    border-radius: 12px;
+    color: var(--backstage-primary);
+    corner-shape: var(--backstage-corner-shape);
+    cursor: pointer;
+    display: inline-flex;
+    flex-shrink: 0;
+    height: 2.5rem;
+    justify-content: center;
+    padding: 0;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 150ms ease;
+    width: 2.5rem;
+
+    /*
+     * 22px with a synthesized bold: Hugeicons only comes in one weight, and bolding it gives
+     * the 2.2px strokes of the design
+     */
+    i,
+    .backstage-header-button-svg {
+        font-size: 1.375rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+}
+
+/*
+ * Icon that can be filled (`FILLED_ICONS`), drawn from its shape. Its stroke is as thick as
+ * the bolded webfont's (1.5 + 0.9 in its 24-unit grid), so it matches the other icons.
+ */
+.backstage-header-button-svg {
+    display: block;
+    height: 1em;
+    width: 1em;
+
+    path {
+        stroke-width: 2.4;
+    }
+}
+
+/* Only on devices that can hover, so it doesn't stay lit after a tap */
+@media (hover: hover) {
+    .backstage-header-button:hover {
+        background-color: #ffffff14;
+    }
+}
+
+/* Pressed, or lit while the menu it opens is open */
+.backstage-header-button:active,
+.backstage-header-button[aria-expanded="true"] {
+    background-color: #ffffff28;
+}
+
+/* Shrinks while pressed, like the genre bubbles */
+.backstage-header-button:active {
+    transform: scale(0.93);
+}
+
+/*
+ * Toggled on: the accent over a faded version of it, edged with a thin ring of it.
+ * The ring is a shadow, so it takes no space and the icon stays where it was.
+ */
+.backstage-header-button[aria-pressed="true"] {
+    background-color: color-mix(in srgb, var(--header-button-accent) 33%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--header-button-accent) 50%, transparent);
+    color: var(--header-button-accent);
+}
+
+@media (hover: hover) {
+    .backstage-header-button[aria-pressed="true"]:hover {
+        background-color: color-mix(in srgb, var(--header-button-accent) 40%, transparent);
+    }
+}
+
+.backstage-header-button[aria-pressed="true"]:active {
+    background-color: color-mix(in srgb, var(--header-button-accent) 50%, transparent);
+}
+
+.backstage-header-button:focus-visible {
+    outline: 2px solid var(--backstage-primary);
+    outline-offset: 2px;
+}
+
+.backstage-header-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+}

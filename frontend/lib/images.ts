@@ -12,8 +12,9 @@ export class ImageError extends Error {
 }
 
 /**
- * Picture processing done in the browser before uploading, so files arrive small and in one format.
- * Static only: it keeps no state.
+ * Picture processing done in the browser: converting before uploading, so files arrive small
+ * and in one format, and reading a picture's theme color. Static only: its only state is the
+ * cache of theme colors.
  *
  * Browser only.
  */
@@ -23,7 +24,84 @@ export class Images {
     static readonly DEFAULT_SIZE = 300;
     static readonly DEFAULT_QUALITY = 0.85;
 
+    /** Side of the thumbnail `themeColor` reads. Small, so it takes well under a millisecond. */
+    private static readonly THEME_SAMPLE_SIZE = 32;
+
+    /** Brightest a theme color's strongest channel gets (0-255), so white text reads well over it. */
+    private static readonly THEME_MAX_CHANNEL = 72;
+
+    /** Theme colors already read, by picture URL. Each picture is read once per page load. */
+    private static readonly themeColors = new Map<string, Promise<string | null>>();
+
     private constructor() { }
+
+    /**
+     * A dark color that represents a picture, meant as a background behind white text,
+     * as a CSS `rgb()`. Rough but fast: it averages a tiny thumbnail of the picture, counting
+     * colorful pixels more than greys so a white or black background doesn't wash it out.
+     * Then it darkens it, keeping its hue.
+     *
+     * Its result is cached by URL, so asking again doesn't read the picture again.
+     * @returns `null` if the picture can't be read: it doesn't load, or its server doesn't
+     * allow other sites to read it (CORS).
+     */
+    static themeColor(url: string): Promise<string | null> {
+        let color = Images.themeColors.get(url);
+        if (!color) {
+            color = Images.readThemeColor(url);
+            Images.themeColors.set(url, color);
+        }
+        return color;
+    }
+
+    /** Works out `themeColor`, without the cache. */
+    private static async readThemeColor(url: string): Promise<string | null> {
+        const image = new Image();
+        // Without it the canvas can't be read back. Usually served from the browser's cache,
+        // as the avatar already loaded it
+        image.crossOrigin = "anonymous";
+        image.src = url;
+        try {
+            await image.decode();
+        } catch {
+            return null;
+        }
+
+        const size = Images.THEME_SAMPLE_SIZE;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return null;
+        context.drawImage(image, 0, 0, size, size);
+
+        let pixels: Uint8ClampedArray;
+        try {
+            pixels = context.getImageData(0, 0, size, size).data;
+        } catch {
+            // The server didn't allow reading it
+            return null;
+        }
+
+        let red = 0, green = 0, blue = 0, total = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+            const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], alpha = pixels[i + 3];
+            // From 1 for a grey to 9 for a pure color; transparent pixels don't count
+            const weight = (alpha / 255) * (1 + (Math.max(r, g, b) - Math.min(r, g, b)) / 32);
+            red += r * weight;
+            green += g * weight;
+            blue += b * weight;
+            total += weight;
+        }
+        if (!total) return null;
+
+        // Scaling all channels alike darkens it without changing its hue
+        red /= total;
+        green /= total;
+        blue /= total;
+        const scale = Math.min(1, Images.THEME_MAX_CHANNEL / Math.max(red, green, blue, 1));
+        return `rgb(${Math.round(red * scale)} ${Math.round(green * scale)} ${Math.round(blue * scale)})`;
+    }
 
     /**
      * Converts a picture (JPEG, PNG, WebP, GIF...) to a `size`×`size` WebP. Pictures that aren't

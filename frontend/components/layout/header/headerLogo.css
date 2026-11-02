@@ -1,0 +1,12 @@
+/* Fills the header's height, the image keeps its proportions */
+.backstage-header-logo {
+    display: flex;
+    height: 100%;
+
+    img {
+        height: 100%;
+        width: auto;
+        padding: 6px 0;
+        margin-left: 0.625rem;
+    }
+}

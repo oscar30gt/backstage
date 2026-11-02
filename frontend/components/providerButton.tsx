@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Google_Sans } from "next/font/google";
-import googleLogo from "../assets/google-logo.png";
-import spotifyLogo from "../assets/spotify-logo.png";
+import googleLogo from "../assets/brands/google-logo.png";
+import spotifyLogo from "../assets/brands/spotify-logo.png";
 import "./providerButton.css";
 
 /**

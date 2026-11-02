@@ -1,3 +1,4 @@
+import "../../../components/animation/bounce.css";
 import "./genreBubble.css";
 
 /** Props of `GenreBubble`. */
