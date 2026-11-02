@@ -28,7 +28,7 @@ export function readQuery<K extends string>(query: Request["query"], ...names: K
  * @throws HttpError 400 if it is not an integer
  */
 export function parseLimit(limit: string | undefined): number {
-    const size = limit === undefined ? DEFAULT_LIMIT : Number(limit);
+    const size = limit === undefined ? DEFAULT_LIMIT : Math.min(Number(limit));
     if (!Number.isInteger(size)) throw new HttpError(BAD_REQUEST_400, "limit must be an integer");
     return Math.min(Math.max(size, 1), MAX_LIMIT);
 }
@@ -45,7 +45,7 @@ export function parseBanned(banned: string | undefined): boolean | undefined {
 
 /**
  * A day parameter, as YYYY-MM-DD.
- * @param name the name of the parameter, for the error
+ * @param name the name of the parameter whose value is the day, for the error
  * @returns the day, or null if missing
  * @throws HttpError 400 if it is not a day of the calendar (e.g. not February 30)
  */

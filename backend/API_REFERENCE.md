@@ -27,8 +27,6 @@ Banned users act as if they were not logged in: endpoints that require authoriza
 - [Been and wanna go](#been-and-wanna-go)
 - [Reports](#reports)
 
-Actions that are turned on and off (like, follow, been, wanna go, ban, admin) share one path: `POST` turns it on and `DELETE` turns it off, both answering `204` with nothing, and `GET` answers whether it is on. Turning on what is already on, or off what is already off, answers `409`.
-
 ### Users
 
 A user is identified by its `username`, chosen at sign up and never changed. Its public profile is its `username`, `name` and `avatarUrl`.
@@ -45,7 +43,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 
 ##### Body
 
-```jsonc
+```json
 {
 	"username": "hugo", // 3 to 30 lowercase letters, digits or underscores
 	"name": "Hugo García Sánchez", // up to 50 characters
@@ -59,7 +57,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"user": {
 		"username": "hugo",
@@ -93,7 +91,7 @@ The public profile of a user. Admins also get its moderation flags (`isAdmin` an
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"user": {
 		"username": "hugo",
@@ -124,7 +122,7 @@ The account of the user that owns the token: its public profile, whether it is a
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"user": {
 		"username": "hugo",
@@ -159,7 +157,7 @@ Changes the name, the avatar and/or the settings of the user that owns the token
 
 ##### Body
 
-```jsonc
+```json
 {
 	"name": "Hugo García", // optional, up to 50 characters
 	"avatarUrl": null, // optional, up to 2048 characters, or null to remove it
@@ -175,7 +173,7 @@ Send at least one of the fields.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"user": {
 		"username": "hugo",
@@ -234,7 +232,7 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"users": [
 		{
@@ -274,7 +272,7 @@ Whether a username can be used to sign up, e.g. while it is being typed. The use
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"available": true
 }
@@ -308,7 +306,7 @@ Whether the user with the given username is banned.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"isBanned": true
 }
@@ -386,7 +384,7 @@ Whether the user with the given username is an admin.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"isAdmin": false
 }
@@ -464,7 +462,7 @@ The artist request of the user that owns the token.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artistRequest": {
 		"creationDate": "2024-05-02T09:30:00.000Z", // or null if there is no request
@@ -537,7 +535,7 @@ The artist request of the user with the given username.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artistRequest": {
 		"creationDate": "2024-05-02T09:30:00.000Z", // or null if there is no request
@@ -572,7 +570,7 @@ Accepts the pending request of the user with the given username: clears the requ
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artist": {
 		"username": "travisscott",
@@ -636,7 +634,7 @@ The artist profile of a user, the same for everyone. Banned artists are only fou
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artist": {
 		"username": "travisscott",
@@ -669,7 +667,7 @@ The artist profile of the user that owns the token.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artist": {
 		"username": "travisscott",
@@ -704,7 +702,7 @@ Changes the biography, the genres and/or the city of the artist profile of the u
 
 ##### Body
 
-```jsonc
+```json
 {
 	"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // optional, or null to remove it
 	"genres": [" Hip Hop", "Trap", "trap"], // optional, replaces the stored ones; saved as ["hip hop", "trap"]
@@ -720,7 +718,7 @@ Send at least one of the fields.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artist": {
 		"username": "travisscott",
@@ -761,7 +759,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"artists": [
 		{
@@ -816,7 +814,7 @@ Lists the artists followed by the user that owns the token, sorted by username, 
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"following": [
 		{
@@ -868,7 +866,7 @@ Whether the user that owns the token follows the artist with the given username.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"following": true
 }
@@ -951,7 +949,7 @@ How many users follow an artist. The artist itself also gets who they are: their
 
 For the artist:
 
-```jsonc
+```json
 {
 	"followers": [
 		{
@@ -972,7 +970,7 @@ For the artist:
 
 For anyone else, admins included:
 
-```jsonc
+```json
 {
 	"total": 1284
 }
@@ -1007,7 +1005,7 @@ Lists venues sorted by name, one page at a time, optionally only those near a po
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"venues": [
 		{
@@ -1047,7 +1045,7 @@ Creates a venue, with the id it has in the external API it is taken from. Any si
 
 ##### Body
 
-```jsonc
+```json
 {
 	"id": 5130, // positive integer, the id in the external API
 	"name": "WiZink Center",
@@ -1061,7 +1059,7 @@ Creates a venue, with the id it has in the external API it is taken from. Any si
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"venue": {
 		"id": 5130, // the id in the external API
@@ -1093,7 +1091,7 @@ The venue with the given id, the same for everyone.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"venue": {
 		"id": 5130, // the id in the external API
@@ -1156,7 +1154,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"posts": [
 		{
@@ -1204,7 +1202,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 
 ##### Body
 
-```jsonc
+```json
 {
 	"title": "UTOPIA – Circus Maximus Tour: Madrid",
 	"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // optional, or null
@@ -1251,7 +1249,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"post": {
 		"id": 7,
@@ -1299,7 +1297,7 @@ The post with the given id, the same for everyone. The posts of banned artists a
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"post": {
 		"id": 7,
@@ -1373,7 +1371,7 @@ Lists the dates of every post by start time, one page at a time, optionally filt
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"dates": [
 		{
@@ -1428,7 +1426,7 @@ The date with the given id, the same for everyone. The dates of the posts of ban
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"date": {
 		"id": 12,
@@ -1466,7 +1464,7 @@ Lists the dates of a post by start time, one page at a time. The same for everyo
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"dates": [
 		{
@@ -1526,7 +1524,7 @@ Whether the user that owns the token likes the post with the given id.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"liked": true
 }
@@ -1608,7 +1606,7 @@ How many users like a post. The artist of the post also gets who they are: their
 
 For the artist of the post:
 
-```jsonc
+```json
 {
 	"likes": [
 		{
@@ -1629,7 +1627,7 @@ For the artist of the post:
 
 For anyone else, admins included:
 
-```jsonc
+```json
 {
 	"total": 312
 }
@@ -1666,7 +1664,7 @@ Makes the user that owns the token comment on the post with the given id, or rep
 
 ##### Body
 
-```jsonc
+```json
 {
 	"content": "What time does the show start?", // up to 2000 characters
 	"parent": null // optional, the id of a comment of the same post to reply to, or null
@@ -1678,7 +1676,7 @@ Makes the user that owns the token comment on the post with the given id, or rep
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"comment": {
 		"id": 123,
@@ -1717,7 +1715,7 @@ Lists the comments on a post that reply to no other comment, oldest first, one p
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"comments": [
 		{
@@ -1762,7 +1760,7 @@ The comment with the given id, the same for everyone. The comments of banned use
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"comment": {
 		"id": 123,
@@ -1799,7 +1797,7 @@ Lists the replies to a comment, oldest first, one page at a time. The same for e
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"replies": [
 		{
@@ -1870,7 +1868,7 @@ Whether the user that owns the token has been to the date with the given id, and
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"been": true,
 	"rating": 5 // 1 to 5, or null if not rated (or not been)
@@ -1904,7 +1902,7 @@ Marks that the user that owns the token has been to the date with the given id, 
 
 ##### Body
 
-```jsonc
+```json
 {
 	"rating": 5 // optional, 1 to 5, or null to not rate it
 }
@@ -1961,7 +1959,7 @@ Whether the user that owns the token wants to go to the date with the given id.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"wannago": true
 }
@@ -2044,7 +2042,7 @@ Makes the user that owns the token report the user with the given username.
 
 ##### Body
 
-```jsonc
+```json
 {
 	"reason": "Impersonating Travis Scott." // up to 1000 characters
 }
@@ -2054,7 +2052,7 @@ Makes the user that owns the token report the user with the given username.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"report": {
 		"id": 41,
@@ -2095,7 +2093,7 @@ Makes the user that owns the token report the post with the given id.
 
 ##### Body
 
-```jsonc
+```json
 {
 	"reason": "Same dates posted twice." // up to 1000 characters
 }
@@ -2105,7 +2103,7 @@ Makes the user that owns the token report the post with the given id.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"report": {
 		"id": 42,
@@ -2146,7 +2144,7 @@ Makes the user that owns the token report the comment with the given id.
 
 ##### Body
 
-```jsonc
+```json
 {
 	"reason": "Spam: ticket resale links." // up to 1000 characters
 }
@@ -2156,7 +2154,7 @@ Makes the user that owns the token report the comment with the given id.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"report": {
 		"id": 43,
@@ -2197,7 +2195,7 @@ Makes the user that owns the token report the date with the given id.
 
 ##### Body
 
-```jsonc
+```json
 {
 	"reason": "The WiZink Center is now called Movistar Arena." // up to 1000 characters
 }
@@ -2207,7 +2205,7 @@ Makes the user that owns the token report the date with the given id.
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"report": {
 		"id": 44,
@@ -2250,7 +2248,7 @@ Lists the reports made by users, newest first, one page at a time, optionally on
 
 ##### Example response
 
-```jsonc
+```json
 {
 	"reports": [
 		{
@@ -2312,7 +2310,7 @@ Deletes the report with the given id, once it is resolved.
 
 Every error is returned as `{ "error": "message" }`, with its HTTP status code. The message says what went wrong, for developers; it is not meant to be shown to users.
 
-```jsonc
+```json
 {
 	"error": "User not found"
 }
