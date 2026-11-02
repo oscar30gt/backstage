@@ -81,13 +81,13 @@ export default function ProfilePage() {
         <p>@{profile.username}</p>
         <FormError message={error} />
 
-        {isOwn && <ArtistRequest
-            state={artistRequest}
-            onRequested={(updated) => setArtistRequest(updated.artistRequest)}
-        />}
-
         {isOwn && own && <>
             <Button label="Log out" style="secondary" size="medium" onClick={logOut} />
+
+            <ArtistRequest
+                state={artistRequest}
+                onRequested={(updated) => setArtistRequest(updated.artistRequest)}
+            />
 
             <h2>Profile picture</h2>
             <AvatarForm avatar={profile.avatar} onSave={(avatar) => updateProfile((prev) => ({ ...prev, avatar }))} />

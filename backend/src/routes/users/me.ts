@@ -3,7 +3,7 @@
 import type { RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { deleteSupabaseUser } from "../../lib/supabase.ts";
-import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
+import { BAD_REQUEST_400, CONFLICT_409, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { UserDAO, type UserChanges, type UserVO } from "../../tables/users.ts";
 import { isNonemptyString, toProfile } from "./index.ts";
 
@@ -12,7 +12,25 @@ export const GET: RequestHandler = async (req, res) => {
     const authId: string = res.locals.userId;
     const user = await Database.asUser(authId, db => UserDAO.findByAuthId(db, authId, true));
     if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
-    res.json({ user: toProfile(user) });
+    res.json({ user: toMeProfile(user) });
+};
+
+/** POST — requests an artist profile without creating one */
+export const requestArtist: RequestHandler = async (req, res) => {
+    const authId: string = res.locals.userId;
+    const user = await Database.asUser(authId, async db => {
+        const current = await UserDAO.findByAuthId(db, authId, true);
+        if (!current) return null;
+        if (current.artistRequestStatus || current.artistRequestDate) {
+            throw new HttpError(CONFLICT_409, "Artist request already submitted");
+        }
+        const requested = await UserDAO.requestArtistByAuthId(db, authId, new Date());
+        if (requested) return requested;
+        throw new HttpError(CONFLICT_409, "Artist request already submitted");
+    });
+
+    if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
+    res.json({ user: toMeProfile(user) });
 };
 
 /** PATCH — changes only the fields sent. A null avatar removes it */
@@ -56,4 +74,12 @@ async function update(authId: string, changes: UserChanges): Promise<UserVO> {
     const user = await Database.asUser(authId, db => UserDAO.updateByAuthId(db, authId, changes));
     if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
     return user;
+}
+
+/** Converts a private user row to the profile returned to its owner. */
+function toMeProfile(user: UserVO) {
+    return {
+        ...toProfile(user),
+        artistRequest: user.artistRequestStatus ? "accepted" : user.artistRequestDate ? "pending" : null,
+    };
 }

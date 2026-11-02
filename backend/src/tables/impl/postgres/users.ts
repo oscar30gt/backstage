@@ -136,6 +136,16 @@ export class PgUserDAO implements UserDAO {
         ) > 0;
     }
 
+    async requestArtistByAuthId(db: Database, authId: string, date: Date): Promise<UserVO | null> {
+        return db.queryOne<UserVO>(
+            `UPDATE users
+             SET artist_request_date = $2
+             WHERE auth_id = $1 AND artist_request_date IS NULL AND NOT artist_request_status
+             RETURNING ${COLS}`,
+            [authId, date]
+        );
+    }
+
     async deleteByAuthId(db: Database, authId: string): Promise<boolean> {
         return await db.exec(`DELETE FROM users WHERE auth_id = $1`, [authId]) > 0;
     }

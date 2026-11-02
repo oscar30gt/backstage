@@ -150,6 +150,19 @@ describe("UserDAO", () => {
         }, HUGO);
     });
 
+    it("records an artist request without creating an artist", async () => {
+        await sequence(async db => {
+            await UserDAO.insert(db, hugo);
+            const requestDate = new Date("2026-11-02T18:00:00.000Z");
+
+            const requested = await UserDAO.requestArtistByAuthId(db, HUGO, requestDate);
+
+            expect(requested).toEqual({ ...hugo, artistRequestDate: requestDate });
+            expect(await ArtistDAO.findByUsername(db, "hugo")).toBeNull();
+            expect(await UserDAO.requestArtistByAuthId(db, HUGO, requestDate)).toBeNull();
+        }, HUGO);
+    });
+
     it("lists and changes administrators and banned users", async () => {
         await sequence(async db => {
             await setRLS(db, false);

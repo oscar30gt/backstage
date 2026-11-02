@@ -94,6 +94,9 @@ usersRouter.route("/me").all(requireAuth) // Before ":username", so "me" is not 
     .patch(me.PATCH)
     .put(me.PUT)
     .delete(me.DELETE);
-    
+
+usersRouter.route("/me/artist-request").all(requireAuth)
+    .post(me.requestArtist);
+
 usersRouter.route("/:username")
     .get(username.GET);

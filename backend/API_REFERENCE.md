@@ -86,7 +86,30 @@ The profile of the user that owns the token.
 	"user": {
 		"username": "string",
 		"name": "string",
-		"avatar": "string | null"
+		"avatar": "string | null",
+		"artistRequest": "pending | accepted | null"
+	}
+}
+```
+
+</details>
+
+<details>
+<summary>Request an artist profile — <code>POST /api/users/me/artist-request</code> 🔑</summary>
+
+Records a request for an artist profile. The user does not become an artist automatically;
+an administrator must review and accept the request later.
+
+The response is `200` with the pending request, `404` if the user has not signed up yet,
+or `409` if a request was already submitted or accepted.
+
+```json
+{
+	"user": {
+		"username": "string",
+		"name": "string",
+		"avatar": "string | null",
+		"artistRequest": "pending"
 	}
 }
 ```

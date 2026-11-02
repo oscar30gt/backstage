@@ -127,6 +127,9 @@ export interface UserDAO {
     /** Accepts or rejects a user's artist request. */
     setArtistRequestStatus(db: Database, username: string, status: boolean): Promise<boolean>;
 
+    /** Records an artist request if the user has not already requested one. */
+    requestArtistByAuthId(db: Database, authId: string, date: Date): Promise<UserVO | null>;
+
     /**
      * Inserts a new user
      * @throws DuplicateError if a user with that username or authentication account exists
