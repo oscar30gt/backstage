@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
         "10.*.*.*",
         "172.*.*.*"
     ],
+    experimental: {
+        // Thousands of icons behind one index: only the ones imported get loaded
+        optimizePackageImports: ["@hugeicons/core-free-icons"],
+    },
 };
 
 export default nextConfig;

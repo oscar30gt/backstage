@@ -1,0 +1,5 @@
+/* Sizes itself to the trigger, the content is placed against it */
+.backstage-menu {
+    display: inline-flex;
+    position: relative;
+}

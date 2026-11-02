@@ -27,6 +27,12 @@
     font-family: var(--font-dm-sans), sans-serif;
 }
 
+/* Tabler's glyphs sit 1/16 em above the middle of their box: this moves them back to the centre */
+.ti::before {
+    display: inline-block;
+    translate: 0 0.0625em;
+}
+
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,

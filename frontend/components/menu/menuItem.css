@@ -1,0 +1,44 @@
+.backstage-menu-item {
+    align-items: center;
+    background-color: transparent;
+    border: none;
+    /* The panel's radius minus its padding, so both curves follow each other */
+    border-radius: 10px;
+    color: var(--backstage-primary);
+    corner-shape: var(--backstage-corner-shape);
+    cursor: pointer;
+    display: flex;
+    font-size: 0.8125rem;
+    gap: 0.625rem;
+    line-height: 1.25rem;
+    padding: 0.5rem;
+    text-align: left;
+    white-space: nowrap;
+    width: 100%;
+
+    /* Same size and (synthesized bold) weight as the header buttons' icons */
+    i {
+        font-size: 1.375rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+}
+
+/* Only on devices that can hover, so it doesn't stay lit after a tap */
+@media (hover: hover) {
+    .backstage-menu-item:hover {
+        background-color: #ffffff14;
+    }
+}
+
+/* The focus is shown as the background, like a hover */
+.backstage-menu-item:focus-visible,
+.backstage-menu-item:active {
+    background-color: #ffffff20;
+    outline: none;
+}
+
+.backstage-menu-item:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

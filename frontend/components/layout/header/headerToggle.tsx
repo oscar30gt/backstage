@@ -1,0 +1,75 @@
+'use client';
+
+import { CSSProperties } from "react";
+import { HeaderButton } from "./headerButton";
+import "./headerToggle.css";
+
+/**
+ * Props of `HeaderToggle`.
+ */
+export interface HeaderToggleProps {
+
+    /** Tabler icon shown while off, e.g. `"star"`. */
+    icon: string;
+
+    /** Tabler icon shown while on. Defaults to `icon`. */
+    pressedIcon?: string;
+
+    /**
+     * While on, shows the filled version of `pressedIcon` (e.g. a solid star).
+     * Only for icons that have one in Tabler, like `star`, `heart` or `bookmark`.
+     */
+    pressedFilled?: boolean;
+
+    /** What it toggles. There's no visible text, so it's read by assistive tech and shown as a tooltip. */
+    label: string;
+
+    /** Whether it's on. */
+    pressed: boolean;
+
+    /** Called when clicked, with the new value. */
+    onToggle: (pressed: boolean) => void;
+
+    /** Any CSS color. While on, the icon takes it and the background a faded version. Defaults to white. */
+    accent?: string;
+
+    /** Greys it out and stops it from being clicked. */
+    disabled?: boolean;
+
+    /** Extra classes for the button. */
+    className?: string;
+}
+
+/**
+ * On/off `HeaderButton`, round and a bit smaller than the others (same icon size). On, the icon takes the accent color
+ * over a faded version of it. It doesn't keep its own state: the parent passes `pressed`
+ * and updates it in `onToggle`.
+ *
+ * @example
+ * <HeaderToggle icon="star" pressedFilled label="Favorite" accent="#f9da60"
+ *     pressed={favorite} onToggle={setFavorite} />
+ */
+export function HeaderToggle({
+    icon,
+    pressedIcon = icon,
+    pressedFilled = false,
+    label,
+    pressed,
+    onToggle,
+    accent,
+    disabled = false,
+    className = "",
+}: HeaderToggleProps) {
+
+    return <HeaderButton
+        icon={pressed ? pressedIcon : icon}
+        filled={pressed && pressedFilled}
+        label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        className={`backstage-header-toggle ${className}`.trim()}
+        // Left unset when not given, so headerButton.css's default applies
+        style={accent ? { "--header-button-accent": accent } as CSSProperties : undefined}
+        onClick={() => onToggle(!pressed)}
+    />;
+}

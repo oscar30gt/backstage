@@ -6,6 +6,7 @@ import { Avatar } from "../../../components/avatar";
 import { Button } from "../../../components/button";
 import { FormError } from "../../../components/forms/formError";
 import { useProfile } from "../../../hooks/useProfile";
+import { useScrollTint } from "../../../hooks/useScrollTint";
 import { Authentication, AuthUser } from "../../../lib/users";
 import { errorMessage } from "../../login/flow";
 import { AvatarForm } from "./components/avatarForm";
@@ -13,6 +14,11 @@ import { CredentialsForm } from "./components/credentialsForm";
 import { DeleteAccountButton } from "./components/deleteAccountButton";
 import { LoginOptions } from "./components/loginOptions";
 import "./page.css";
+import { Header } from "../../../components/layout/header/header";
+import { HeaderButton } from "../../../components/layout/header/headerButton";
+import { HeaderMenu } from "../../../components/layout/header/headerMenu";
+import { HeaderToggle } from "../../../components/layout/header/headerToggle";
+import { Menu } from "../../../components/menu/menu";
 
 /**
  * Profile of a user, `/u/:username`. On your own profile it also shows the account settings:
@@ -32,6 +38,11 @@ export default function ProfilePage() {
     // The logged in account, only when this is their own profile
     const [own, setOwn] = useState<AuthUser | null>(null);
     const [error, setError] = useState("");
+    // TEST: header buttons example, remove when the real header actions are in
+    const [starred, setStarred] = useState(false);
+
+    // Background in the avatar's color, darkening as the page scrolls
+    useScrollTint(profile?.avatarUrl);
 
     // Coming back from linking Google or Spotify, or from an email change link.
     // Only once per page load, even if React runs the effect twice (Strict Mode)
@@ -70,6 +81,18 @@ export default function ProfilePage() {
     }
 
     return <main id="user-profile">
+        {/* TEST: header buttons example, remove when the real header actions are in */}
+        <Header>
+            <HeaderToggle icon="star" pressedFilled label="Favorite" accent="#f9da60"
+                pressed={starred} onToggle={setStarred} />
+            {/* <HeaderButton icon="add-01" label="New post" onClick={() => console.log("New post")} /> */}
+            <HeaderMenu label="More options">
+                <Menu.Item icon="sent" onSelect={() => console.log("Share Profile")}>Share Profile</Menu.Item>
+                <Menu.Item icon="user-warning-01" onSelect={() => console.log("Report User")}>Report User</Menu.Item>
+                <Menu.Item icon="unavailable" onSelect={() => console.log("Block")}>Block @{profile.username}</Menu.Item>
+            </HeaderMenu>
+            {/* <HeaderButton icon="settings-02" label="New post" onClick={() => console.log("New post")} /> */}
+        </Header>
         <Avatar user={profile} size="large" />
         <h1>{profile.name}</h1>
         <p>@{profile.username}</p>
@@ -90,5 +113,8 @@ export default function ProfilePage() {
             <h2>Delete account</h2>
             <DeleteAccountButton />
         </>}
+
+        {/* For scroll testing */}
+        <div style={{ height: "100rem" }} />
     </main>;
 }
