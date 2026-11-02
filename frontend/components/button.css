@@ -42,23 +42,23 @@
 
 /* Sizes: small and medium fit their content, large takes the full width */
 .backstage-button[data-size="small"] {
-    padding: 0.25rem 0.5rem;
+    padding: 0.35rem 0.5rem;
     font-size: 0.75rem;
     border-radius: 10px;
     width: fit-content;
 }
 
 .backstage-button[data-size="medium"] {
-    padding: 0.35rem 0.75rem;
+    padding: 0.55rem 0.75rem;
     font-size: 0.875rem;
     border-radius: 12px;
     width: fit-content;
 }
 
 .backstage-button[data-size="large"] {
-    padding: 0.65rem 1rem;
+    padding: 0.85rem 1rem;
     font-size: 1rem;
-    border-radius: 14px;
+    border-radius: 15px;
     width: 100%;
 }
 
