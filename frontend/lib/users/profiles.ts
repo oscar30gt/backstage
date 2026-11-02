@@ -10,6 +10,8 @@ export interface UserProfile {
     name: string;
     /** Picture, or `null` if there is none. */
     avatar: string | null;
+    /** Artist application state, only returned for the logged-in user's profile. */
+    artistRequest?: "pending" | "accepted" | null;
 }
 
 /** Data to create a profile. */
@@ -66,6 +68,19 @@ export class Profiles {
      */
     static async update(changes: ProfileChanges): Promise<UserProfile> {
         const data = await request<ProfileResponse>("/users/me", { method: "PATCH", auth: true, body: changes });
+        if (!data) throw new ApiError("You have not signed up yet", 404);
+        return data.user;
+    }
+
+    /**
+     * Requests an artist profile. This only records the request; an administrator must
+     * accept it later before the user becomes an artist.
+     */
+    static async requestArtist(): Promise<UserProfile> {
+        const data = await request<ProfileResponse>("/users/me/artist-request", {
+            method: "POST",
+            auth: true,
+        });
         if (!data) throw new ApiError("You have not signed up yet", 404);
         return data.user;
     }

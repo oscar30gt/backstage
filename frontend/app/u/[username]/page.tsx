@@ -11,6 +11,7 @@ import { errorMessage } from "../../login/flow";
 import { AvatarForm } from "./components/avatarForm";
 import { CredentialsForm } from "./components/credentialsForm";
 import { DeleteAccountButton } from "./components/deleteAccountButton";
+import { ArtistRequest } from "./components/artistRequest";
 import { LoginOptions } from "./components/loginOptions";
 import "./page.css";
 
@@ -31,6 +32,7 @@ export default function ProfilePage() {
     const [me] = useProfile();
     // The logged in account, only when this is their own profile
     const [own, setOwn] = useState<AuthUser | null>(null);
+    const [artistRequest, setArtistRequest] = useState(me?.artistRequest ?? profile?.artistRequest);
     const [error, setError] = useState("");
 
     // Coming back from linking Google or Spotify, or from an email change link.
@@ -55,6 +57,10 @@ export default function ProfilePage() {
         return () => { current = false; };
     }, [isOwn]);
 
+    useEffect(() => {
+        setArtistRequest(me?.artistRequest ?? profile?.artistRequest);
+    }, [me?.artistRequest, profile?.artistRequest]);
+
     async function logOut() {
         await Authentication.logOut();
         router.push("/");
@@ -74,6 +80,11 @@ export default function ProfilePage() {
         <h1>{profile.name}</h1>
         <p>@{profile.username}</p>
         <FormError message={error} />
+
+        {isOwn && <ArtistRequest
+            state={artistRequest}
+            onRequested={(updated) => setArtistRequest(updated.artistRequest)}
+        />}
 
         {isOwn && own && <>
             <Button label="Log out" style="secondary" size="medium" onClick={logOut} />
