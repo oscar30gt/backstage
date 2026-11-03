@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "../../../../components/button";
-import { FormError } from "../../../../components/forms/formError";
-import { Profiles } from "../../../../lib/users";
-import { errorMessage } from "../../../login/flow";
+import { Button } from "../../../../../components/button";
+import { FormError } from "../../../../../components/forms/formError";
+import { Profiles } from "../../../../../lib/users";
+import { errorMessage } from "../../../../login/flow";
 
 /**
  * Deletes the logged in account straight away (no confirmation yet) and goes to the home page.

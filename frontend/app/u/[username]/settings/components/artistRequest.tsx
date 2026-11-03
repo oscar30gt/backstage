@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Button } from "../../../../components/button";
-import { FormError } from "../../../../components/forms/formError";
-import { Profiles, type ArtistRequest as Request } from "../../../../lib/users";
-import { errorMessage } from "../../../login/flow";
+import { Button } from "../../../../../components/button";
+import { FormError } from "../../../../../components/forms/formError";
+import { Profiles, type ArtistRequest as Request } from "../../../../../lib/users";
+import { errorMessage } from "../../../../login/flow";
 
 /**
  * Artist request of the logged user, for their own profile: ask admins for an artist profile,

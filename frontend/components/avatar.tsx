@@ -1,6 +1,6 @@
 'use client';
 
-import { CSSProperties, useState } from "react";
+import { useState } from "react";
 import { UserProfile } from "../lib/users";
 import "./avatar.css";
 
@@ -30,14 +30,14 @@ function gradientOf(username?: string | null) {
         "--avatar-hue-1": hue,
         "--avatar-hue-2": hue + 40 + (hash >>> 9) % 80,
         "--avatar-angle": `${(hash >>> 17) % 360}deg`,
-    } as CSSProperties;
+    } as CSSProperties;ile-page
 }
 
 /**
  * Round user picture. It makes no requests: pass the profile the page already has
  * (e.g. the author that comes with a comment).
  * - Their photo, if they have one.
- * - Without photo: the first letter of their name on a gradient, always the same for that user.
+ * - Without photo (or if it doesn't load): a gray silhouette, the same for every user.
  * - An empty dashed circle when there's no user (`null`).
  *
  * It's not a link: wrap it in one when it should lead somewhere.
@@ -48,7 +48,7 @@ function gradientOf(username?: string | null) {
  */
 export function Avatar({ user, size = "medium" }: AvatarProps) {
 
-    // The photo couldn't be shown (broken link): the gradient takes its place
+    // The photo couldn't be shown (broken link): the silhouette takes its place
     const [brokenSrc, setBrokenSrc] = useState<string>();
 
     const common = { className: "backstage-avatar", "data-size": size };

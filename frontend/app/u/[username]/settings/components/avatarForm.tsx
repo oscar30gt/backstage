@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ImagePicker } from "../../../../components/forms/imagePicker";
-import { FormError } from "../../../../components/forms/formError";
-import { errorMessage } from "../../../login/flow";
+import { ImagePicker } from "../../../../../components/forms/imagePicker";
+import { FormError } from "../../../../../components/forms/formError";
+import { errorMessage } from "../../../../login/flow";
 
 /** Props of `AvatarForm`. */
 export interface AvatarFormProps {

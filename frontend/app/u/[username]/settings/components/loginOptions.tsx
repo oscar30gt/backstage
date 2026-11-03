@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ProviderButton } from "../../../../components/providerButton";
-import { FormError } from "../../../../components/forms/formError";
-import { Authentication, OAuthProvider } from "../../../../lib/users";
-import { errorMessage } from "../../../login/flow";
+import { ProviderButton } from "../../../../../components/providerButton";
+import { FormError } from "../../../../../components/forms/formError";
+import { Authentication, OAuthProvider } from "../../../../../lib/users";
+import { errorMessage } from "../../../../login/flow";
 
 /** Props of `LoginOptions`. */
 export interface LoginOptionsProps {

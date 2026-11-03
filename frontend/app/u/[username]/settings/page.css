@@ -1,0 +1,10 @@
+/* Temporary page: just stacks everything in a narrow column */
+main#user-settings {
+    padding: 0 1rem 4rem;
+
+    form, > div {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+}
