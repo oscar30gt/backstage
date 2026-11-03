@@ -14,6 +14,8 @@ import { Modal } from "../../../components/modal/modal";
 import { ReportForm } from "./components/reportForm";
 import { useToast } from "../../../components/toast/toastContext";
 import "./page.css";
+import { FollowingSection } from "./components/followingSection";
+import { LikedPostsSection } from "./components/likedPostsSection";
 
 /**
  * Public profile of a non-artist user, `/u/:username`. On your own profile the header
@@ -29,7 +31,7 @@ export default function ProfilePage() {
     const [profile] = useProfile(username);
     // The logged in user, to know whether this profile is theirs
     const [me] = useProfile();
-    const isOwn = !!profile && !!me && me.username === profile.username;
+    const isOwn = profile && me ? me.username === profile.username : undefined;
     // Whether the report form is open. Hooks must come before the early returns below
     const [reporting, setReporting] = useState(false);
 
@@ -79,6 +81,9 @@ export default function ProfilePage() {
             <h1>{profile.name}</h1>
             <p className="username">@{profile.username}</p>
         </section>
+
+        <FollowingSection isOwn={isOwn} />
+        <LikedPostsSection isOwn={isOwn} profileName={profile.name} />
 
         <Modal open={reporting} onClose={() => setReporting(false)} title={`Report @${profile.username}`}>
             <ReportForm
