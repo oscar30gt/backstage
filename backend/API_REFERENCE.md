@@ -763,10 +763,10 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 {
 	"artists": [
 		{
-			"username": "teezotouchdown",
+			"username": "abeltesfaye",
 			"biography": null, // or text
-			"genres": ["hip hop", "rock"], // lowercase, may be empty
-			"city": "Beaumont", // or null
+			"genres": ["r&b", "pop"], // lowercase, may be empty
+			"city": "Toronto", // or null
 			"followers": 356 // banned followers are not counted
 		},
 		{
@@ -801,7 +801,7 @@ Users follow artists. Each user sees the artists it follows, and each artist see
 <details>
 <summary><h4>List who I follow — <code>GET /api/users/me/following</code> 🔑</h4></summary>
 
-Lists the artists followed by the user that owns the token, sorted by username, one page at a time. Banned artists are left out, and not counted.
+Lists the public profiles of the artists followed by the user that owns the token, sorted by username, one page at a time. Banned artists are left out, and not counted.
 
 ##### Headers
 
@@ -818,18 +818,14 @@ Lists the artists followed by the user that owns the token, sorted by username, 
 {
 	"following": [
 		{
-			"username": "teezotouchdown",
-			"biography": null, // or text
-			"genres": ["hip hop", "rock"], // lowercase, may be empty
-			"city": "Beaumont", // or null
-			"followers": 356 // banned followers are not counted
+			"username": "abeltesfaye",
+			"name": "The Weeknd",
+			"avatarUrl": "https://images.example.com/avatars/abeltesfaye.jpg" // or null
 		},
 		{
 			"username": "travisscott",
-			"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-			"genres": ["hip hop", "trap"], // lowercase, may be empty
-			"city": "Houston", // or null
-			"followers": 1284 // banned followers are not counted
+			"name": "Travis Scott",
+			"avatarUrl": null
 		}
 	],
 	"total": 14,
@@ -837,7 +833,7 @@ Lists the artists followed by the user that owns the token, sorted by username, 
 }
 ```
 
-`followers` is the number of users that follow each artist (banned ones are not counted).
+Each artist is given as its public user profile. Its artist profile is read with `GET /api/artists/:username`.
 
 `total` is the number of artists the user follows, counting every page. `nextCursor` is the username of the last artist of the page, or `null` on the last page.
 
@@ -1143,7 +1139,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 
 ##### Parameters
 
-- `artists` (query, optional): comma separated usernames (e.g. `travisscott,teezotouchdown`). Only the posts created by, or mentioning, at least one of these artists are listed.
+- `artists` (query, optional): comma separated usernames (e.g. `travisscott,abeltesfaye`). Only the posts created by, or mentioning, at least one of these artists are listed.
 - `genres` (query, optional): comma separated genres (e.g. `trap,rock`), ignoring case. Only the posts with one of these genres are listed.
 - `type` (query, optional): `tour` lists only the posts with several dates, and `single` only those with one.
 - `max_age_rating` (query, optional): an integer. Only the posts without age rating, or with one up to this age, are listed.

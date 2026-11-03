@@ -1,5 +1,5 @@
 // Calls every FollowingDAO method, as the app does (backstage_dev on sisinf_dev), and checks the result.
-// The lists of follows are read with ArtistDAO.search and UserDAO.search (see dao-artists and dao-users).
+// The lists of follows are read with UserDAO.search (see dao-users).
 
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";

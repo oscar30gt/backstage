@@ -61,9 +61,6 @@ export type ArtistFilter = {
 
     /** Only banned (true) or not banned (false) artists. Missing to list both */
     isBanned?: boolean;
-
-    /** Only the artists followed by the user with this username. Missing to list everyone */
-    followedBy?: string;
 }
 
 /** A search of artists, one page at a time */
@@ -90,9 +87,6 @@ export interface ArtistDAO {
 
     /** Finds an artist given its username, or null if there is none */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistDetails | null>;
-
-    /** Lists all artists, sorted by username */
-    findAll(db: Database, includeBanned?: boolean): Promise<ArtistVO[]>;
 
     /**
      * Lists the artists that match the search, sorted by username, one page at a time.

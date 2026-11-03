@@ -16,17 +16,16 @@ const DETAILS = `${COLS},
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("artists.username"));
 
-/** The artists a filter matches, using the placeholders $1 to $4 (see `filterParams`). Needs "users" joined */
+/** The artists a filter matches, using the placeholders $1 to $3 (see `filterParams`). Needs "users" joined */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
      AND ($2::text[] IS NULL OR artists.genres && $2)
      AND ($3::boolean IS NULL OR users.is_banned = $3)
-     AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.artist = artists.username AND f.follower = $4))
      AND ${hideBanned(includeBanned, "NOT users.is_banned")}`;
 
-/** The values of the placeholders $1 to $4 of `matches` */
-const filterParams = ({ query, genres, isBanned, followedBy }: ArtistFilter): unknown[] =>
-    [query === null ? null : contains(query), genres, isBanned ?? null, followedBy ?? null];
+/** The values of the placeholders $1 to $3 of `matches` */
+const filterParams = ({ query, genres, isBanned }: ArtistFilter): unknown[] =>
+    [query === null ? null : contains(query), genres, isBanned ?? null];
 
 /** PostgreSQL implementation of `ArtistDAO`. */
 export class PgArtistDAO implements ArtistDAO {
@@ -40,15 +39,11 @@ export class PgArtistDAO implements ArtistDAO {
         );
     }
 
-    async findAll(db: Database, includeBanned = false): Promise<ArtistVO[]> {
-        return db.query<ArtistVO>(`SELECT ${COLS} FROM artists WHERE ${visible(includeBanned)} ORDER BY username`);
-    }
-
     async search(db: Database, search: ArtistSearch, includeBanned = false): Promise<ArtistDetails[]> {
         return db.query<ArtistDetails>(
             `SELECT ${DETAILS} FROM artists JOIN users ON users.username = artists.username
-             WHERE ${matches(includeBanned)} AND ($5::text IS NULL OR artists.username > $5)
-             ORDER BY artists.username LIMIT $6`,
+             WHERE ${matches(includeBanned)} AND ($4::text IS NULL OR artists.username > $4)
+             ORDER BY artists.username LIMIT $5`,
             [...filterParams(search), search.after, search.limit]
         );
     }

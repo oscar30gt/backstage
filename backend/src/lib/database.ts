@@ -27,7 +27,7 @@ function getPool(): Pool {
  *
  * Usage:
  *
- *     const artists = await Database.transaction(db => ArtistDAO.findAll(db));
+ *     const artist = await Database.transaction(db => ArtistDAO.findByUsername(db, username));
  *
  *     await Database.transaction(async db => {
  *         await UserDAO.setArtistRequest(db, username, null, false);

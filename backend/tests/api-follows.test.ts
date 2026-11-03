@@ -14,22 +14,24 @@ const request = startApi();
 
 describe("GET /users/me/following", () => {
 
-    it("lists the artists the user follows, with the total", async () => {
+    it("lists the public profiles of the artists the user follows, with the total", async () => {
         await givenUsers(oscar, hugo, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await givenFollows(["oscar", "marco"], ["oscar", "hugo"], ["hugo", "marco"]);
         expect(await request("GET", "/users/me/following", { token: OSCAR })).toEqual({
-            status: 200, body: { following: [artist(hugoArtist, 1), artist(marcoArtist, 2)], total: 2, nextCursor: null },
+            status: 200, body: { following: [profile(hugo), profile(marco)], total: 2, nextCursor: null },
         });
         const first = await request("GET", "/users/me/following?limit=1", { token: OSCAR });
-        expect(first.body).toEqual({ following: [artist(hugoArtist, 1)], total: 2, nextCursor: "hugo" });
+        expect(first.body).toEqual({ following: [profile(hugo)], total: 2, nextCursor: "hugo" });
+        const second = await request("GET", "/users/me/following?limit=1&after=hugo", { token: OSCAR });
+        expect(second.body).toEqual({ following: [profile(marco)], total: 2, nextCursor: null });
     });
 
     it("hides banned artists", async () => {
         await givenUsers(oscar, { ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await givenFollows(["oscar", "hugo"], ["oscar", "marco"]);
-        expect((await request("GET", "/users/me/following", { token: OSCAR })).body).toEqual({ following: [artist(marcoArtist, 1)], total: 1, nextCursor: null });
+        expect((await request("GET", "/users/me/following", { token: OSCAR })).body).toEqual({ following: [profile(marco)], total: 1, nextCursor: null });
     });
 
     it("answers 401 without token, 403 to banned users and 404 if the user has not signed up", async () => {
@@ -48,7 +50,7 @@ describe("GET, POST and DELETE /artists/:username/follow", () => {
         expect(await request("GET", "/artists/hugo/follow", { token: OSCAR })).toEqual({ status: 200, body: { following: false } });
         expect(await request("POST", "/artists/hugo/follow", { token: OSCAR })).toEqual({ status: 204, body: null });
         expect((await request("GET", "/artists/hugo/follow", { token: OSCAR })).body).toEqual({ following: true });
-        expect((await request("GET", "/users/me/following", { token: OSCAR })).body.following).toEqual([artist(hugoArtist, 1)]);
+        expect((await request("GET", "/users/me/following", { token: OSCAR })).body.following).toEqual([profile(hugo)]);
         expect(await request("DELETE", "/artists/hugo/follow", { token: OSCAR })).toEqual({ status: 204, body: null });
         expect((await request("GET", "/artists/hugo/follow", { token: OSCAR })).body).toEqual({ following: false });
     });
