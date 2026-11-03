@@ -1,0 +1,59 @@
+.feed-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: var(--backstage-background, #000);
+}
+
+/* Barra de navegación superior */
+.feed-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    background-color: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.feed-search-input {
+    flex: 1;
+    max-width: 600px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--backstage-textfield-border, rgba(255, 255, 255, 0.2));
+    border-radius: 99px;
+    padding: 10px 20px;
+    color: var(--backstage-primary, #fff);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.feed-search-input:focus {
+    border-color: var(--backstage-primary, #fff);
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.feed-search-input::placeholder {
+    color: var(--backstage-textfield-label, rgba(255, 255, 255, 0.4));
+}
+
+/* Contenedor principal de los posts */
+/* Contenedor principal de los posts */
+.feed-scroll-container {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 40px;
+    padding: 32px 16px 80px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+}

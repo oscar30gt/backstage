@@ -20,9 +20,10 @@ export interface AvatarProps {
  * Gradient picked from a username (FNV-1a hash), so each user always gets the same one:
  * the first hue, how far the second one is from it, and the angle.
  */
-function gradientOf(username: string): CSSProperties {
+function gradientOf(username?: string | null) {
+    const safeUsername = username || ""; // Si es null o undefined, usa ""
     let hash = 0x811c9dc5;
-    for (const char of username) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+    for (const char of safeUsername) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
 
     const hue = hash % 360;
     return {
@@ -61,7 +62,7 @@ export function Avatar({ user, size = "medium" }: AvatarProps) {
         </div>;
     }
 
-    const initial = (user.name.trim() || user.username).charAt(0).toUpperCase();
+    const initial = (user.name?.trim() || user.username || "?").charAt(0).toUpperCase();
     return <div {...common} data-state="initial" role="img" aria-label={user.name} style={gradientOf(user.username)}>
         <span aria-hidden="true">{initial}</span>
     </div>;
