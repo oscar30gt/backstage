@@ -1,6 +1,6 @@
 'use client';
 
-import { CSSProperties, useState } from "react";
+import { useState } from "react";
 import { UserProfile } from "../lib/users";
 import "./avatar.css";
 
@@ -12,31 +12,15 @@ export interface AvatarProps {
     /** User whose picture is shown, or `null` for no user (e.g. logged out, or still loading). */
     user: UserProfile | null;
 
-    /** Diameter: 2rem, 3rem (the default) or 6rem. */
-    size?: "large" | "medium" | "small";
-}
-
-/**
- * Gradient picked from a username (FNV-1a hash), so each user always gets the same one:
- * the first hue, how far the second one is from it, and the angle.
- */
-function gradientOf(username: string): CSSProperties {
-    let hash = 0x811c9dc5;
-    for (const char of username) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
-
-    const hue = hash % 360;
-    return {
-        "--avatar-hue-1": hue,
-        "--avatar-hue-2": hue + 40 + (hash >>> 9) % 80,
-        "--avatar-angle": `${(hash >>> 17) % 360}deg`,
-    } as CSSProperties;
+    /** Diameter: 2rem, 3rem (the default), 6rem or 9rem. */
+    size?: "xlarge" | "large" | "medium" | "small";
 }
 
 /**
  * Round user picture. It makes no requests: pass the profile the page already has
  * (e.g. the author that comes with a comment).
  * - Their photo, if they have one.
- * - Without photo: the first letter of their name on a gradient, always the same for that user.
+ * - Without photo (or if it doesn't load): a gray silhouette, the same for every user.
  * - An empty dashed circle when there's no user (`null`).
  *
  * It's not a link: wrap it in one when it should lead somewhere.
@@ -47,7 +31,7 @@ function gradientOf(username: string): CSSProperties {
  */
 export function Avatar({ user, size = "medium" }: AvatarProps) {
 
-    // The photo couldn't be shown (broken link): the gradient takes its place
+    // The photo couldn't be shown (broken link): the silhouette takes its place
     const [brokenSrc, setBrokenSrc] = useState<string>();
 
     const common = { className: "backstage-avatar", "data-size": size };
@@ -61,8 +45,11 @@ export function Avatar({ user, size = "medium" }: AvatarProps) {
         </div>;
     }
 
-    const initial = (user.name.trim() || user.username).charAt(0).toUpperCase();
-    return <div {...common} data-state="initial" role="img" aria-label={user.name} style={gradientOf(user.username)}>
-        <span aria-hidden="true">{initial}</span>
+    return <div {...common} data-state="silhouette" role="img" aria-label={user.name}>
+        {/* Head and shoulders. The circle's overflow cuts the shoulders at the bottom */}
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="40" r="19" />
+            <ellipse cx="50" cy="100" rx="34" ry="27" />
+        </svg>
     </div>;
 }

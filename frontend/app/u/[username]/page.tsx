@@ -40,7 +40,7 @@ export default function ProfilePage() {
         </Header>
 
         <section className="identity">
-            <Avatar user={profile} size="large" />
+            <Avatar user={profile} size="xlarge" />
             <h1>{profile.name}</h1>
             <p className="username">@{profile.username}</p>
         </section>
