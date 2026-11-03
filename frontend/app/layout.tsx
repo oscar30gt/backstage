@@ -1,4 +1,5 @@
 import { DM_Sans } from "next/font/google";
+import { ToastProvider } from "../components/toast/toastContext";
 import "./layout.css";
 
 const dmSans = DM_Sans({
@@ -25,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode; })
                 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
                 <link rel="stylesheet" href="https://use.hugeicons.com/font/icons.css" />
             </head>
-            <body>{children}</body>
+            <body><ToastProvider>{children}</ToastProvider></body>
         </html>
     );
 }

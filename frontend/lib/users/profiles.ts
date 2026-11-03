@@ -263,4 +263,21 @@ export class Profiles {
         const data = await request<{ available: boolean }>(`/users/${encodeURIComponent(username)}/username-available`);
         return data?.available ?? false;
     }
+
+    /**
+     * Reports a user to the admins. Each user can report each other user once.
+     * @param reason why it's reported, 1 to 1000 characters.
+     * @throws {ApiError} 400 if the reason isn't valid or the user reports itself, 401 if nobody is
+     * logged in, 403 if the account is banned, 404 if there is no such user (or it is banned),
+     * 409 if the user was already reported by this one.
+     */
+    static async report(username: string, reason: string): Promise<void> {
+        const data = await request<unknown>(`/users/${encodeURIComponent(username)}/report`, {
+            method: "POST",
+            auth: true,
+            body: { reason },
+        });
+        // request() answers 404 with null instead of throwing
+        if (!data) throw new ApiError("User not found", 404);
+    }
 }

@@ -1,10 +1,18 @@
 'use client';
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Avatar } from "../../../components/avatar";
 import { Header } from "../../../components/layout/header/header";
 import { HeaderButton } from "../../../components/layout/header/headerButton";
 import { useProfile } from "../../../hooks/useProfile";
+import { HeaderMenu } from "../../../components/layout/header/headerMenu";
+import { Menu } from "../../../components/menu/menu";
+import { shareLink } from "../../../lib/share";
+import { useState } from "react";
+import { Button } from "../../../components/button";
+import { Modal } from "../../../components/modal/modal";
+import { ReportForm } from "./components/reportForm";
+import { useToast } from "../../../components/toast/toastContext";
 import "./page.css";
 
 /**
@@ -15,12 +23,34 @@ import "./page.css";
  */
 export default function ProfilePage() {
     const { username } = useParams<{ username: string }>();
-
+    const router = useRouter();
+    const toast = useToast();
     // undefined while loading, null when there's no such user
     const [profile] = useProfile(username);
     // The logged in user, to know whether this profile is theirs
     const [me] = useProfile();
     const isOwn = !!profile && !!me && me.username === profile.username;
+    // Whether the report form is open. Hooks must come before the early returns below
+    const [reporting, setReporting] = useState(false);
+
+    /** Shares the link to this profile. */
+    async function shareProfile() {
+        if (!profile) return;
+        try {
+            const result = await shareLink(`${window.location.origin}/u/${profile.username}`, profile.name);
+            // With the share sheet the device already gives feedback, a copy needs ours
+            if (result === "copied") toast("Link copied", { level: "success", icon: "checkmark-circle-02" });
+        } catch (e) {
+            console.error("Couldn't share the profile:", e);
+            toast("Couldn't share the profile", { level: "error", icon: "alert-circle" });
+        }
+    }
+
+    /** Opens the report form. Reporting needs a session, so without one it goes to the login. */
+    function openReport() {
+        if (me === null) router.push("/login");
+        else setReporting(true);
+    }
 
     if (profile === undefined) return <main id="user-profile">
         <Header />
@@ -34,9 +64,14 @@ export default function ProfilePage() {
 
     return <main id="user-profile">
         <Header>
-            {isOwn
+            {/* While we don't know who is looking, nothing: otherwise the "..." would flash before the gear */}
+            {me === undefined ? null : isOwn
                 ? <HeaderButton icon="settings-02" label="Settings" href={`/u/${profile.username}/settings`} />
-                : null /* Phase 3: the "..." menu of other users goes here */}
+                : <HeaderMenu label="More options">
+                    <Menu.Item icon="sent" onSelect={shareProfile}>Share Profile</Menu.Item>
+                    <Menu.Item icon="user-warning-01" onSelect={openReport}>Report User</Menu.Item>
+                    <Menu.Item icon="unavailable" onSelect={() => console.log("Block user")}>Block @{profile.username}</Menu.Item>
+                </HeaderMenu>}
         </Header>
 
         <section className="identity">
@@ -45,6 +80,15 @@ export default function ProfilePage() {
             <p className="username">@{profile.username}</p>
         </section>
 
-        {/* Phase 4: Following. Phase 5: Liked Posts */}
+        <Modal open={reporting} onClose={() => setReporting(false)} title={`Report @${profile.username}`}>
+            <ReportForm
+                username={profile.username}
+                onSent={() => {
+                    setReporting(false);
+                    toast(`@${profile.username} has been reported`, { level: "success", icon: "checkmark-circle-02" });
+                }}
+                onCancel={() => setReporting(false)}
+            />
+        </Modal>
     </main>;
 }
