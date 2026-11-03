@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useState, CSSProperties } from "react";
 import { UserProfile } from "../lib/users";
 import "./avatar.css";
 
@@ -30,7 +30,7 @@ function gradientOf(username?: string | null) {
         "--avatar-hue-1": hue,
         "--avatar-hue-2": hue + 40 + (hash >>> 9) % 80,
         "--avatar-angle": `${(hash >>> 17) % 360}deg`,
-    } as CSSProperties;ile-page
+    } as CSSProperties;
 }
 
 /**
