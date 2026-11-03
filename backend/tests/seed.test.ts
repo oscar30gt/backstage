@@ -26,7 +26,8 @@ describe("seed.sql", () => {
     it("leaves data the app can read", async () => {
         await Database.transaction(async tx => {
             expect((await UserDAO.findByUsername(tx, "oscar"))?.isAdmin).toBe(true);
-            expect((await ArtistDAO.findAll(tx)).map(a => a.username)).toEqual(["hugo", "marco"]);
+            const artists = await ArtistDAO.search(tx, { query: null, genres: null, limit: 100, after: null });
+            expect(artists.map(a => a.username)).toEqual(["hugo", "marco"]);
         });
     });
 });

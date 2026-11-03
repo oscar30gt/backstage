@@ -35,7 +35,7 @@ export type FollowingVO = {
 
 /**
  * Data Access Object (DAO) interface for the "following" table.
- * The lists of follows are read through `ArtistDAO.search` (followedBy) and `UserDAO.search` (follows).
+ * The lists of follows are read through `UserDAO.search` (follows and followedBy).
  */
 export interface FollowingDAO {
 

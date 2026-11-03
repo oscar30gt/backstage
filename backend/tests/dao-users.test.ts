@@ -105,6 +105,17 @@ describe("reads", () => {
         expect(await followers("oscar")).toEqual([]);
     });
 
+    it("lists only the artists followed by a user", async () => {
+        await givenUsers(oscar, hugo, marco);
+        await givenArtists(hugoArtist, marcoArtist);
+        await givenFollows(["oscar", "marco"], ["hugo", "marco"], ["marco", "hugo"]);
+        const followed = (follower: string) =>
+            tx(async db => usernames(await UserDAO.search(db, { query: null, limit: 10, after: null, followedBy: follower })));
+        expect(await followed("oscar")).toEqual(["marco"]);
+        expect(await followed("marco")).toEqual(["hugo"]);
+        expect(await followed("nobody")).toEqual([]);
+    });
+
     it("counts the users that match the filter on every page, without showing hidden users", async () => {
         await givenUsers(oscar, hugo, { ...marco, isBanned: true });
         await givenArtists(hugoArtist);
@@ -115,6 +126,7 @@ describe("reads", () => {
             expect(await UserDAO.count(db, { query: "MA" }, true)).toBe(2);
             expect(await UserDAO.count(db, { query: null, isBanned: true }, true)).toBe(1);
             expect(await UserDAO.count(db, { query: null, follows: "hugo" })).toBe(1);
+            expect(await UserDAO.count(db, { query: null, followedBy: "oscar" })).toBe(1);
             expect(await UserDAO.count(db, { query: "nobody" })).toBe(0);
         });
     });

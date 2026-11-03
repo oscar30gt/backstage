@@ -40,21 +40,12 @@ describe("reads", () => {
         expect(await tx(db => ArtistDAO.findByUsername(db, "nobody"))).toBeNull();
     });
 
-    it("lists every artist sorted by username", async () => {
-        await givenUsers(hugo, marco);
-        await givenArtists(marcoArtist, hugoArtist);
-        expect(await tx(db => ArtistDAO.findAll(db))).toEqual([hugoArtist, marcoArtist]);
-    });
-
     it("hides banned artists unless includeBanned is true", async () => {
         await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await tx(async db => {
             expect(await ArtistDAO.findByUsername(db, "hugo")).toBeNull();
-            expect(await ArtistDAO.findAll(db)).toEqual([marcoArtist]);
-
             expect(await ArtistDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugoArtist, followers: 0 });
-            expect(await ArtistDAO.findAll(db, true)).toEqual([hugoArtist, marcoArtist]);
         });
     });
 
@@ -81,17 +72,10 @@ describe("reads", () => {
         expect(await search({ genres: ["jazz"] })).toEqual([]);
     });
 
-    it("finds only the artists followed by a user", async () => {
-        await givenUsers(oscar, hugo, marco);
-        await givenArtists(hugoArtist, marcoArtist);
-        await givenFollows(["oscar", "marco"], ["hugo", "marco"]);
-        expect(await search({ followedBy: "oscar" })).toEqual(["marco"]);
-        expect(await search({ followedBy: "marco" })).toEqual([]);
-    });
-
     it("limits the page and starts it after a username", async () => {
         await givenUsers(hugo, marco);
-        await givenArtists(hugoArtist, marcoArtist);
+        await givenArtists(marcoArtist, hugoArtist);
+        expect(await search({})).toEqual(["hugo", "marco"]);
         expect(await search({ limit: 1 })).toEqual(["hugo"]);
         expect(await search({ after: "hugo" })).toEqual(["marco"]);
     });
@@ -107,14 +91,12 @@ describe("reads", () => {
     });
 
     it("counts the artists that match the filter on every page, without showing hidden artists", async () => {
-        await givenUsers(oscar, { ...hugo, isBanned: true }, marco);
+        await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
-        await givenFollows(["oscar", "hugo"], ["oscar", "marco"]);
         await tx(async db => {
             expect(await ArtistDAO.count(db, { query: null, genres: null })).toBe(1);
             expect(await ArtistDAO.count(db, { query: null, genres: null }, true)).toBe(2);
             expect(await ArtistDAO.count(db, { query: null, genres: ["rock"] }, true)).toBe(1);
-            expect(await ArtistDAO.count(db, { query: null, genres: null, followedBy: "oscar" })).toBe(1);
             expect(await ArtistDAO.count(db, { query: "nobody", genres: null })).toBe(0);
         });
     });
