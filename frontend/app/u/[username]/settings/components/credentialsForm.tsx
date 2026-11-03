@@ -1,9 +1,9 @@
 import { SubmitEvent, useState } from "react";
-import { Button } from "../../../../components/button";
-import { Textfield } from "../../../../components/forms/textfield";
-import { FormError } from "../../../../components/forms/formError";
-import { Authentication, CredentialChanges } from "../../../../lib/users";
-import { errorMessage } from "../../../login/flow";
+import { Button } from "../../../../../components/button";
+import { Textfield } from "../../../../../components/forms/textfield";
+import { FormError } from "../../../../../components/forms/formError";
+import { Authentication, CredentialChanges } from "../../../../../lib/users";
+import { errorMessage } from "../../../../login/flow";
 
 /** Props of `CredentialsForm`. */
 export interface CredentialsFormProps {

@@ -1,17 +1,29 @@
-/* Temporary page: just stacks everything in a narrow column */
 main#user-profile {
-    padding: 0 1rem;
+    padding: 0 1rem 2rem;
 
-    form, > div {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
+    .status {
+        margin-top: 3rem;
+        text-align: center;
     }
 
-    .backstage-avatar {
-        margin: 0 auto;
-        width: 210px;
-        height: 210px;
-        box-shadow: 0 0 0 1px #fffb, 0 0 50px #0004;
+    .identity {
+        align-items: center;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        margin-top: 0.5rem;
+    }
+
+    h1 {
+        font-size: 2.25rem;
+        letter-spacing: -1px;
+        margin: 0.75rem 0 0;
+        text-align: center;
+    }
+
+    .username {
+        color: var(--backstage-textfield-label);
+        font-size: 0.8rem;
+        margin: 0;
     }
 }
