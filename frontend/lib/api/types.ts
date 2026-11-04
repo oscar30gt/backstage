@@ -1,0 +1,814 @@
+// What the backend API sends and receives, as documented in `backend/API_REFERENCE.md`.
+// The shapes it returns keep the backend's names (`UserRes`, `PostRes`...). Each endpoint's own types
+// are named after its method in `API`: `<Method>Body`, `<Method>Query` and `<Method>Response`.
+// Endpoints answering 204 have no response type. Dates come as ISO strings.
+
+// ---- Shapes the API returns ----
+
+/** Public profile of a user. */
+export type UserRes = {
+
+    /** Unique handle. It can't be changed. */
+    username: string;
+
+    /** Display name. */
+    name: string;
+
+    /** Profile picture, or `null` if there is none. */
+    avatarUrl: string | null;
+};
+
+/** Public profile of a user, plus its moderation flags. Only admins get it. */
+export type ModeratedUserRes = UserRes & {
+
+    /** Whether the user is an admin. */
+    isAdmin: boolean;
+
+    /** Whether the user is banned. */
+    isBanned: boolean;
+};
+
+/** Account of the logged user: its public profile, its role and its settings. */
+export type AccountRes = UserRes & {
+
+    /** Whether the user is an admin. */
+    isAdmin: boolean;
+
+    /** Settings saved by the frontend, a JSON object of up to 4 KB. */
+    settings: Record<string, unknown>;
+};
+
+/** Request of a user to become an artist. Both fields are `null` if there is no request. */
+export type ArtistRequestRes = {
+
+    /** When it was made. */
+    creationDate: string | null;
+
+    /** `"pending"` while an admin reviews it, or `"rejected"`. */
+    status: "pending" | "rejected" | null;
+};
+
+/** Artist profile of a user. */
+export type ArtistRes = {
+
+    /** Username of the artist. */
+    username: string;
+
+    /** About the artist, or `null` if not set. */
+    biography: string | null;
+
+    /** Lowercase tags, may be empty. */
+    genres: string[];
+
+    /** Where the artist is from, or `null` if not set. */
+    city: string | null;
+
+    /** Number of followers, banned ones not counted. */
+    followers: number;
+};
+
+/** A point, in degrees. */
+export type LocationRes = {
+
+    /** Latitude, from -90 to 90. */
+    lat: number;
+
+    /** Longitude, from -180 to 180. */
+    lng: number;
+};
+
+/** A place where concerts take place. */
+export type VenueRes = {
+
+    /** Its id in the external API it is taken from. */
+    id: number;
+
+    /** Name of the place. */
+    name: string;
+
+    /** Where it is. */
+    location: LocationRes;
+};
+
+/** A post announcing one date (a single) or several (a tour). */
+export type PostRes = {
+
+    /** Id of the post. */
+    id: number;
+
+    /** Title of the post. */
+    title: string;
+
+    /** Text of the post, or `null` if there is none. */
+    description: string | null;
+
+    /** URL of the banner picture, or `null` if there is none. */
+    bannerUrl: string | null;
+
+    /** Hex color, e.g. `#8c5a2b`. */
+    themeColor: string;
+
+    /** Lowercase, or `null`. */
+    genre: string | null;
+
+    /** Minimum recommended age, 0 to 99, or `null`. */
+    ageRating: number | null;
+
+    /** Whether users can comment on it. */
+    commentsEnabled: boolean;
+
+    /** Username of the artist that created it. */
+    owner: string;
+
+    /** When it was created. */
+    creationDate: string;
+
+    /** Usernames of the mentioned artists, sorted. */
+    mentions: string[];
+
+    /** Number of dates, listed by `API.listPostDates`. */
+    dates: number;
+
+    /** Number of likes, listed by `API.getLikes`. */
+    likes: number;
+
+    /** Number of comments that reply to none, listed by `API.listPostComments`. */
+    comments: number;
+
+    /** Whether the logged user likes it. Always `false` when logged out. */
+    liked: boolean;
+};
+
+/** A date (concert) of a post. */
+export type DateRes = {
+
+    /** Id of the date. */
+    id: number;
+
+    /** Id of its post. */
+    post: number;
+
+    /** Id of its venue, or `null` if the venue was deleted. */
+    venue: number | null;
+
+    /** Local time of the venue, without time zone, e.g. `2024-07-30T21:00:00`. */
+    startTime: string;
+
+    /** When it ends, in the same format, or `null` if not set. */
+    endTime: string | null;
+
+    /** Cheapest ticket, or `null` if not set. */
+    minPrice: number | null;
+
+    /** Most expensive ticket, or `null` if not set. */
+    maxPrice: number | null;
+
+    /** Where to buy tickets, or `null` if not set. */
+    ticketsUrl: string | null;
+};
+
+/** A comment on a post, or a reply to another comment. */
+export type CommentRes = {
+
+    /** Id of the comment. */
+    id: number;
+
+    /** Text of the comment. */
+    content: string;
+
+    /** Username of who wrote it. */
+    author: string;
+
+    /** Id of the commented post. */
+    post: number;
+
+    /** Id of the comment it replies to, or `null`. */
+    parent: number | null;
+
+    /** When it was written. */
+    creationDate: string;
+
+    /** Number of replies, listed by `API.listReplies`. */
+    replies: number;
+};
+
+/** Kinds of things users can report. */
+export type TargetType = "user" | "post" | "comment" | "date";
+
+/** What a report is about: a single key, the kind of thing reported. */
+export type ReportTarget =
+    | {
+
+        /** Username of the reported user. */
+        user: string;
+    }
+    | {
+
+        /** Id of the reported post. */
+        post: number;
+    }
+    | {
+
+        /** Id of the reported comment. */
+        comment: number;
+    }
+    | {
+
+        /** Id of the reported date. */
+        date: number;
+    };
+
+/** A report made to the admins. */
+export type ReportRes = {
+
+    /** Id of the report. */
+    id: number;
+
+    /** Username of who made it. */
+    reporter: string;
+
+    /** Why it was reported. */
+    reason: string;
+
+    /** When it was made. */
+    creationDate: string;
+
+    /** What was reported. */
+    target: ReportTarget;
+};
+
+/** A user that has been to a date, and its rating. */
+export type BeenRes = {
+
+    /** Username of the user. */
+    username: string;
+
+    /** 1 to 5, or `null` if not rated. */
+    rating: number | null;
+};
+
+// ---- Shared by several endpoints ----
+
+/**
+ * One page of a list: its items under `Key`, how many there are counting every page, and the
+ * cursor of the next page.
+ */
+export type Page<Key extends string, Item, Cursor> = {
+
+    /** Items of the page, under the key the endpoint uses. */
+    [K in Key]: Item[];
+} & Count & {
+
+    /** Cursor of the next page, for `PageQuery.after`, or `null` on the last page. */
+    nextCursor: Cursor | null;
+};
+
+/** How many items a list has. Lists only their owner sees give just this to everyone else. */
+export type Count = {
+
+    /** How many there are, counting every page. */
+    total: number;
+};
+
+/** Average rating of a date, in both answers of `API.listBeens`. */
+export type AvgRating = {
+
+    /** Average of every rating given, or `null` if nobody rated it. */
+    avgRating: number | null;
+};
+
+/** Query parameters of every list. */
+export type PageQuery<Cursor> = {
+
+    /** Items per page, 1 to 100. Default 20. */
+    limit?: number;
+
+    /** The `nextCursor` of the previous page. Without it, the first page is returned. */
+    after?: Cursor;
+};
+
+/** A point as a query parameter: `lat,lng` in degrees, e.g. `40.4168,-3.7038`. */
+export type Coordinates = `${number},${number}`;
+
+/** A day as a query parameter: `YYYY-MM-DD`. */
+export type Day = string;
+
+/** Body of every report. */
+export type ReportBody = {
+
+    /** Why it's reported, 1 to 1000 characters. */
+    reason: string;
+};
+
+/** Response of every report. */
+export type ReportResponse = {
+
+    /** The new report. */
+    report: ReportRes;
+};
+
+// ---- Users ----
+
+/** Body of `API.signUp`. */
+export type SignUpBody = {
+
+    /** 3 to 30 lowercase letters, digits or underscores. */
+    username: string;
+
+    /** Up to 50 characters. */
+    name: string;
+
+    /** Up to 2048 characters, or `null` (the default) for none. */
+    avatarUrl?: string | null;
+};
+
+/** Response of `API.signUp`. */
+export type SignUpResponse = {
+
+    /** Public profile of the new user. */
+    user: UserRes;
+};
+
+/** Response of `API.getUser`. */
+export type GetUserResponse = {
+
+    /** Public profile of the user. Admins also get its moderation flags. */
+    user: UserRes | ModeratedUserRes;
+};
+
+/** Response of `API.getMyProfile`. */
+export type GetMyProfileResponse = {
+
+    /** Account of the logged user. */
+    user: AccountRes;
+};
+
+/** Body of `API.editMyProfile`. Send at least one field. Missing ones stay as they are. */
+export type EditMyProfileBody = {
+
+    /** New display name, up to 50 characters. */
+    name?: string;
+
+    /** New picture URL, up to 2048 characters, or `null` to remove it. */
+    avatarUrl?: string | null;
+
+    /** Only the keys to change: each one replaces the stored one, the rest are kept. */
+    settings?: Record<string, unknown>;
+};
+
+/** Response of `API.editMyProfile`. */
+export type EditMyProfileResponse = {
+
+    /** Account of the logged user, as saved. */
+    user: AccountRes;
+};
+
+/** Query of `API.listUsers`. */
+export type ListUsersQuery = PageQuery<string> & {
+
+    /** Text the username or the name must contain, ignoring case. */
+    q?: string;
+
+    /** Only banned users (`true`) or only the rest (`false`). Non-admins never see banned users. */
+    banned?: boolean;
+};
+
+/** Response of `API.listUsers`. Admins also get the moderation flags. */
+export type ListUsersResponse = Page<"users", UserRes | ModeratedUserRes, string>;
+
+/** Response of `API.checkUsername`. */
+export type CheckUsernameResponse = {
+
+    /** Whether nobody has the username, banned users included. */
+    available: boolean;
+};
+
+// ---- Moderation ----
+
+/** Response of `API.checkBan`. */
+export type CheckBanResponse = {
+
+    /** Whether the user is banned. */
+    isBanned: boolean;
+};
+
+/** Response of `API.checkAdmin`. */
+export type CheckAdminResponse = {
+
+    /** Whether the user is an admin. */
+    isAdmin: boolean;
+};
+
+// ---- Artist requests ----
+
+/** Response of `API.getMyArtistRequest`. */
+export type GetMyArtistRequestResponse = {
+
+    /** Artist request of the logged user. */
+    artistRequest: ArtistRequestRes;
+};
+
+/** Response of `API.getArtistRequest`. */
+export type GetArtistRequestResponse = {
+
+    /** Artist request of the user. */
+    artistRequest: ArtistRequestRes;
+};
+
+/** Response of `API.acceptArtistRequest`. */
+export type AcceptArtistRequestResponse = {
+
+    /** The new, empty artist profile. */
+    artist: ArtistRes;
+};
+
+// ---- Artists ----
+
+/** Response of `API.getArtist`. */
+export type GetArtistResponse = {
+
+    /** Artist profile of the user. */
+    artist: ArtistRes;
+};
+
+/** Response of `API.getMyArtistProfile`. */
+export type GetMyArtistProfileResponse = {
+
+    /** Artist profile of the logged user. */
+    artist: ArtistRes;
+};
+
+/** Body of `API.editMyArtistProfile`. Send at least one field. Missing ones stay as they are. */
+export type EditMyArtistProfileBody = {
+
+    /** New biography, or `null` to remove it. */
+    biography?: string | null;
+
+    /** Replaces the stored ones, saved trimmed, lowercase and without repeats. `[]` removes them all. */
+    genres?: string[];
+
+    /** New city, or `null` to remove it. */
+    city?: string | null;
+};
+
+/** Response of `API.editMyArtistProfile`. */
+export type EditMyArtistProfileResponse = {
+
+    /** Artist profile of the logged user, as saved. */
+    artist: ArtistRes;
+};
+
+/** Query of `API.listArtists`. */
+export type ListArtistsQuery = PageQuery<string> & {
+
+    /** Text the username or the name must contain, ignoring case. */
+    q?: string;
+
+    /** Only artists with at least one of these, ignoring case. */
+    genres?: string[];
+
+    /** Only banned artists (`true`) or only the rest (`false`). Non-admins never see banned artists. */
+    banned?: boolean;
+};
+
+/** Response of `API.listArtists`. */
+export type ListArtistsResponse = Page<"artists", ArtistRes, string>;
+
+// ---- Follows ----
+
+/** Query of `API.listFollowing`. */
+export type ListFollowingQuery = PageQuery<string>;
+
+/** Response of `API.listFollowing`: each artist as its public user profile. */
+export type ListFollowingResponse = Page<"following", UserRes, string>;
+
+/** Response of `API.checkFollow`. */
+export type CheckFollowResponse = {
+
+    /** Whether the logged user follows the artist. */
+    following: boolean;
+};
+
+/** Query of `API.getFollowers`. Only used for the artist. */
+export type GetFollowersQuery = PageQuery<string>;
+
+/** Response of `API.getFollowers`: the artist gets a page of its followers, anyone else only how many. */
+export type GetFollowersResponse = Page<"followers", UserRes, string> | Count;
+
+// ---- Venues ----
+
+/** Query of `API.listVenues`. */
+export type ListVenuesQuery = PageQuery<number> & {
+
+    /** Point to search around. Send it with `max_distance`. */
+    location?: Coordinates;
+
+    /** How far from `location`, in meters. Send it with `location`. */
+    max_distance?: number;
+};
+
+/** Response of `API.listVenues`. */
+export type ListVenuesResponse = Page<"venues", VenueRes, number>;
+
+/** Body of `API.createVenue`. */
+export type CreateVenueBody = {
+
+    /** Positive integer, its id in the external API. */
+    id: number;
+
+    /** Name of the place. */
+    name: string;
+
+    /** `lat` from -90 to 90, `lng` from -180 to 180. */
+    location: LocationRes;
+};
+
+/** Response of `API.createVenue`. */
+export type CreateVenueResponse = {
+
+    /** The new venue. */
+    venue: VenueRes;
+};
+
+/** Response of `API.getVenue`. */
+export type GetVenueResponse = {
+
+    /** The venue. */
+    venue: VenueRes;
+};
+
+// ---- Posts ----
+
+/** Query of `API.listPosts`. */
+export type ListPostsQuery = PageQuery<number> & {
+
+    /** Only posts created by, or mentioning, one of these usernames. */
+    artists?: string[];
+
+    /** Only posts with one of these genres, ignoring case. */
+    genres?: string[];
+
+    /** `tour`: several dates. `single`: one. */
+    type?: "tour" | "single";
+
+    /** Only posts without age rating, or up to this one. */
+    max_age_rating?: number;
+
+    /** Only posts created this day (UTC) or later. */
+    created_after?: Day;
+
+    /** Only posts created this day (UTC) or earlier. */
+    created_before?: Day;
+};
+
+/** Response of `API.listPosts`. */
+export type ListPostsResponse = Page<"posts", PostRes, number>;
+
+/** A date of a new post, in `CreatePostBody`. */
+export type CreatePostDateBody = {
+
+    /** Id of an existing venue. */
+    venue: number;
+
+    /** `YYYY-MM-DDTHH:MM[:SS]`, local time of the venue. */
+    startTime: string;
+
+    /** Same format, not before `startTime`, or `null`. */
+    endTime?: string | null;
+
+    /** 0 to 32767, or `null`. */
+    minPrice?: number | null;
+
+    /** 0 to 32767, not below `minPrice`, or `null`. */
+    maxPrice?: number | null;
+
+    /** Up to 2048 characters, or `null`. */
+    ticketsUrl?: string | null;
+};
+
+/** Body of `API.createPost`. */
+export type CreatePostBody = {
+
+    /** Title of the post. */
+    title: string;
+
+    /** Hex color, e.g. `#8c5a2b`. */
+    themeColor: string;
+
+    /** 1 to 100. They can't be changed later. */
+    dates: CreatePostDateBody[];
+
+    /** Text of the post, or `null` (the default). */
+    description?: string | null;
+
+    /** Up to 2048 characters, or `null`. */
+    bannerUrl?: string | null;
+
+    /** Saved trimmed and lowercase, or `null`. */
+    genre?: string | null;
+
+    /** 0 to 99, or `null`. */
+    ageRating?: number | null;
+
+    /** Default `true`. */
+    commentsEnabled?: boolean;
+
+    /** Usernames of up to 20 artists, not including yourself. */
+    mentions?: string[];
+};
+
+/** Response of `API.createPost`. */
+export type CreatePostResponse = {
+
+    /** The new post. */
+    post: PostRes;
+};
+
+/** Response of `API.getPost`. */
+export type GetPostResponse = {
+
+    /** The post. */
+    post: PostRes;
+};
+
+// ---- Dates ----
+
+/** Query of `API.listDates`. */
+export type ListDatesQuery = PageQuery<number> & {
+
+    /** Only dates at this venue. */
+    venue?: number;
+
+    /** Point to search around. Send it with `max_distance`. */
+    location?: Coordinates;
+
+    /** How far from `location`, in meters. Send it with `location`. */
+    max_distance?: number;
+
+    /** Only dates starting this day or later, local time of the venue. */
+    starts_after?: Day;
+
+    /** Only dates starting this day or earlier, local time of the venue. */
+    starts_before?: Day;
+};
+
+/** Response of `API.listDates`. */
+export type ListDatesResponse = Page<"dates", DateRes, number>;
+
+/** Response of `API.getDate`. */
+export type GetDateResponse = {
+
+    /** The date. */
+    date: DateRes;
+};
+
+/** Query of `API.listPostDates`. */
+export type ListPostDatesQuery = PageQuery<number>;
+
+/** Response of `API.listPostDates`. */
+export type ListPostDatesResponse = Page<"dates", DateRes, number>;
+
+// ---- Likes ----
+
+/** Response of `API.checkLike`. */
+export type CheckLikeResponse = {
+
+    /** Whether the logged user likes the post. */
+    liked: boolean;
+};
+
+/** Query of `API.getLikes`. Only used for the artist of the post. */
+export type GetLikesQuery = PageQuery<string>;
+
+/** Response of `API.getLikes`: the artist of the post gets a page of who likes it, anyone else only how many. */
+export type GetLikesResponse = Page<"likes", UserRes, string> | Count;
+
+/** Query of `API.listMyLikedPosts`. */
+export type ListMyLikedPostsQuery = PageQuery<number>;
+
+/** Response of `API.listMyLikedPosts`: `liked` is `true` in every post. */
+export type ListMyLikedPostsResponse = Page<"posts", PostRes, number>;
+
+/** Query of `API.listLikedPosts`. */
+export type ListLikedPostsQuery = PageQuery<number>;
+
+/** Response of `API.listLikedPosts`: `liked` tells whether the logged user (not the listed one) likes each post. */
+export type ListLikedPostsResponse = Page<"posts", PostRes, number>;
+
+// ---- Comments ----
+
+/** Body of `API.commentOnPost`. */
+export type CommentOnPostBody = {
+
+    /** 1 to 2000 characters. */
+    content: string;
+
+    /** Id of a comment of the same post to reply to, or `null` (the default). */
+    parent?: number | null;
+};
+
+/** Response of `API.commentOnPost`. */
+export type CommentOnPostResponse = {
+
+    /** The new comment. */
+    comment: CommentRes;
+};
+
+/** Query of `API.listPostComments`. */
+export type ListPostCommentsQuery = PageQuery<number>;
+
+/** Response of `API.listPostComments`: only the comments that reply to none. */
+export type ListPostCommentsResponse = Page<"comments", CommentRes, number>;
+
+/** Response of `API.getComment`. */
+export type GetCommentResponse = {
+
+    /** The comment. */
+    comment: CommentRes;
+};
+
+/** Query of `API.listReplies`. */
+export type ListRepliesQuery = PageQuery<number>;
+
+/** Response of `API.listReplies`. */
+export type ListRepliesResponse = Page<"replies", CommentRes, number>;
+
+// ---- Been and wanna go ----
+
+/** Response of `API.checkBeen`. */
+export type CheckBeenResponse = {
+
+    /** Whether the logged user marked the date as been. */
+    been: boolean;
+
+    /** 1 to 5, or `null` if not rated (or not been). */
+    rating: number | null;
+};
+
+/** Body of `API.markBeen`. */
+export type MarkBeenBody = {
+
+    /** 1 to 5, or `null` (the default) to not rate it. */
+    rating?: number | null;
+};
+
+/** Response of `API.checkWannaGo`. */
+export type CheckWannaGoResponse = {
+
+    /** Whether the logged user wants to go to the date. */
+    wannago: boolean;
+};
+
+/** Query of `API.listBeens`. Only used for the artist of the post. */
+export type ListBeensQuery = PageQuery<string>;
+
+/**
+ * Response of `API.listBeens`: the artist of the post gets a page of who has been and their
+ * ratings, anyone else only how many. Both get the average rating.
+ */
+export type ListBeensResponse = (Page<"beens", BeenRes, string> | Count) & AvgRating;
+
+/** Query of `API.listWannaGos`. Only used for the artist of the post. */
+export type ListWannaGosQuery = PageQuery<string>;
+
+/** Response of `API.listWannaGos`: the artist of the post gets a page of usernames, anyone else only how many. */
+export type ListWannaGosResponse = Page<"wannagos", string, string> | Count;
+
+// ---- Reports ----
+
+/** Body of `API.reportUser`. */
+export type ReportUserBody = ReportBody;
+
+/** Response of `API.reportUser`. */
+export type ReportUserResponse = ReportResponse;
+
+/** Body of `API.reportPost`. */
+export type ReportPostBody = ReportBody;
+
+/** Response of `API.reportPost`. */
+export type ReportPostResponse = ReportResponse;
+
+/** Body of `API.reportComment`. */
+export type ReportCommentBody = ReportBody;
+
+/** Response of `API.reportComment`. */
+export type ReportCommentResponse = ReportResponse;
+
+/** Body of `API.reportDate`. */
+export type ReportDateBody = ReportBody;
+
+/** Response of `API.reportDate`. */
+export type ReportDateResponse = ReportResponse;
+
+/** Query of `API.listReports`. */
+export type ListReportsQuery = PageQuery<number> & {
+
+    /** Only reports of this kind of target. */
+    type?: TargetType;
+
+    /** Only reports of this target: a username for `user`, an id for the rest. Send it with `type`. */
+    target_id?: string | number;
+};
+
+/** Response of `API.listReports`. */
+export type ListReportsResponse = Page<"reports", ReportRes, number>;

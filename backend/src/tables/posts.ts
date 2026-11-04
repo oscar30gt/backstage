@@ -60,7 +60,8 @@ export type PostVO = {
 export type NewPost = Omit<PostVO, "id" | "creationDate">;
 
 /**
- * A post with its mentions and the number of its concerts, likes and comments, read in the same query.
+ * A post with its mentions, the number of its concerts, likes and comments, and whether the viewer
+ * likes it, read in the same query.
  */
 export type PostDetails = PostVO & {
 
@@ -75,6 +76,9 @@ export type PostDetails = PostVO & {
 
     /** Number of comments on the post that reply to none. Those of banned users are not counted */
     commentCount: number;
+
+    /** Whether the viewer (the user making the request) likes the post. False without a viewer */
+    liked: boolean;
 }
 
 
@@ -110,6 +114,19 @@ export type PostSearch = PostFilter & {
     after: number | null;
 }
 
+/** A search of the posts a user likes, one page at a time */
+export type LikedPostSearch = {
+
+    /** Username of the user that likes the posts */
+    likedBy: string;
+
+    /** Maximum number of posts in the page */
+    limit: number;
+
+    /** Id of the post after whose like the page starts, or null for the first page */
+    after: number | null;
+}
+
 
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
@@ -117,26 +134,42 @@ export type PostSearch = PostFilter & {
 /**
  * Data Access Object (DAO) interface for the "posts" table.
  * Reads hide banned users and their content, unless includeBanned is true.
- * Lists are sorted by id, newest first.
+ * Lists are sorted by id, newest first, but the liked posts, sorted by like date.
+ * Reads take the username of the viewer (the user making the request), to tell whether it likes each
+ * post: without one (null), it likes none.
  */
 export interface PostDAO {
 
     // ---- Reads ----
 
     /** Finds a post given its id, with its mentions and number of concerts, or null if there is none */
-    findById(db: Database, id: number, includeBanned?: boolean): Promise<PostDetails | null>;
+    findById(db: Database, id: number, includeBanned?: boolean, viewer?: string | null): Promise<PostDetails | null>;
 
     /**
      * Lists the posts that match the search, with their mentions and number of concerts, one page at a time.
      * @returns the list of posts
      */
-    search(db: Database, search: PostSearch): Promise<PostDetails[]>;
+    search(db: Database, search: PostSearch, viewer?: string | null): Promise<PostDetails[]>;
 
     /**
      * Counts the posts that match the filter, on every page.
      * @returns the number of posts
      */
     count(db: Database, filter: PostFilter): Promise<number>;
+
+    /**
+     * Lists the posts a user likes, the latest liked first, one page at a time. The page starts after the
+     * like of the post `after`: if the user no longer likes it, the page is empty.
+     * The posts of banned artists are hidden.
+     * @returns the list of posts
+     */
+    searchLiked(db: Database, search: LikedPostSearch, viewer?: string | null): Promise<PostDetails[]>;
+
+    /**
+     * Counts the posts a user likes, on every page. The posts of banned artists are not counted.
+     * @returns the number of posts
+     */
+    countLiked(db: Database, username: string): Promise<number>;
 
     // ---- Writes ----
 

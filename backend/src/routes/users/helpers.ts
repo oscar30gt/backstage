@@ -120,12 +120,20 @@ export async function findUser(db: Database, username: string, includeBanned = t
 }
 
 /**
+ * The user making the request, for the public routes (behind `optionalAuth`) that depend on who asks.
+ * Banned users and those that have not signed up yet are not found: they act as if they were not logged in.
+ * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
+ * @returns the user, or null if there is none
+ */
+export async function findViewer(db: Database, authId: string | undefined): Promise<UserVO | null> {
+    return authId === undefined ? null : UserDAO.findByAuthId(db, authId);
+}
+
+/**
  * Whether the user making the request is an admin, for the public routes that show more to admins.
- * Banned admins are not: they act as if they were not logged in.
+ * Banned admins are not: they act as if they were not logged in (see `findViewer`).
  * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
  */
 export async function viewerIsAdmin(db: Database, authId: string | undefined): Promise<boolean> {
-    if (authId === undefined) return false;
-    const viewer = await UserDAO.findByAuthId(db, authId);
-    return viewer?.isAdmin ?? false;
+    return (await findViewer(db, authId))?.isAdmin ?? false;
 }

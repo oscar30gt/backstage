@@ -4,15 +4,18 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { FORBIDDEN_403, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { PostDAO } from "../../../tables/posts.ts";
-import { findMe, viewerIsAdmin } from "../../users/helpers.ts";
+import { findMe, findViewer } from "../../users/helpers.ts";
 import { findPost, toPostRes } from "../helpers.ts";
 
 /**
- * The post, the same for everyone. The posts of banned artists are found only by admins.
+ * The post, the same for everyone but liked, which tells whether the user making the request likes it.
+ * The posts of banned artists are found only by admins.
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
-    const post = await Database.transaction(async db =>
-        findPost(db, req.params.id, await viewerIsAdmin(db, res.locals.userId)));
+    const post = await Database.transaction(async db => {
+        const viewer = await findViewer(db, res.locals.userId);
+        return findPost(db, req.params.id, viewer?.isAdmin ?? false, viewer?.username ?? null);
+    });
     res.json({ post: toPostRes(post) });
 };
 

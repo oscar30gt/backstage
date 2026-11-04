@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import logo from "../../assets/logo/logo.png";
 import { SlideStage } from "../../components/animation/slideStage";
-import { AuthUser, UserProfile } from "../../lib/users";
+import { AuthUser } from "../../lib/supabase/authentication";
+import type { UserRes } from "../../lib/api/types";
 import { Typewriter } from "./components/typewriter";
 import { useStepTransition } from "./hooks/useStepTransition";
 import { useProviderReturn } from "./hooks/useProviderReturn";
@@ -32,7 +33,7 @@ import "./page.css";
  *   on, with the error and without animations, as if it never left.
  *
  * A normal visit opens on welcome, or goes to the home page if already logged in with a profile.
- * A session without a profile is closed there (see `Profiles.current`): only logging in here
+ * A session without a profile is closed there (see `Account.current`): only logging in here
  * again leads to the profile screens. After logging in (email and password, or coming back
  * from Google, Spotify or a confirmation email) it asks `/me` for the profile: with one it ends
  * on done, without one (`/me` gave 404) it asks for it in the profile and genres screens.
@@ -69,7 +70,7 @@ export default function LoginPage() {
      * Shows the screen after logging in: the greeting if the account has a profile,
      * or the profile screens if not (prefilled with the provider's name and picture, if any).
      */
-    const continueWith = (user: AuthUser, profile: UserProfile | null, show: (step: Step) => void) => {
+    const continueWith = (user: AuthUser, profile: UserRes | null, show: (step: Step) => void) => {
         if (profile) {
             const name = firstName(profile.name);
             setDoneTitle(name ? `Good to see you again, ${name}` : "Good to see you again");

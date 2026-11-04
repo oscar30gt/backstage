@@ -11,6 +11,3 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The auth id the token belongs to: the token itself, or null if it is not a uuid */
 export const getSupabaseUser = vi.fn(async (token: string): Promise<string | null> => UUID.test(token) ? token : null);
-
-/** Records the deleted accounts. Make it throw with `mockRejectedValueOnce` to test a failure */
-export const deleteSupabaseUser = vi.fn(async (_id: string): Promise<void> => {});

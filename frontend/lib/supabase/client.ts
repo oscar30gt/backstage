@@ -1,15 +1,18 @@
+// Internal to `lib/supabase`: only `authentication.ts` and `images.ts` use the client.
+
 import { createClient, Session, SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * The app's only Supabase client, shared by the modules that talk to it (`Authentication`, `Avatars`).
+ * The app's only Supabase client, shared by the modules next to it (`Authentication`, `ImageStorage`).
  * Pages never import this: they use those modules instead.
- * Static only: the client is created the first time it's needed and reused afterwards, since
- * several clients on the same storage would compete for the session.
+ * Static only: the client is created the first time it's needed, and that one is used for the
+ * rest of the page's life, since several clients on the same storage would compete for the session.
  *
  * Browser only.
  */
 export class Supabase {
 
+    /** The client, once created. */
     private static instance: SupabaseClient | null = null;
 
     private constructor() { }

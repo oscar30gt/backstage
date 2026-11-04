@@ -2,7 +2,7 @@ import { SubmitEvent, useState } from "react";
 import { Button } from "../../../../../components/button";
 import { Textfield } from "../../../../../components/forms/textfield";
 import { FormError } from "../../../../../components/forms/formError";
-import { Authentication, CredentialChanges } from "../../../../../lib/users";
+import { Authentication, CredentialChanges } from "../../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../../login/flow";
 
 /** Props of `CredentialsForm`. */

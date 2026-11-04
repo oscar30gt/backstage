@@ -1,8 +1,7 @@
 import { SubmitEvent, useState } from "react";
 import { Button } from "../../../../components/button";
 import { FormError } from "../../../../components/forms/formError";
-import { Profiles } from "../../../../lib/users";
-import { ApiError } from "../../../../lib/users/api";
+import { API, ApiError } from "../../../../lib/api/endpoints";
 import { errorMessage } from "../../../login/flow";
 import "./reportForm.css";
 
@@ -43,7 +42,7 @@ export function ReportForm({ username, onSent, onCancel }: ReportFormProps) {
         setSending(true);
         setError("");
         try {
-            await Profiles.report(username, reason.trim());
+            await API.reportUser(username, { reason: reason.trim() });
             onSent();
         } catch (e) {
             setError(reportError(e));

@@ -8,7 +8,7 @@ Users log in with Supabase in the frontend, which gets them a session token. End
 
 - 🔑 The endpoint requires a token. Without one, or with an invalid one, it answers `401`.
 - 🛡️ The endpoint is for admins only. It answers `401` like when a token is missing or invalid, and `403` if the user is not an admin.
-- Unmarked endpoints are public. Some of them show more to admins: those read the token if one is sent, and answer `401` if it is invalid.
+- Unmarked endpoints are public. Some of them show more to admins, or tell whether the user making the request likes each post: those read the token if one is sent, and answer `401` if it is invalid.
 
 Banned users act as if they were not logged in: endpoints that require authorization answer `403`. Public endpoints can still be used.
 
@@ -198,9 +198,9 @@ Send at least one of the fields.
 <details>
 <summary><h4>Delete my profile — <code>DELETE /api/users/me</code> 🔑</h4></summary>
 
-Deletes the profile of the user that owns the token (settings included), everything that depends on it (artist profile, posts, comments, follows...), and its Supabase Auth account. If the Supabase Auth account cannot be deleted, nothing is deleted.
+Deletes the profile of the user that owns the token (settings included) and everything that depends on it (artist profile, posts, comments, follows...).
 
-If the user has no profile yet, only the Supabase Auth account is deleted. The frontend uses this to discard the account Supabase creates when someone logs in with Google or Spotify without having signed up.
+Its Supabase Auth account is kept: logging in with it again leads to signing up again with `POST /api/users`.
 
 ##### Headers
 
@@ -208,9 +208,10 @@ If the user has no profile yet, only the Supabase Auth account is deleted. The f
 
 ##### Response codes
 
-- `204`: the profile and the Supabase Auth account were deleted. Returns nothing.
+- `204`: the profile was deleted. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
 
 </details>
 
@@ -1130,12 +1131,16 @@ Deletes the venue with the given id. Its dates (concerts) are kept, without venu
 
 ### Posts
 
-Artists announce concerts in posts. A post has one date (a single) or several (a tour), and each date is a concert at a venue, read with the [Dates](#dates) endpoints. Everyone sees the same posts. The posts of banned artists are left out of every list, and only admins find them by id.
+Artists announce concerts in posts. A post has one date (a single) or several (a tour), and each date is a concert at a venue, read with the [Dates](#dates) endpoints. Everyone sees the same posts, except for `liked`, which tells whether the user making the request likes each one (see [Likes](#likes)). The posts of banned artists are left out of every list, and only admins find them by id.
 
 <details>
 <summary><h4>List posts — <code>GET /api/posts</code></h4></summary>
 
 Lists posts, newest first, one page at a time, optionally filtered. Everyone gets the same list: the posts of banned artists are left out, even for admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request likes each post.
 
 ##### Parameters
 
@@ -1167,7 +1172,8 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 			"mentions": [], // usernames of the mentioned artists, may be empty
 			"dates": 2,
 			"likes": 312,
-			"comments": 27
+			"comments": 27,
+			"liked": false // always false without a token
 		}
 	],
 	"total": 48,
@@ -1175,7 +1181,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 }
 ```
 
-`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
+`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
 
 `total` is the number of posts that match, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page.
 
@@ -1183,6 +1189,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 
 - `200`: returns one page of posts, how many match in total, and the cursor of the next page.
 - `400`: `limit` or `max_age_rating` is not an integer, `after` is not a positive integer, a date is not valid, `type` is not `tour` or `single`, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
 
 </details>
 
@@ -1261,12 +1268,13 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 		"mentions": [], // usernames of the mentioned artists, may be empty
 		"dates": 2,
 		"likes": 0,
-		"comments": 0
+		"comments": 0,
+		"liked": false
 	}
 }
 ```
 
-`owner` is the user making the request, and `creationDate` is now. `mentions` are the usernames of the mentioned artists, sorted. `dates` is the number of dates created, and `likes` and `comments` are `0`.
+`owner` is the user making the request, and `creationDate` is now. `mentions` are the usernames of the mentioned artists, sorted. `dates` is the number of dates created, `likes` and `comments` are `0`, and `liked` is `false`.
 
 ##### Response codes
 
@@ -1281,11 +1289,11 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 <details>
 <summary><h4>Get a post — <code>GET /api/posts/:id</code></h4></summary>
 
-The post with the given id, the same for everyone. The posts of banned artists are only found by admins.
+The post with the given id, the same for everyone except for `liked`. The posts of banned artists are only found by admins.
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether it likes the post.
 
 ##### Parameters
 
@@ -1309,12 +1317,13 @@ The post with the given id, the same for everyone. The posts of banned artists a
 		"mentions": [], // usernames of the mentioned artists, may be empty
 		"dates": 2,
 		"likes": 312,
-		"comments": 27
+		"comments": 27,
+		"liked": false // always false without a token
 	}
 }
 ```
 
-`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`.
+`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
 
 ##### Response codes
 
@@ -1503,7 +1512,7 @@ Lists the dates of a post by start time, one page at a time. The same for everyo
 
 ### Likes
 
-Users like posts. Each user sees whether it likes a post, and the artist of a post sees who likes it; everyone else, admins included, only sees how many likes a post has.
+Users like posts. Each user sees whether it likes a post (also in `liked` of every post), and the artist of a post sees who likes it; everyone else, admins included, only sees how many likes a post has. The posts a user likes are public: anyone can list them.
 
 <details>
 <summary><h4>Check my like — <code>GET /api/posts/:id/like</code> 🔑</h4></summary>
@@ -1637,6 +1646,118 @@ For anyone else, admins included:
 - `400`: `limit` is not an integer, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 - `404`: there is no post with that id, or its artist is banned.
+
+</details>
+
+<details>
+<summary><h4>List my liked posts — <code>GET /api/users/me/liked-posts</code> 🔑</h4></summary>
+
+Lists the posts liked by the user that owns the token, the latest liked first, one page at a time. The posts of banned artists are left out, and not counted.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `limit` (query, optional): posts per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"posts": [
+		{
+			"id": 7,
+			"title": "UTOPIA – Circus Maximus Tour: Madrid",
+			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+			"themeColor": "#8c5a2b", // hex color
+			"genre": "hip hop", // lowercase, or null
+			"ageRating": null, // 0 to 99, or null
+			"commentsEnabled": true,
+			"owner": "travisscott",
+			"creationDate": "2024-05-14T10:00:00.000Z",
+			"mentions": [], // usernames of the mentioned artists, may be empty
+			"dates": 2,
+			"likes": 312,
+			"comments": 27,
+			"liked": true // always true here
+		}
+	],
+	"total": 9,
+	"nextCursor": 7 // null on the last page
+}
+```
+
+Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is always `true`, as the user likes every post listed.
+
+`total` is the number of posts the user likes, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page. The next page starts after the like of that post: if the user unlikes it (or it is deleted) before then, the next page comes back empty.
+
+##### Response codes
+
+- `200`: returns one page of the posts the user likes, how many it likes in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
+
+</details>
+
+<details>
+<summary><h4>List a user's liked posts — <code>GET /api/users/:username/liked-posts</code></h4></summary>
+
+Lists the posts liked by the user with the given username, the latest liked first, one page at a time. Likes are public, so anyone can list them. The posts of banned artists are left out, and not counted. Banned users are only found by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether it likes each post.
+
+##### Parameters
+
+- `username` (path): the username of the user.
+- `limit` (query, optional): posts per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"posts": [
+		{
+			"id": 7,
+			"title": "UTOPIA – Circus Maximus Tour: Madrid",
+			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+			"themeColor": "#8c5a2b", // hex color
+			"genre": "hip hop", // lowercase, or null
+			"ageRating": null, // 0 to 99, or null
+			"commentsEnabled": true,
+			"owner": "travisscott",
+			"creationDate": "2024-05-14T10:00:00.000Z",
+			"mentions": [], // usernames of the mentioned artists, may be empty
+			"dates": 2,
+			"likes": 312,
+			"comments": 27,
+			"liked": false // whether the user making the request likes it, always false without a token
+		}
+	],
+	"total": 9,
+	"nextCursor": 7 // null on the last page
+}
+```
+
+Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is `true` if the user making the request (not the one in the path) likes the post: it is always `false` without a token, or for banned users.
+
+`total` is the number of posts the user likes, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page. The next page starts after the like of that post: if the user unlikes it (or it is deleted) before then, the next page comes back empty.
+
+##### Response codes
+
+- `200`: the user was found. Returns one page of the posts it likes, how many it likes in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `404`: there is no user with that username, or it is banned and the user making the request is not an admin.
 
 </details>
 

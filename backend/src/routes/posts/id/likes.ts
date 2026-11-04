@@ -5,7 +5,7 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { UserDAO, type UserFilter } from "../../../tables/users.ts";
 import { parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { toProfile } from "../../users/helpers.ts";
+import { findViewer, toProfile } from "../../users/helpers.ts";
 import { findPost } from "../helpers.ts";
 
 /**
@@ -17,9 +17,7 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const pageSize = parseLimit(limit);
 
     const body = await Database.transaction(async db => {
-        // Banned viewers are not found: they act as if they were not logged in
-        const authId: string | undefined = res.locals.userId;
-        const viewer = authId === undefined ? null : await UserDAO.findByAuthId(db, authId);
+        const viewer = await findViewer(db, res.locals.userId);
         const post = await findPost(db, req.params.id);
 
         const filter: UserFilter = { query: null, likes: post.id };

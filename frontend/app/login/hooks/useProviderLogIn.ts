@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Authentication, OAuthProvider } from "../../../lib/users";
+import { Authentication, OAuthProvider } from "../../../lib/supabase/authentication";
 import { errorMessage, ProviderStep, rememberProviderStep } from "../flow";
 
 /**

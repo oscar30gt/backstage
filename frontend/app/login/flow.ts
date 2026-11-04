@@ -13,7 +13,7 @@ export type Step =
  * that ask for them keep them and use them right away.
  */
 export interface ProfileForm {
-    /** Unique username, see `Profiles.USERNAME_PATTERN`. Kept in lowercase as typed. */
+    /** Unique username, see `Account.USERNAME_PATTERN`. Kept in lowercase as typed. */
     username: string;
     /** Full name. Optional: the username is used when it's empty, see `displayName`. */
     name: string;
@@ -22,7 +22,7 @@ export interface ProfileForm {
     /**
      * Picture URL. Starts as the one given by Google or Spotify, if any. A picked one is a local
      * URL, only uploaded when the profile is created (so pictures picked and then changed
-     * aren't), and then replaced by its Supabase URL.
+     * aren't), see `Account.create`.
      */
     avatarUrl: string | null;
 }

@@ -1,11 +1,12 @@
-// Helpers shared by the routes under /api/posts. Not a route: it only converts, validates and finds posts.
+// Helpers shared by the routes that show posts (under /api/posts, and the liked posts of a user).
+// Not a route: it only converts, validates, finds and lists posts.
 
 import type { Database } from "../../lib/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import type { NewConcert } from "../../tables/concerts.ts";
 import { PostDAO, type NewPost, type PostDetails } from "../../tables/posts.ts";
 import { toGenres } from "../artists/helpers.ts";
-import { parseId } from "../pagination.ts";
+import { parseId, toPage } from "../pagination.ts";
 import { isNonemptyString } from "../users/helpers.ts";
 
 
@@ -13,7 +14,8 @@ import { isNonemptyString } from "../users/helpers.ts";
 
 
 /**
- * What the API shows of a post: the same for everyone.
+ * What the API shows of a post: the same for everyone, but liked, which tells whether the user making
+ * the request likes it (false if anonymous).
  */
 export type PostRes = {
     id: number;
@@ -30,18 +32,57 @@ export type PostRes = {
     dates: number;
     likes: number;
     comments: number;
+    liked: boolean;
 };
 
 /**
- * Converts a post with its mentions and number of concerts, likes and comments to what the API shows of a post.
+ * Converts a post with its mentions, number of concerts, likes and comments, and whether the viewer
+ * likes it, to what the API shows of a post.
  */
 export function toPostRes(post: PostDetails): PostRes {
     return {
         id: post.id, title: post.title, description: post.description, bannerUrl: post.bannerUrl, themeColor: post.themeColor,
         genre: post.genre, ageRating: post.ageRating, commentsEnabled: post.commentsEnabled, owner: post.owner,
         creationDate: post.creationDate, mentions: post.mentions,
-        dates: post.concertCount, likes: post.likeCount, comments: post.commentCount,
+        dates: post.concertCount, likes: post.likeCount, comments: post.commentCount, liked: post.liked,
     };
+}
+
+/** A page of posts, as the routes that list posts respond */
+export type PostPage = {
+
+    /** The posts of the page */
+    posts: PostRes[];
+
+    /** Number of posts that match, on every page */
+    total: number;
+
+    /** Id of the last post of the page, to ask for the next one, or null if it is the last */
+    nextCursor: number | null;
+};
+
+/**
+ * Converts the posts read for a page to the page the routes respond.
+ * @param posts the posts read: one more than `pageSize` tells that there is a next page
+ * @param total number of posts that match, on every page
+ */
+export function toPostPage(posts: PostDetails[], pageSize: number, total: number): PostPage {
+    const page = toPage(posts, pageSize, "id");
+    return { posts: page.rows.map(toPostRes), total, nextCursor: page.nextCursor };
+}
+
+/**
+ * One page of the posts a user likes, the latest liked first, and how many it likes on every page.
+ * Shared by the routes of the liked posts of a user.
+ * @param after id of the post after whose like the page starts, or null for the first page
+ * @param viewer username of the user making the request, to tell whether it likes each post, or null if anonymous
+ */
+export async function listLikedPosts(
+    db: Database, username: string, pageSize: number, after: number | null, viewer: string | null
+): Promise<PostPage> {
+    // One post more than asked tells whether there is a next page
+    const posts = await PostDAO.searchLiked(db, { likedBy: username, limit: pageSize + 1, after }, viewer);
+    return toPostPage(posts, pageSize, await PostDAO.countLiked(db, username));
 }
 
 // -------- Validation -----------------------------------------------------------------
@@ -152,11 +193,12 @@ export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; ment
 /**
  * The post in the path. Used by the routes under /api/posts/:id.
  * @param includeBanned whether the posts of banned artists are found too
+ * @param viewer username of the user making the request, to tell whether it likes the post, or null
  * @throws HttpError 404 if there is no such post, or the id is not a positive integer
  */
-export async function findPost(db: Database, id: string, includeBanned = false): Promise<PostDetails> {
+export async function findPost(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<PostDetails> {
     const postId = parseId(id);
-    const post = postId === null ? null : await PostDAO.findById(db, postId, includeBanned);
+    const post = postId === null ? null : await PostDAO.findById(db, postId, includeBanned, viewer);
     if (!post) throw new HttpError(NOT_FOUND_404, "Post not found");
     return post;
 }

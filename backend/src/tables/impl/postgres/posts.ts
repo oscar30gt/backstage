@@ -1,5 +1,5 @@
 import type { Database } from "../../../lib/database.ts";
-import type { NewPost, PostDAO, PostDetails, PostFilter, PostSearch, PostVO } from "../../posts.ts";
+import type { LikedPostSearch, NewPost, PostDAO, PostDetails, PostFilter, PostSearch, PostVO } from "../../posts.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 
 
@@ -14,11 +14,26 @@ const DETAILS = `${COLS},
           WHERE m.post = posts.id AND ${userNotBanned("m.artist")} ORDER BY m.artist) AS mentions,
     (SELECT count(*) FROM concerts c WHERE c.post = posts.id) AS "concertCount",
     (SELECT count(*) FROM likes l WHERE l.post = posts.id AND ${userNotBanned("l.username")}) AS "likeCount",
-    (SELECT count(*) FROM comments c WHERE c.post = posts.id AND c.parent IS NULL AND ${userNotBanned("c.author")}) AS "commentCount"`;
+    (SELECT count(*) FROM comments c WHERE c.post = posts.id AND c.parent IS NULL AND ${userNotBanned("c.author")}) AS "commentCount",
+    viewer_like.username IS NOT NULL AS liked`;
+
+/**
+ * Joins the posts with the like of the viewer whose username is the placeholder `viewer` (e.g. 2 for $2),
+ * if any. Read with `DETAILS`, which tells from it whether the viewer likes each post. A null viewer
+ * matches no like: likes always have a username.
+ */
+const joinViewerLike = (viewer: number): string =>
+    `LEFT JOIN likes viewer_like ON viewer_like.post = posts.id AND viewer_like.username = $${viewer}`;
 
 /** Hides the posts of banned artists */
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, userNotBanned("posts.owner"));
+
+/** The liked posts, each with its like (liker). Filtered with `LIKED_BY` */
+const LIKED = `likes liker JOIN posts ON posts.id = liker.post`;
+
+/** The posts of `LIKED` that the user whose username is $1 likes, hiding those of banned artists */
+const LIKED_BY = `liker.username = $1 AND ${visible(false)}`;
 
 /**
  * The posts a filter matches, using the placeholders $1 to $6 (see `filterParams`).
@@ -44,24 +59,40 @@ export class PgPostDAO implements PostDAO {
 
     // ---- Reads ----
 
-    async findById(db: Database, id: number, includeBanned = false): Promise<PostDetails | null> {
+    async findById(db: Database, id: number, includeBanned = false, viewer: string | null = null): Promise<PostDetails | null> {
         return db.queryOne<PostDetails>(
-            `SELECT ${DETAILS} FROM posts WHERE id = $1 AND ${visible(includeBanned)}`,
-            [id]
+            `SELECT ${DETAILS} FROM posts ${joinViewerLike(2)} WHERE posts.id = $1 AND ${visible(includeBanned)}`,
+            [id, viewer]
         );
     }
 
-    async search(db: Database, search: PostSearch): Promise<PostDetails[]> {
+    async search(db: Database, search: PostSearch, viewer: string | null = null): Promise<PostDetails[]> {
         return db.query<PostDetails>(
-            `SELECT ${DETAILS} FROM posts
+            `SELECT ${DETAILS} FROM posts ${joinViewerLike(9)}
              WHERE ${MATCHES} AND ($7::bigint IS NULL OR posts.id < $7)
              ORDER BY posts.id DESC LIMIT $8`,
-            [...filterParams(search), search.after, search.limit]
+            [...filterParams(search), search.after, search.limit, viewer]
         );
     }
 
     async count(db: Database, filter: PostFilter): Promise<number> {
         const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM posts WHERE ${MATCHES}`, filterParams(filter));
+        return row!.count;
+    }
+
+    async searchLiked(db: Database, search: LikedPostSearch, viewer: string | null = null): Promise<PostDetails[]> {
+        // The page starts after the like of the post $2. If the user no longer likes it, the page is empty
+        return db.query<PostDetails>(
+            `SELECT ${DETAILS} FROM ${LIKED} ${joinViewerLike(4)}
+             WHERE ${LIKED_BY} AND ($2::bigint IS NULL OR (liker.creation_date, liker.post) <
+                    (SELECT l.creation_date, l.post FROM likes l WHERE l.username = $1 AND l.post = $2))
+             ORDER BY liker.creation_date DESC, liker.post DESC LIMIT $3`,
+            [search.likedBy, search.after, search.limit, viewer]
+        );
+    }
+
+    async countLiked(db: Database, username: string): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM ${LIKED} WHERE ${LIKED_BY}`, [username]);
         return row!.count;
     }
 

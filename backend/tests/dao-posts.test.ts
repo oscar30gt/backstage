@@ -7,7 +7,7 @@ import {
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
-import { PostDAO, type PostFilter, type PostSearch } from "../src/tables/posts.ts";
+import { PostDAO, type LikedPostSearch, type PostFilter, type PostSearch } from "../src/tables/posts.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
 const testDb = useTestDatabase(import.meta.url);
@@ -38,7 +38,7 @@ describe("reads", () => {
         const later = { ...ebroConcert, startTime: "2027-02-01T20:00:00" };
         const id = await givenPost(hugoPost, [later, ebroConcert], ["marco"]);
         const post = await tx(db => PostDAO.findById(db, id));
-        expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concertCount: 2, likeCount: 0, commentCount: 0 });
+        expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concertCount: 2, likeCount: 0, commentCount: 0, liked: false });
         expect(await tx(db => PostDAO.findById(db, id + 1))).toBeNull();
     });
 
@@ -120,6 +120,25 @@ describe("reads", () => {
         expect(await search({ type: "single" })).toEqual([single]);
     });
 
+    it("tells whether the viewer likes each post, and that nobody does without a viewer", async () => {
+        await givenArtistsAndVenue();
+        await givenUsers(oscar);
+        const liked = await givenPost(hugoPost);
+        const other = await givenPost(hugoPost);
+        await tx(db => LikeDAO.insert(db, "oscar", liked));
+        await tx(async db => {
+            const likes = async (viewer?: string | null) =>
+                (await PostDAO.search(db, { ...ALL, limit: 10, after: null }, viewer)).map(p => [p.id, p.liked]);
+            expect(await likes("oscar")).toEqual([[other, false], [liked, true]]);
+            expect(await likes("marco")).toEqual([[other, false], [liked, false]]);
+            expect(await likes(null)).toEqual([[other, false], [liked, false]]);
+            expect(await likes()).toEqual([[other, false], [liked, false]]);
+            expect((await PostDAO.findById(db, liked, false, "oscar"))?.liked).toBe(true);
+            expect((await PostDAO.findById(db, liked, false, "marco"))?.liked).toBe(false);
+            expect((await PostDAO.findById(db, liked))?.liked).toBe(false);
+        });
+    });
+
     it("counts the posts that match the filter, on every page", async () => {
         await givenArtistsAndVenue();
         await givenPost(hugoPost);
@@ -127,6 +146,76 @@ describe("reads", () => {
         await tx(async db => {
             expect(await PostDAO.count(db, ALL)).toBe(2);
             expect(await PostDAO.count(db, { ...ALL, genres: ["rock"] })).toBe(1);
+        });
+    });
+});
+
+describe("liked posts", () => {
+
+    /** The ids of the posts the user likes, in a page of 10 */
+    const searchLiked = (likedBy: string, search: Partial<LikedPostSearch> = {}): Promise<number[]> =>
+        tx(async db => (await PostDAO.searchLiked(db, { likedBy, limit: 10, after: null, ...search })).map(p => p.id));
+
+    /** Makes the user like the posts, each one in its own transaction: the later, the newer its like */
+    const like = async (username: string, ...posts: number[]) => {
+        for (const post of posts) await tx(db => LikeDAO.insert(db, username, post));
+    };
+
+    it("lists the posts a user likes, the latest liked first, limiting the page and starting it after a post", async () => {
+        await givenArtistsAndVenue();
+        await givenUsers(oscar);
+        const first = await givenPost(hugoPost);
+        const second = await givenPost(hugoPost);
+        await givenPost(hugoPost);
+        await like("oscar", second, first);
+        expect(await searchLiked("oscar")).toEqual([first, second]);
+        expect(await searchLiked("oscar", { limit: 1 })).toEqual([first]);
+        expect(await searchLiked("oscar", { after: first })).toEqual([second]);
+        expect(await searchLiked("marco")).toEqual([]);
+    });
+
+    it("breaks ties between likes of the same moment by post id, newest first", async () => {
+        await givenArtistsAndVenue();
+        await givenUsers(oscar);
+        const first = await givenPost(hugoPost);
+        const second = await givenPost(hugoPost);
+        // In one transaction, both likes get the same creation date
+        await tx(async db => {
+            await LikeDAO.insert(db, "oscar", first);
+            await LikeDAO.insert(db, "oscar", second);
+        });
+        expect(await searchLiked("oscar")).toEqual([second, first]);
+        expect(await searchLiked("oscar", { after: second })).toEqual([first]);
+    });
+
+    it("gives an empty page after a post the user no longer likes", async () => {
+        await givenArtistsAndVenue();
+        await givenUsers(oscar);
+        const first = await givenPost(hugoPost);
+        const second = await givenPost(hugoPost);
+        await like("oscar", first, second);
+        await tx(db => LikeDAO.delete(db, "oscar", second));
+        expect(await searchLiked("oscar", { after: second })).toEqual([]);
+    });
+
+    it("tells whether the viewer likes each post, hides and does not count the posts of banned artists", async () => {
+        await givenArtistsAndVenue();
+        await givenUsers(oscar);
+        const hugos = await givenPost(hugoPost);
+        const marcos = await givenPost({ ...hugoPost, owner: "marco" });
+        await like("oscar", hugos, marcos);
+        await like("hugo", hugos);
+        await tx(async db => {
+            const liked = async (viewer?: string | null) =>
+                (await PostDAO.searchLiked(db, { likedBy: "oscar", limit: 10, after: null }, viewer)).map(p => [p.id, p.liked]);
+            expect(await liked("oscar")).toEqual([[marcos, true], [hugos, true]]);
+            expect(await liked("hugo")).toEqual([[marcos, false], [hugos, true]]);
+            expect(await liked()).toEqual([[marcos, false], [hugos, false]]);
+            expect(await PostDAO.countLiked(db, "oscar")).toBe(2);
+            expect(await PostDAO.countLiked(db, "marco")).toBe(0);
+            await UserDAO.setBanned(db, "marco", true);
+            expect(await liked("oscar")).toEqual([[hugos, true]]);
+            expect(await PostDAO.countLiked(db, "oscar")).toBe(1);
         });
     });
 });

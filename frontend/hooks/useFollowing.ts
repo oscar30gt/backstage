@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Artist, Artists } from "../lib/artists";
+import { API } from "../lib/api/endpoints";
+import type { UserRes } from "../lib/api/types";
 
 interface FollowingState {
-    artists: Artist[];
+    artists: UserRes[];
     nextCursor: string | null;
     loading: boolean;
     loadingMore: boolean;
@@ -30,7 +31,7 @@ export function useFollowing(enabled = true) {
         }
 
         const id = ++requestId.current;
-        Artists.getFollowing()
+        API.listFollowing()
             .then(page => {
                 if (id !== requestId.current) return;
                 setState({
@@ -59,7 +60,7 @@ export function useFollowing(enabled = true) {
         loadingMoreRef.current = true;
         setState(prev => ({ ...prev, loadingMore: true, error: null }));
         try {
-            const page = await Artists.getFollowing({ after: state.nextCursor });
+            const page = await API.listFollowing({ after: state.nextCursor });
             setState(prev => ({
                 ...prev,
                 artists: [...prev.artists, ...page.following],

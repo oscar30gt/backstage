@@ -41,6 +41,12 @@ Run once, as `postgres`:
 2. Run `ddl.sql`.
 3. Optionally, run `seed.sql` on the dev schema to test that everything works. It refuses to run on production.
 
+### Pictures (src/storage.sql)
+
+Pictures (profile pictures, post banners...) live in Supabase Storage, not in the schemas: one public `images` bucket, with a folder per user named after its auth id. Anyone can list them; only the owner can change its folder.
+
+Run `storage.sql` once, as `postgres`. It creates the bucket and its policies.
+
 ## Starting again
 
 `drop.sql` drops every entity in the current schema. Only runs on `sisinf_dev`, never on production.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, CSSProperties } from "react";
-import { UserProfile } from "../lib/users";
+import type { UserRes } from "../lib/api/types";
 import "./avatar.css";
 
 /**
@@ -10,7 +10,7 @@ import "./avatar.css";
 export interface AvatarProps {
 
     /** User whose picture is shown, or `null` for no user (e.g. logged out, or still loading). */
-    user: UserProfile | null;
+    user: UserRes | null;
 
     /** Diameter: 2rem, 3rem (the default) or 6rem. */
     size?: "large" | "medium" | "small";

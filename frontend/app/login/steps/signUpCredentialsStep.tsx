@@ -5,7 +5,7 @@ import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 import { ProviderButton } from "../../../components/providerButton";
-import { Authentication } from "../../../lib/users";
+import { Authentication } from "../../../lib/supabase/authentication";
 import { useProviderLogIn } from "../hooks/useProviderLogIn";
 import { errorMessage } from "../flow";
 

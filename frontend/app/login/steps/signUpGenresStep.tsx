@@ -3,7 +3,8 @@ import { Button } from "../../../components/button";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
-import { Avatars, Profiles, UserProfile } from "../../../lib/users";
+import { Account } from "../../../lib/account";
+import type { UserRes } from "../../../lib/api/types";
 import { GenreBubble } from "../components/genreBubble";
 import { displayName, errorMessage, FormStepProps, GENRES, MAX_GENRES } from "../flow";
 
@@ -13,7 +14,7 @@ const BUBBLE_STAGGER = 0.2;
 /** Props of `SignUpGenresStep`. */
 export interface SignUpGenresStepProps extends FormStepProps {
     /** Called once the profile is created in the backend. */
-    onCreated: (profile: UserProfile) => void;
+    onCreated: (profile: UserRes) => void;
 }
 
 /**
@@ -41,17 +42,9 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
         setError("");
 
         try {
-            let avatarUrl = form.avatarUrl;
-            if (avatarUrl && Avatars.isLocal(avatarUrl)) {
-                setStatus("Uploading picture...");
-                avatarUrl = await Avatars.upload(avatarUrl);
-                // Kept as uploaded, so trying again (e.g. username taken) doesn't upload it twice
-                update({ avatarUrl });
-            }
-
             setStatus("Creating account...");
             // TODO: send the genres once the backend accepts them, POST /api/users doesn't yet
-            const profile = await Profiles.create({ username: form.username, name: displayName(form), avatarUrl });
+            const profile = await Account.create({ username: form.username, name: displayName(form), avatarUrl: form.avatarUrl });
             onCreated(profile);
         } catch (e) {
             setError(errorMessage(e));

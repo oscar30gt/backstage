@@ -1,0 +1,25 @@
+// /api/users/:username/liked-posts — the posts liked by a user. Likes are public: anyone can list them.
+
+import type { RequestHandler } from "express";
+import { Database } from "../../../lib/database.ts";
+import { parseAfterId, parseLimit, readQuery } from "../../pagination.ts";
+import { listLikedPosts } from "../../posts/helpers.ts";
+import { findUser, findViewer } from "../helpers.ts";
+
+/**
+ * Posts the user likes, the latest liked first, one page at a time (limit, after). total counts them all.
+ * The posts of banned artists are hidden. liked tells whether the user making the request (not the one
+ * in the path) likes each post. Banned users are found only by admins.
+ */
+export const GET: RequestHandler<{ username: string }> = async (req, res) => {
+    const { limit, after } = readQuery(req.query, "limit", "after");
+    const pageSize = parseLimit(limit);
+    const afterId = parseAfterId(after);
+
+    const page = await Database.transaction(async db => {
+        const viewer = await findViewer(db, res.locals.userId);
+        const user = await findUser(db, req.params.username, viewer?.isAdmin ?? false);
+        return listLikedPosts(db, user.username, pageSize, afterId, viewer?.username ?? null);
+    });
+    res.json(page);
+};

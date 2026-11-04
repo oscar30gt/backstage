@@ -6,7 +6,7 @@ import { Button } from "../../../../components/button";
 import { FormError } from "../../../../components/forms/formError";
 import { Header } from "../../../../components/layout/header/header";
 import { useProfile } from "../../../../hooks/useProfile";
-import { Authentication, AuthUser } from "../../../../lib/users";
+import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../login/flow";
 import { ArtistRequest } from "./components/artistRequest";
 import { AvatarForm } from "./components/avatarForm";

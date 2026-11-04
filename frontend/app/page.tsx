@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Avatar } from "../components/avatar";
 import { useProfile } from "../hooks/useProfile";
-import { UserProfile } from "../lib/users";
+import type { UserRes } from "../lib/api/types";
 import "./page.css";
 
 import { TicketPost, TicketPostProps } from "../components/post/ticketPost";
@@ -14,7 +14,7 @@ import { TourPreviewModal, TourConcertDate } from "../components/post/tourPrevie
  * Avatar placed on top of the home page, which is a link to the user's profile,
  * or to the login page when not logged in.
  */
-function HomeAvatar({ profile }: { profile: UserProfile | null | undefined; }) {
+function HomeAvatar({ profile }: { profile: UserRes | null | undefined; }) {
     // While loading it isn't a link yet, so nobody lands on login by mistake
     if (profile === undefined) return <Avatar user={null} />;
 

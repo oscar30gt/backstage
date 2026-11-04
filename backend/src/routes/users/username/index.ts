@@ -10,6 +10,7 @@ import * as acceptArtistRequest from "./artist-request/accept.ts";
 import * as artistRequest from "./artist-request/index.ts";
 import * as rejectArtistRequest from "./artist-request/reject.ts";
 import * as ban from "./ban.ts";
+import * as likedPosts from "./liked-posts.ts";
 import * as report from "./report.ts";
 import * as usernameAvailable from "./username-available.ts";
 
@@ -37,6 +38,9 @@ usernameRouter.route("/")
 
 usernameRouter.route("/username-available")
     .get(usernameAvailable.GET);
+
+usernameRouter.route("/liked-posts")
+    .get(optionalAuth, likedPosts.GET);
 
 usernameRouter.route("/ban").all(requireAdmin)
     .get(ban.GET)
