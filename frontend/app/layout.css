@@ -22,6 +22,30 @@
     --backstage-color-success: #2ecc71;
 }
 
+/*
+ * Frosted glass: a dark tint over the blurred page, with a faint grain on top and a thin edge
+ * that's brighter at the top. Override the variables on an element to tweak it.
+ */
+.backstage-glass {
+    --backstage-glass-border-width: 1px;
+    --backstage-glass-border-top: #ffffff20;
+    --backstage-glass-border-right: #ffffff18;
+    --backstage-glass-border-bottom: #ffffff10;
+    --backstage-glass-border-left: #ffffff18;
+    --backstage-glass-blur: 10px;
+    --backstage-glass-background: #2c2c2ccc;
+    --backstage-glass-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+
+    backdrop-filter: blur(var(--backstage-glass-blur)) saturate(1.4);
+    background: var(--backstage-glass-noise), var(--backstage-glass-background);
+    border: var(--backstage-glass-border-width) solid;
+    border-color:
+        var(--backstage-glass-border-top)
+        var(--backstage-glass-border-right)
+        var(--backstage-glass-border-bottom)
+        var(--backstage-glass-border-left);
+}
+
 * {
     box-sizing: border-box;
     font-family: var(--font-dm-sans), sans-serif;

@@ -1,8 +1,7 @@
 'use client';
 
 import Link from "next/link";
-import { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, Ref } from "react";
-import { bounce } from "../../animation/bounce";
+import { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
 import { Icon, IconShape } from "../../icons/icon";
 import "./headerButton.css";
 
@@ -30,8 +29,8 @@ export interface HeaderButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement
 
 /**
  * Icon-only button for the `Header`, and the base of every other header button: just the icon,
- * with a soft background on hover. It shrinks while pressed and bounces on every click, like a
- * genre bubble when picked. It lights up while `aria-expanded` (its menu is open) and takes
+ * with a soft background on hover. It shrinks while pressed and springs back past its size when
+ * released, so it bounces on every click. It lights up while `aria-expanded` (its menu is open) and takes
  * the `--header-button-accent` color while `aria-pressed`.
  *
  * Renders a `<button>`, or a link when `href` is given.
@@ -40,7 +39,7 @@ export interface HeaderButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement
  * <HeaderButton icon={Add01Icon} label="New post" onClick={openComposer} />
  * <HeaderButton icon={Settings02Icon} label="Settings" href="/settings" />
  */
-export function HeaderButton({ icon, filled = false, label, href, disabled = false, className = "", onClick, ref, ...rest }: HeaderButtonProps) {
+export function HeaderButton({ icon, filled = false, label, href, disabled = false, className = "", ref, ...rest }: HeaderButtonProps) {
 
     const props = {
         ...rest,
@@ -48,10 +47,6 @@ export function HeaderButton({ icon, filled = false, label, href, disabled = fal
         className: `backstage-header-button ${className}`.trim(),
         "aria-label": label,
         title: label,
-        onClick(event: MouseEvent<HTMLElement>) {
-            bounce(event.currentTarget);
-            onClick?.(event);
-        },
     };
 
     const content = <Icon icon={icon} filled={filled} />;

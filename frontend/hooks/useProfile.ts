@@ -14,10 +14,11 @@ type Loaded = { username: string; profile: UserRes | null };
  * @param username user to load, or `"me"` (default).
  * @returns [profile, update] where:
  * - `profile`: `undefined` while loading, `null` if there's no such user, or nobody is
- *   logged in for `"me"`. Also `null` if the backend couldn't be reached.
- * - `update`: makes changes to the profile. This function won't work if the profile is
- *   `null` or `undefined`, and it will be rejected by the backend if trying to modify
- *   another user's profile rather than your own.
+ *      logged in for `"me"`. Also `null` if the backend couldn't be reached.
+ * - `update`: makes changes to the profile (only the fields that can be changed via API). 
+ *      This function won't work if the profile is
+ *      `null` or `undefined`, and it will be rejected by the backend if trying to modify
+ *      another user's profile rather than your own.
  *
  * @example
  * const [me, updateMe] = useProfile();

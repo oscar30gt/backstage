@@ -68,7 +68,7 @@ export function MenuContent({ children, align = "end", className = "" }: MenuCon
         id={contentId}
         role="menu"
         aria-labelledby={triggerId}
-        className={`backstage-menu-content ${className}`.trim()}
+        className={`backstage-glass backstage-menu-content ${className}`.trim()}
         data-align={align}
         onKeyDown={onKeyDown}
     >
