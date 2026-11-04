@@ -10,6 +10,7 @@
     height: var(--avatar-size);
     justify-content: center;
     overflow: hidden; /* Keeps the picture round */
+    position: relative;
     user-select: none;
     width: var(--avatar-size);
 
@@ -19,7 +20,9 @@
 
     > img {
         height: 100%;
+        inset: 0;
         object-fit: cover;
+        position: absolute;
         width: 100%;
     }
 
@@ -30,14 +33,22 @@
         transition: border-color 200ms ease;
     }
 
-    /* No picture: gray silhouette, white head and shoulders on a light gray circle */
-    &[data-state="silhouette"] {
-        background-color: #d9d9d9;
+    /*
+     * No picture (or still loading, or broken): gradient between two hues taken from the
+     * username, with a soft light on top. OKLCH keeps the same brightness for every hue, so
+     * white text reads well on all.
+     */
+    &[data-state="initial"] {
+        background:
+            radial-gradient(circle at 30% 20%, #fff5, transparent 60%),
+            linear-gradient(var(--avatar-angle),
+                oklch(0.62 0.2 var(--avatar-hue-1)),
+                oklch(0.5 0.22 var(--avatar-hue-2)));
+        color: #fff;
 
-        > svg {
-            fill: #fff;
-            height: 100%;
-            width: 100%;
+        /* Loading: invisible until it can replace the initial */
+        > img {
+            opacity: 0;
         }
     }
 }
