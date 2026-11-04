@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { CheckmarkCircle02Icon, UnavailableIcon } from "@hugeicons/core-free-icons";
 import { Button } from "../../../../components/button";
 import { FormError } from "../../../../components/forms/formError";
 import { Header } from "../../../../components/layout/header/header";
+import { Notification } from "../../../../components/notification/notification";
 import { useProfile } from "../../../../hooks/useProfile";
 import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../login/flow";
@@ -34,6 +36,8 @@ export default function SettingsPage() {
     // The logged in account, for its email and login options
     const [account, setAccount] = useState<AuthUser | null>(null);
     const [error, setError] = useState("");
+    // Temporary: which notification the test buttons are showing
+    const [testNotification, setTestNotification] = useState<string | null>(null);
 
     // Coming back from linking Google or Spotify, or from an email change link.
     // Only once per page load, even if React runs the effect twice (Strict Mode)
@@ -99,5 +103,58 @@ export default function SettingsPage() {
 
         <h2>Delete account</h2>
         <DeleteAccountButton />
+
+        {/* Temporary: every kind of notification, for testing */}
+        <h2>Notifications (test)</h2>
+        {["Message", "Destructive message", "With buttons", "Confirmation modal", "Select modal", "Destructive modal"].map((name) =>
+            <Button key={name} label={name} style="secondary" size="medium" onClick={() => setTestNotification(name)} />
+        )}
+
+        {testNotification === "Message" && <Notification
+            label="Link copied"
+            icon={CheckmarkCircle02Icon}
+            onClose={() => setTestNotification(null)}
+        />}
+
+        {testNotification === "Destructive message" && <Notification
+            label="@user123 has been blocked"
+            icon={UnavailableIcon}
+            destructive
+            onClose={() => setTestNotification(null)}
+        />}
+
+        {testNotification === "With buttons" && <Notification
+            label="Post deleted"
+            buttons={[{ label: "Undo", hierarchy: "secondary" }, { label: "OK" }]}
+            onClose={() => setTestNotification(null)}
+        />}
+
+        {testNotification === "Confirmation modal" && <Notification
+            label="Are you sure you want to log out?"
+            modal
+            buttons={[{ label: "Cancel", hierarchy: "secondary" }, { label: "Log Out" }]}
+            onClose={() => setTestNotification(null)}
+        />}
+
+        {testNotification === "Select modal" && <Notification
+            label="Why are you reporting this user?"
+            modal
+            buttons={[
+                { label: "Offensive Content" },
+                { label: "Spam or Scam" },
+                { label: "Fake Account or Impersonation" },
+                { label: "Other" },
+                { label: "Cancel", hierarchy: "secondary" },
+            ]}
+            onClose={() => setTestNotification(null)}
+        />}
+
+        {testNotification === "Destructive modal" && <Notification
+            label="Delete your account? This can't be undone."
+            destructive
+            modal
+            buttons={[{ label: "Cancel", hierarchy: "secondary" }, { label: "Delete" }]}
+            onClose={() => setTestNotification(null)}
+        />}
     </main>;
 }

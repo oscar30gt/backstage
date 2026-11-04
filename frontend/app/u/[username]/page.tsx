@@ -10,13 +10,32 @@ import { HeaderMenu } from "../../../components/layout/header/headerMenu";
 import { Menu } from "../../../components/menu/menu";
 import { shareLink } from "../../../lib/share";
 import { useState } from "react";
-import { Button } from "../../../components/button";
-import { Modal } from "../../../components/modal/modal";
-import { ReportForm } from "./components/reportForm";
+import { Notification } from "../../../components/notification/notification";
+import { API, ApiError } from "../../../lib/api/endpoints";
+import { errorMessage } from "../../login/flow";
 import { useToast } from "../../../components/toast/toastContext";
 import "./page.css";
 import { FollowingSection } from "./components/followingSection";
 import { LikedPostsSection } from "./components/likedPostsSection";
+
+/** Reasons offered when reporting a user, sent as the report's reason. */
+const REPORT_REASONS = [
+    "Offensive Content",
+    "Spam or Scam",
+    "Fake Account or Impersonation",
+    "Harassment or Bullying",
+    "Other",
+];
+
+/** Clear message for the errors a report can run into, the rest keep the backend's message. */
+function reportError(e: unknown): string {
+    if (e instanceof ApiError) {
+        if (e.status === 401) return "Log in to report users";
+        if (e.status === 404) return "This user no longer exists";
+        if (e.status === 409) return "You already reported this user";
+    }
+    return errorMessage(e);
+}
 
 /**
  * Public profile of a non-artist user, `/u/:username`. On your own profile the header
@@ -33,8 +52,10 @@ export default function ProfilePage() {
     // The logged in user, to know whether this profile is theirs
     const [me] = useProfile();
     const isOwn = profile && me ? me.username === profile.username : undefined;
-    // Whether the report form is open. Hooks must come before the early returns below
+    // Whether the report reasons are shown, and how the report went once sent.
+    // Hooks must come before the early returns below
     const [reporting, setReporting] = useState(false);
+    const [reportResult, setReportResult] = useState<{ label: string; failed: boolean } | null>(null);
 
     /** Shares the link to this profile. */
     async function shareProfile() {
@@ -49,10 +70,21 @@ export default function ProfilePage() {
         }
     }
 
-    /** Opens the report form. Reporting needs a session, so without one it goes to the login. */
+    /** Shows the report reasons. Reporting needs a session, so without one it goes to the login. */
     function openReport() {
         if (me === null) router.push("/login");
         else setReporting(true);
+    }
+
+    /** Sends the report with the picked reason, then says how it went. */
+    async function report(reason: string) {
+        if (!profile) return;
+        try {
+            await API.reportUser(profile.username, { reason });
+            setReportResult({ label: `@${profile.username} has been reported`, failed: false });
+        } catch (e) {
+            setReportResult({ label: reportError(e), failed: true });
+        }
     }
 
     if (profile === undefined) return <main id="user-profile">
@@ -86,15 +118,21 @@ export default function ProfilePage() {
         <FollowingSection isOwn={isOwn} />
         <LikedPostsSection isOwn={isOwn} profileName={profile.name} />
 
-        <Modal open={reporting} onClose={() => setReporting(false)} title={`Report @${profile.username}`}>
-            <ReportForm
-                username={profile.username}
-                onSent={() => {
-                    setReporting(false);
-                    toast(`@${profile.username} has been reported`, { level: "success", icon: CheckmarkCircle02Icon });
-                }}
-                onCancel={() => setReporting(false)}
-            />
-        </Modal>
+        {reporting && <Notification
+            label={`Why are you reporting @${profile.username}?`}
+            modal
+            buttons={[
+                ...REPORT_REASONS.map((reason) => ({ label: reason, onClick: () => report(reason) })),
+                { label: "Cancel", hierarchy: "secondary" as const },
+            ]}
+            onClose={() => setReporting(false)}
+        />}
+
+        {reportResult && <Notification
+            label={reportResult.label}
+            icon={reportResult.failed ? AlertCircleIcon : CheckmarkCircle02Icon}
+            destructive={reportResult.failed}
+            onClose={() => setReportResult(null)}
+        />}
     </main>;
 }
