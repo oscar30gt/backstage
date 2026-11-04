@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API } from "../lib/api/endpoints";
-import type { UserRes } from "../lib/api/types";
+import { API } from "../../../../lib/api/endpoints";
+import type { UserRes } from "../../../../lib/api/types";
 
 interface FollowingState {
     artists: UserRes[];

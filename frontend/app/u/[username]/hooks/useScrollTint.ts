@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { themeColor } from "../lib/themeColor";
+import { themeColor } from "../../../../lib/themeColor";
 
 /** How much black is mixed in once scrolled one screen down, in %. It stays there further down. */
 const MAX_BLACK = 50;

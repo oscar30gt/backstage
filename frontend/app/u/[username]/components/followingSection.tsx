@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "../../../../components/avatar";
-import { useFollowing } from "../../../../hooks/useFollowing";
+import { useFollowing } from "../hooks/useFollowing";
 
 interface FollowingSectionProps {
     isOwn: boolean | undefined;
