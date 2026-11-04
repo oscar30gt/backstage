@@ -1,9 +1,9 @@
 'use client';
 
 import Link from "next/link";
-import { AnchorHTMLAttributes, ButtonHTMLAttributes, createElement, MouseEvent, Ref } from "react";
+import { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, Ref } from "react";
 import { bounce } from "../../animation/bounce";
-import { FILLED_ICONS } from "../../icons/filledIcons";
+import { Icon, IconShape } from "../../icons/icon";
 import "./headerButton.css";
 
 /**
@@ -12,13 +12,10 @@ import "./headerButton.css";
  */
 export interface HeaderButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement>, "children" | "type"> {
 
-    /** Hugeicons icon (stroke rounded), e.g. `"add-01"`. */
-    icon: string;
+    /** Icon to show, e.g. `Add01Icon`. */
+    icon: IconShape;
 
-    /**
-     * Shows `icon` filled. Only for the icons listed in `FILLED_ICONS` (e.g. `star`): the others
-     * stay as outlines. Those are drawn from their shapes instead of the webfont, filled or not.
-     */
+    /** Shows `icon` filled. Only looks right on single closed shapes (star, heart...), see `Icon`. */
     filled?: boolean;
 
     /** What it does. There's no visible text, so it's read by assistive tech and shown as a tooltip. */
@@ -40,8 +37,8 @@ export interface HeaderButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement
  * Renders a `<button>`, or a link when `href` is given.
  *
  * @example
- * <HeaderButton icon="add-01" label="New post" onClick={openComposer} />
- * <HeaderButton icon="settings-02" label="Settings" href="/settings" />
+ * <HeaderButton icon={Add01Icon} label="New post" onClick={openComposer} />
+ * <HeaderButton icon={Settings02Icon} label="Settings" href="/settings" />
  */
 export function HeaderButton({ icon, filled = false, label, href, disabled = false, className = "", onClick, ref, ...rest }: HeaderButtonProps) {
 
@@ -57,14 +54,7 @@ export function HeaderButton({ icon, filled = false, label, href, disabled = fal
         },
     };
 
-    // Icons that can be filled are drawn from their shapes both ways, so filling them changes
-    // nothing else (the webfont draws some slightly differently)
-    const shapes = FILLED_ICONS[icon];
-    const content = shapes
-        ? <svg className="backstage-header-button-svg" viewBox="0 0 24 24" aria-hidden="true">
-            {shapes.map(([tag, attributes]) => createElement(tag, { ...attributes, fill: filled ? "currentColor" : "none" }))}
-        </svg>
-        : <i className={`hgi hgi-stroke hgi-rounded hgi-${icon}`} aria-hidden="true" />;
+    const content = <Icon icon={icon} filled={filled} />;
 
     // A link can't be disabled, so a disabled one is rendered as a disabled button
     if (href && !disabled) {

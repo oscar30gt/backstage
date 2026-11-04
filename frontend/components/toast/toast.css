@@ -36,11 +36,6 @@
     &[data-level="error"] {
         --toast-background: var(--backstage-color-error);
     }
-
-    i {
-        font-size: 1.25rem;
-        line-height: 1;
-    }
 }
 
 @keyframes backstage-toast-in {

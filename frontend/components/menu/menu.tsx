@@ -12,11 +12,11 @@ import { MenuTrigger } from "./menuTrigger";
  * @example
  * <Menu.Root>
  *     <Menu.Trigger>
- *         <button type="button" aria-label="More options"><i className="hgi hgi-stroke hgi-rounded hgi-ellipsis" /></button>
+ *         <button type="button" aria-label="More options"><Icon icon={EllipsisIcon} /></button>
  *     </Menu.Trigger>
  *     <Menu.Content>
- *         <Menu.Item icon="sent" onSelect={share}>Share Profile</Menu.Item>
- *         <Menu.Item icon="unavailable" onSelect={block}>Block @oscargt</Menu.Item>
+ *         <Menu.Item icon={SentIcon} onSelect={share}>Share Profile</Menu.Item>
+ *         <Menu.Item icon={UnavailableIcon} onSelect={block}>Block @oscargt</Menu.Item>
  *     </Menu.Content>
  * </Menu.Root>
  */

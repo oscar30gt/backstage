@@ -16,12 +16,8 @@
     white-space: nowrap;
     width: 100%;
 
-    /* Same size and (synthesized bold) weight as the header buttons' icons */
-    i {
-        font-size: 1.375rem;
-        font-weight: 900;
-        line-height: 1;
-    }
+    /* Same stroke as the header buttons' icons */
+    --backstage-icon-stroke: 2.4;
 }
 
 /* Only on devices that can hover, so it doesn't stay lit after a tap */

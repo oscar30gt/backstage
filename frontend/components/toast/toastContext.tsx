@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Icon, IconShape } from "../icons/icon";
 import "./toast.css";
 
 /** Look of a toast: neutral, green or red. */
@@ -12,8 +13,8 @@ export interface ToastOptions {
     /** Defaults to `"info"`. */
     level?: ToastLevel;
 
-    /** Hugeicons icon (stroke rounded) shown before the message, e.g. `"checkmark-circle-02"`. */
-    icon?: string;
+    /** Icon shown before the message, e.g. `CheckmarkCircle02Icon`. */
+    icon?: IconShape;
 
     /** How long it stays, in milliseconds. Defaults to 3500. */
     durationMs?: number;
@@ -26,7 +27,7 @@ interface ToastState {
     id: number;
     message: string;
     level: ToastLevel;
-    icon?: string;
+    icon?: IconShape;
 }
 
 const ToastContext = createContext<ShowToast | null>(null);
@@ -54,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {/* Always in the page, so screen readers announce what appears inside it */}
         <div className="backstage-toast-region" role="status" aria-live="polite">
             {toast && <div key={toast.id} className="backstage-toast" data-level={toast.level}>
-                {toast.icon && <i className={`hgi hgi-stroke hgi-rounded hgi-${toast.icon}`} aria-hidden="true" />}
+                {toast.icon && <Icon icon={toast.icon} size="s" />}
                 <span>{toast.message}</span>
             </div>}
         </div>
@@ -66,7 +67,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
  *
  * @example
  * const toast = useToast();
- * toast("Link copied", { level: "success", icon: "checkmark-circle-02" });
+ * toast("Link copied", { level: "success", icon: CheckmarkCircle02Icon });
  */
 export function useToast(): ShowToast {
     const show = useContext(ToastContext);

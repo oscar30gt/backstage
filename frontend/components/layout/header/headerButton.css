@@ -20,30 +20,8 @@
     transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 150ms ease;
     width: 2.5rem;
 
-    /*
-     * 22px with a synthesized bold: Hugeicons only comes in one weight, and bolding it gives
-     * the 2.2px strokes of the design
-     */
-    i,
-    .backstage-header-button-svg {
-        font-size: 1.375rem;
-        font-weight: 900;
-        line-height: 1;
-    }
-}
-
-/*
- * Icon that can be filled (`FILLED_ICONS`), drawn from its shape. Its stroke is as thick as
- * the bolded webfont's (1.5 + 0.9 in its 24-unit grid), so it matches the other icons.
- */
-.backstage-header-button-svg {
-    display: block;
-    height: 1em;
-    width: 1em;
-
-    path {
-        stroke-width: 2.4;
-    }
+    /* Strokes thicker than Hugeicons' 1.5 (2.2px at 22px, as in the design) */
+    --backstage-icon-stroke: 2.4;
 }
 
 /* Only on devices that can hover, so it doesn't stay lit after a tap */

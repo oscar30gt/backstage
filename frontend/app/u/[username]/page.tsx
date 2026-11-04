@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from "next/navigation";
+import { AlertCircleIcon, CheckmarkCircle02Icon, SentIcon, Settings02Icon, UnavailableIcon, UserWarning01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../../../components/avatar";
 import { Header } from "../../../components/layout/header/header";
 import { HeaderButton } from "../../../components/layout/header/headerButton";
@@ -41,10 +42,10 @@ export default function ProfilePage() {
         try {
             const result = await shareLink(`${window.location.origin}/u/${profile.username}`, profile.name);
             // With the share sheet the device already gives feedback, a copy needs ours
-            if (result === "copied") toast("Link copied", { level: "success", icon: "checkmark-circle-02" });
+            if (result === "copied") toast("Link copied", { level: "success", icon: CheckmarkCircle02Icon });
         } catch (e) {
             console.error("Couldn't share the profile:", e);
-            toast("Couldn't share the profile", { level: "error", icon: "alert-circle" });
+            toast("Couldn't share the profile", { level: "error", icon: AlertCircleIcon });
         }
     }
 
@@ -68,11 +69,11 @@ export default function ProfilePage() {
         <Header>
             {/* While we don't know who is looking, nothing: otherwise the "..." would flash before the gear */}
             {me === undefined ? null : isOwn
-                ? <HeaderButton icon="settings-02" label="Settings" href={`/u/${profile.username}/settings`} />
+                ? <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
                 : <HeaderMenu label="More options">
-                    <Menu.Item icon="sent" onSelect={shareProfile}>Share Profile</Menu.Item>
-                    <Menu.Item icon="user-warning-01" onSelect={openReport}>Report User</Menu.Item>
-                    <Menu.Item icon="unavailable" onSelect={() => console.log("Block user")}>Block @{profile.username}</Menu.Item>
+                    <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
+                    <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>
+                    <Menu.Item icon={UnavailableIcon} onSelect={() => console.log("Block user")}>Block @{profile.username}</Menu.Item>
                 </HeaderMenu>}
         </Header>
 
@@ -90,7 +91,7 @@ export default function ProfilePage() {
                 username={profile.username}
                 onSent={() => {
                     setReporting(false);
-                    toast(`@${profile.username} has been reported`, { level: "success", icon: "checkmark-circle-02" });
+                    toast(`@${profile.username} has been reported`, { level: "success", icon: CheckmarkCircle02Icon });
                 }}
                 onCancel={() => setReporting(false)}
             />
