@@ -21,6 +21,12 @@ export interface ProviderReturnHandlers {
      * in started on.
      */
     onError: (message: string, step: ProviderStep) => void;
+    /**
+     * Whether a normal visit goes on with signing up, e.g. after reloading on the profile
+     * screens. Then a session without a profile is kept (`onLoggedIn` with `null`) instead of
+     * closed (see `Account.current`). Asked once, on load.
+     */
+    resumeSignUp: () => boolean;
 }
 
 /** Names of the providers, for messages. */
@@ -51,9 +57,9 @@ function takenMessage(user: AuthUser) {
  * what the login screen is for (which goes on to the profile screens if it has no profile).
  *
  * @example
- * useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onError });
+ * useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onError, resumeSignUp });
  */
-export function useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onError }: ProviderReturnHandlers) {
+export function useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onError, resumeSignUp }: ProviderReturnHandlers) {
     // Only once per page load, even if React runs the effect twice (Strict Mode)
     const started = useRef(false);
 
@@ -72,16 +78,19 @@ export function useProviderReturn({ onVisit, onAuthenticated, onLoggedIn, onErro
                 return onError(errorMessage(e), step ?? "login");
             }
 
+            // Reloaded halfway through signing up: goes on with the session as it is, below
+            if (!user && resumeSignUp()) user = await Authentication.getCurrentUser();
+
             if (!user) {
                 // Can't be checked (e.g. backend down): show the page anyway
                 const profile = await Account.current().catch(() => null);
                 return profile ? onAuthenticated(profile) : onVisit();
             }
 
-            if (!user.isNew && step === "signup-credentials") {
+            if (!user.isNew && step === "signup") {
                 await Authentication.logOut()
                     .catch((e) => console.warn("Couldn't clear the session:", e));
-                return onError(takenMessage(user), "signup-credentials");
+                return onError(takenMessage(user), "signup");
             }
 
             try {
