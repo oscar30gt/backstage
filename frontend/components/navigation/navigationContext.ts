@@ -14,6 +14,9 @@ export interface Navigation {
     /** Link to the page `id` opened on top of this one. */
     hrefTo: (id: string) => string;
 
+    /** Opens the page `id` on top of this one. */
+    open: (id: string) => void;
+
     /** Goes back to the page under this one, or leaves the view from the root. */
     back: () => void;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { MouseEvent } from "react";
 import { IconShape } from "../icon";
 import { ListItem } from "../list/listItem";
 import { useNavigation } from "./navigationContext";
@@ -31,7 +32,15 @@ export interface NavigationLinkProps {
  */
 export function NavigationLink({ to, children, icon, chevron = true }: NavigationLinkProps) {
 
-    const { hrefTo } = useNavigation();
+    const { hrefTo, open } = useNavigation();
 
-    return <ListItem href={hrefTo(to)} icon={icon} chevron={chevron}>{children}</ListItem>;
+    // A plain click opens the page in place; with a modifier key the browser handles it (new tab...)
+    function onClick(e: MouseEvent<HTMLElement>) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        open(to);
+    }
+
+    // No prefetch: it's the same page, there's nothing to load
+    return <ListItem href={hrefTo(to)} prefetch={false} onClick={onClick} icon={icon} chevron={chevron}>{children}</ListItem>;
 }
