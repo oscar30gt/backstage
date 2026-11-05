@@ -1,0 +1,33 @@
+'use client';
+
+import { createContext, useContext } from "react";
+
+/**
+ * What a page inside a `NavigationView` can do. Each page gets its own, so links are always
+ * relative to the page they're in (also while it's sliding out).
+ */
+export interface Navigation {
+
+    /** Ids of the pages from the root (not included) to this one, e.g. `["account", "password"]`. */
+    path: string[];
+
+    /** Link to the page `id` opened on top of this one. */
+    hrefTo: (id: string) => string;
+
+    /** Goes back to the page under this one, or leaves the view from the root. */
+    back: () => void;
+}
+
+export const NavigationContext = createContext<Navigation | null>(null);
+
+/**
+ * Navigation of the page it's used in. Only inside a `NavigationView`.
+ *
+ * @example
+ * const { hrefTo, back } = useNavigation();
+ */
+export function useNavigation(): Navigation {
+    const navigation = useContext(NavigationContext);
+    if (!navigation) throw new Error("useNavigation must be used inside a NavigationView");
+    return navigation;
+}

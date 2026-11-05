@@ -1,0 +1,80 @@
+/* Back arrow, title, and an empty column as wide as the arrow so the title stays centered */
+.backstage-navigation-header {
+    align-items: center;
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: 2.5rem 1fr 2.5rem;
+    height: 64px;
+    margin: 0;
+    padding: 0.75rem calc(var(--backstage-navigation-gutter, 1rem) / 2);
+}
+
+/* Both titles share one cell during a transition */
+.backstage-navigation-header-titles {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.backstage-navigation-header-title {
+    grid-area: 1 / 1;
+    min-width: 0;
+
+    > .backstage-typography {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+/* The titles move like the pages (see navigationView.css), a shorter way and fading */
+.backstage-navigation-view[data-direction] .backstage-navigation-header-title {
+    animation: var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
+}
+
+.backstage-navigation-view[data-direction="forward"] .backstage-navigation-header-title {
+    animation-name: backstage-navigation-title-from-right;
+
+    &[data-leaving] {
+        animation-name: backstage-navigation-title-to-left;
+    }
+}
+
+.backstage-navigation-view[data-direction="back"] .backstage-navigation-header-title {
+    animation-name: backstage-navigation-title-from-left;
+
+    &[data-leaving] {
+        animation-name: backstage-navigation-title-to-right;
+    }
+}
+
+@keyframes backstage-navigation-title-from-right {
+    from { opacity: 0; transform: translateX(40%); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes backstage-navigation-title-to-left {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(-40%); }
+}
+
+@keyframes backstage-navigation-title-from-left {
+    from { opacity: 0; transform: translateX(-40%); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes backstage-navigation-title-to-right {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(40%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backstage-navigation-view[data-direction] .backstage-navigation-header-title {
+        animation: backstage-navigation-fade-in 150ms ease both;
+
+        &[data-leaving] {
+            animation: none;
+            opacity: 0;
+        }
+    }
+}

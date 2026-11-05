@@ -1,6 +1,13 @@
-/* Temporary page: just stacks everything in a narrow column */
-main#user-settings {
-    padding: 0 1rem 4rem;
+/* The pages bring their own side space (see navigationView.css), except while loading */
+main#user-settings:has(> .backstage-header) {
+    padding: 0 1rem;
+}
+
+/* Temporary Test page: just stacks everything in a narrow column */
+#user-settings .settings-test {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 
     h2 {
         margin: 1.5rem 0 0.75rem;
