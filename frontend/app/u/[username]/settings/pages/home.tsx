@@ -1,12 +1,14 @@
 import { useRouter } from "next/navigation";
 import {
-    AccessIcon, ChartLineData01Icon, InformationCircleIcon, Logout01Icon, PaintBrush01Icon,
-    QuillWrite01Icon, Shield01Icon, TestTube01Icon, UserIcon, UserSettings01Icon,
+    UniversalAccessCircleIcon, ChartLineData01Icon, InformationCircleIcon, Logout01Icon, PaintBrush01Icon,
+    MicVocalIcon, Shield01Icon, TestTube01Icon, UserIcon, UserSettings01Icon,
 } from "@hugeicons/core-free-icons";
 import { FormError } from "../../../../../components/forms/formError";
 import { ListItem } from "../../../../../components/list/listItem";
 import { NavigationLink } from "../../../../../components/navigation/navigationLink";
 import { Authentication } from "../../../../../lib/supabase/authentication";
+import { Notification } from "../../../../../components/notification/notification";
+import { useState } from "react";
 
 /** Props of `SettingsHome`. */
 export interface SettingsHomeProps {
@@ -20,24 +22,36 @@ export interface SettingsHomeProps {
 export function SettingsHome({ error }: SettingsHomeProps) {
     const router = useRouter();
 
+    const [loggingOut, setLoggingOut] = useState(false);
+
     async function logOut() {
         await Authentication.logOut();
         router.push("/");
     }
 
     return <>
+        {loggingOut && <Notification
+            label="You will log out from this account."
+            destructive
+            buttons={[
+                { label: "Cancel", hierarchy: "secondary" },
+                { label: "Log Out", onClick: logOut }
+            ]}
+            onClose={() => setLoggingOut(false)}
+            modal
+        />}
         <FormError message={error} />
         <nav>
             <NavigationLink to="account" icon={UserIcon} chevron={false}>Account</NavigationLink>
             <NavigationLink to="privacy" icon={Shield01Icon} chevron={false}>Privacy and Security</NavigationLink>
-            <NavigationLink to="accessibility" icon={AccessIcon} chevron={false}>Accessibility</NavigationLink>
+            <NavigationLink to="accessibility" icon={UniversalAccessCircleIcon} chevron={false}>Accessibility</NavigationLink>
             <NavigationLink to="appearance" icon={PaintBrush01Icon} chevron={false}>Appearance</NavigationLink>
             <NavigationLink to="control-panel" icon={UserSettings01Icon} chevron={false}>Control Panel</NavigationLink>
-            <NavigationLink to="artist-profile" icon={QuillWrite01Icon} chevron={false}>Artist Profile</NavigationLink>
+            <NavigationLink to="artist-profile" icon={MicVocalIcon} chevron={false}>Artist Profile</NavigationLink>
             <NavigationLink to="metrics" icon={ChartLineData01Icon} chevron={false}>Metrics</NavigationLink>
             <NavigationLink to="help" icon={InformationCircleIcon} chevron={false}>Help</NavigationLink>
             <NavigationLink to="test" icon={TestTube01Icon} chevron={false}>Test</NavigationLink>
-            <ListItem icon={Logout01Icon} destructive onClick={logOut}>Log Out</ListItem>
+            <ListItem icon={Logout01Icon} destructive onClick={() => setLoggingOut(true)}>Log Out</ListItem>
         </nav>
     </>;
 }

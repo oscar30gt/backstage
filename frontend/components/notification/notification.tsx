@@ -110,6 +110,7 @@ export function Notification({ label, icon, destructive = false, buttons = [], m
         {buttons.length > 0 && <div className="buttons" data-layout={buttons.length === 2 ? "row" : "column"}>
             {buttons.map((button, index) => <Button
                 key={index}
+                size="large"
                 label={button.label}
                 style={button.hierarchy ?? "primary"}
                 fill
