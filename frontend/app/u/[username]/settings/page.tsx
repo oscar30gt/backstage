@@ -2,31 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CheckmarkCircle02Icon, UnavailableIcon } from "@hugeicons/core-free-icons";
-import { Button } from "../../../../components/buttons/button";
 import { FormError } from "../../../../components/forms/formError";
 import { Header } from "../../../../components/layout/header/header";
-import { Notification } from "../../../../components/notification/notification";
+import { NavigationView } from "../../../../components/navigation/navigationView";
 import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
 import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../login/flow";
-import { ArtistRequest } from "./components/artistRequest";
-import { AvatarForm } from "./components/avatarForm";
-import { CredentialsForm } from "./components/credentialsForm";
-import { DeleteAccountButton } from "./components/deleteAccountButton";
-import { LoginOptions } from "./components/loginOptions";
+import { SettingsHome } from "./pages/home";
+import { TestPage } from "./pages/test";
 import "./page.css";
 
 /**
- * Account settings of the logged in user, `/u/:username/settings`: log out, ask to be an
- * artist, change or remove the picture, change email and password, add Google or Spotify
- * as login options, and delete the account.
+ * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
+ * `NavigationView`, kept in the URL: `?page=account`. For now the sections are empty, and
+ * the Test page holds the account forms and the component tests.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
- *
- * Temporary, unstyled page: it will be redesigned (see the Settings section of the prototype).
  */
 export default function SettingsPage() {
     const { username } = useParams<{ username: string; }>();
@@ -37,8 +30,6 @@ export default function SettingsPage() {
     // The logged in account, for its email and login options
     const [account, setAccount] = useState<AuthUser | null>(null);
     const [error, setError] = useState("");
-    // Temporary: which notification the test buttons are showing
-    const [testNotification, setTestNotification] = useState<string | null>(null);
 
     // Coming back from linking Google or Spotify, or from an email change link.
     // Only once per page load, even if React runs the effect twice (Strict Mode)
@@ -70,11 +61,6 @@ export default function SettingsPage() {
         return () => { current = false; };
     }, [isOwn]);
 
-    async function logOut() {
-        await Authentication.logOut();
-        router.push("/");
-    }
-
     if (!isOwn || !me || !account) return <main id="user-settings">
         <Header />
         <FormError message={error} />
@@ -82,93 +68,24 @@ export default function SettingsPage() {
     </main>;
 
     return <main id="user-settings">
-        <Header />
-        <Button label="Back to profile" style="secondary" size="medium" icon="arrow-left" href={`/u/${me.username}`} />
-        <FormError message={error} />
-
-        <Button label="Log out" style="secondary" size="medium" onClick={logOut} />
-
-        <ArtistRequest />
-
-        <Typography variant="title">Profile picture</Typography>
-        <AvatarForm
-            avatarUrl={me.avatarUrl}
-            onSave={(avatarUrl) => updateMe((prev) => ({ ...prev, avatarUrl }))}
-        />
-
-        <Typography variant="title">Email and password</Typography>
-        <CredentialsForm email={account.email} />
-
-        <Typography variant="title">Login options</Typography>
-        <LoginOptions providers={account.providers} />
-
-        <Typography variant="title">Delete account</Typography>
-        <DeleteAccountButton />
-
-        {/* Temporary: every kind of notification, for testing */}
-        <Typography variant="title">Notifications (test)</Typography>
-        {["Message", "Destructive message", "With buttons", "Confirmation modal", "Select modal", "Destructive modal"].map((name) =>
-            <Button key={name} label={name} style="secondary" size="medium" onClick={() => setTestNotification(name)} />
-        )}
-
-        <Typography variant="title">Button Variants</Typography>
-        <div>
-            <Button label="Primary" style="primary" size="large" />
-            <Button label="Secondary" style="secondary" size="large" />
-            <Button label="Destructive" style="primary" size="large" destructive />
-                      <Button label="Primary" style="primary" size="medium" />
-            <Button label="Secondary" style="secondary" size="medium" />
-            <Button label="Destructive" style="primary" size="medium" destructive />
-                      <Button label="Primary" style="primary" size="small" />
-            <Button label="Secondary" style="secondary" size="small" />
-            <Button label="Destructive" style="primary" size="small" destructive />
-        </div>
-
-        {testNotification === "Message" && <Notification
-            label="Link copied"
-            icon={CheckmarkCircle02Icon}
-            onClose={() => setTestNotification(null)}
-        />}
-
-        {testNotification === "Destructive message" && <Notification
-            label="@user123 has been blocked"
-            icon={UnavailableIcon}
-            destructive
-            onClose={() => setTestNotification(null)}
-        />}
-
-        {testNotification === "With buttons" && <Notification
-            label="Post deleted"
-            buttons={[{ label: "Undo", hierarchy: "secondary" }, { label: "OK" }]}
-            onClose={() => setTestNotification(null)}
-        />}
-
-        {testNotification === "Confirmation modal" && <Notification
-            label="Are you sure you want to log out?"
-            modal
-            buttons={[{ label: "Cancel", hierarchy: "secondary" }, { label: "Log Out" }]}
-            onClose={() => setTestNotification(null)}
-        />}
-
-        {testNotification === "Select modal" && <Notification
-            label="Why are you reporting this user?"
-            modal
-            buttons={[
-                { label: "Offensive Content" },
-                { label: "Spam or Scam" },
-                { label: "Fake Account or Impersonation" },
-                { label: "Other" },
-                { label: "Cancel", hierarchy: "secondary" },
-            ]}
-            onClose={() => setTestNotification(null)}
-        />}
-
-        {testNotification === "Destructive modal" && <Notification
-            label="Delete your account? This can't be undone."
-            destructive
-            modal
-            buttons={[{ label: "Cancel", hierarchy: "secondary" }, { label: "Delete" }]}
-            onClose={() => setTestNotification(null)}
-        />}
+        <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
+            settings: { title: "Settings", content: <SettingsHome error={error} /> },
+            account: { title: "Account", content: null },
+            privacy: { title: "Privacy and Security", content: null },
+            accessibility: { title: "Accessibility", content: null },
+            appearance: { title: "Appearance", content: null },
+            "control-panel": { title: "Control Panel", content: null },
+            "artist-profile": { title: "Artist Profile", content: null },
+            metrics: { title: "Metrics", content: null },
+            help: { title: "Help", content: null },
+            test: {
+                title: "Test",
+                content: <TestPage
+                    me={me}
+                    account={account}
+                    onSaveAvatar={(avatarUrl) => updateMe((prev) => ({ ...prev, avatarUrl }))}
+                />,
+            },
+        }} />
     </main>;
 }
