@@ -1,3 +1,4 @@
+import { MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Icon, IconShape } from "../icon";
@@ -18,8 +19,11 @@ export interface ListItemProps {
     /** When set, the row is a link that navigates here. */
     href?: string;
 
-    /** Called when clicked, for rows that aren't links. */
-    onClick?: () => void;
+    /** Whether Next.js loads the link's page ahead of time. Defaults to Next.js' own default. */
+    prefetch?: boolean;
+
+    /** Called when clicked. On a link, `preventDefault` stops it from navigating. */
+    onClick?: (e: MouseEvent<HTMLElement>) => void;
 
     /** Shows an arrow at the end, for rows that open something. */
     chevron?: boolean;
@@ -41,7 +45,7 @@ export interface ListItemProps {
  * <ListItem icon={UserIcon} href="/u/oscar" chevron>Profile</ListItem>
  * <ListItem icon={Logout01Icon} destructive onClick={logOut}>Log Out</ListItem>
  */
-export function ListItem({ children, icon, href, onClick, chevron = false, destructive = false, disabled = false }: ListItemProps) {
+export function ListItem({ children, icon, href, prefetch, onClick, chevron = false, destructive = false, disabled = false }: ListItemProps) {
 
     const props = {
         className: "backstage-list-item",
@@ -56,7 +60,7 @@ export function ListItem({ children, icon, href, onClick, chevron = false, destr
     </>;
 
     // A link can't be disabled, so a disabled one is rendered as a disabled button
-    if (href && !disabled) return <Link href={href} {...props}>{content}</Link>;
+    if (href && !disabled) return <Link href={href} prefetch={prefetch} {...props}>{content}</Link>;
 
     return <button type="button" disabled={disabled} {...props}>{content}</button>;
 }

@@ -103,13 +103,17 @@ export function NavigationView({ pages, root, exitHref, param = "page" }: Naviga
     const hrefOf = (path: string[]) =>
         path.length ? `${pathname}?${param}=${path.map(encodeURIComponent).join("/")}` : pathname;
 
+    // Pages only change the query, so they go straight to the history instead of the router:
+    // Next.js still updates `useSearchParams`, but doesn't wait for the server to render the
+    // page again before the transition can start
     const navigationOf = (path: string[]): Navigation => ({
         path,
         hrefTo: (id) => hrefOf([...path, id]),
+        open: (id) => window.history.pushState(null, "", hrefOf([...path, id])),
         back: () => {
             if (!path.length) router.push(exitHref);
             else if (enteredFromParent.current.has(keyOf(path))) router.back();
-            else router.replace(hrefOf(path.slice(0, -1)));
+            else window.history.replaceState(null, "", hrefOf(path.slice(0, -1)));
         },
     });
 
