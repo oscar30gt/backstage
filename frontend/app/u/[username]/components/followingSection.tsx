@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Avatar } from "../../../../components/avatar";
 import { useFollowing } from "../../../../hooks/useFollowing";
+import { Profiles, UserProfile } from "../../../../lib/users";
 
 interface FollowingSectionProps {
     isOwn: boolean | undefined;
@@ -14,11 +15,11 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
     if (isOwn === undefined) return null;
 
     return <section className="following" aria-labelledby="following-heading">
-        <h2 id="following-heading">Following</h2>
-        {!isOwn ? <p className="section-status">Following is private.</p>
-            : loading ? <p className="section-status">Loading...</p>
-            : error && artists.length === 0 ? <p className="section-status">Couldn't load following.</p>
-                : artists.length === 0 ? <p className="section-status">Not following any artists yet.</p>
+        <Typography variant="title" id="following-heading">Following</Typography>
+        {!isOwn ? <Typography variant="caption" className="section-status">Following is private.</Typography>
+            : loading ? <Typography variant="caption" className="section-status">Loading...</Typography>
+            : error && artists.length === 0 ? <Typography variant="caption" className="section-status">Couldn't load following.</Typography>
+                : artists.length === 0 ? <Typography variant="caption" className="section-status">Not following any artists yet.</Typography>
                     : <div
                         className="following-list"
                         onScroll={event => {
@@ -27,14 +28,19 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
                         }}
                     >
                         {artists.map(artist => {
+                            const profile = profiles[artist.username] ?? {
+                                username: artist.username,
+                                name: artist.username,
+                                avatarUrl: null,
+                            };
                             return <Link
                                 className="following-artist"
                                 href={`/u/${artist.username}`}
                                 key={artist.username}
-                                aria-label={`View ${artist.name}'s profile`}
+                                aria-label={`View ${profile.name}'s profile`}
                             >
-                                <Avatar user={artist} size="large" />
-                                <span>{artist.name}</span>
+                                <Avatar user={profile} size="large" />
+                                <span>{profile.name}</span>
                             </Link>;
                         })}
                         {loadingMore && <span className="section-status">Loading...</span>}

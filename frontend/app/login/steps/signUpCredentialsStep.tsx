@@ -1,11 +1,11 @@
 import { SubmitEvent, useState } from "react";
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { Textfield } from "../../../components/forms/textfield";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
-import { ProviderButton } from "../../../components/providerButton";
-import { Authentication } from "../../../lib/users";
+import { ProviderButton } from "../../../components/buttons/providerButton";
+import { Authentication } from "../../../lib/supabase/authentication";
 import { useProviderLogIn } from "../hooks/useProviderLogIn";
 import { errorMessage } from "../flow";
 
@@ -31,7 +31,7 @@ export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation, externa
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const provider = useProviderLogIn("signup-credentials", externalError);
+    const provider = useProviderLogIn("signup", externalError);
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();
@@ -82,6 +82,7 @@ export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation, externa
                 <Button
                     label={loading ? "Creating account..." : "Next"}
                     type="submit"
+                    fill
                     disabled={loading || !email || !password || !confirmPassword}
                 />
             </SlideItem>

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ProviderButton } from "../../../../../components/providerButton";
+import { ProviderButton } from "../../../../../components/buttons/providerButton";
 import { FormError } from "../../../../../components/forms/formError";
-import { Authentication, OAuthProvider } from "../../../../../lib/users";
+import { Typography } from "../../../../../components/typography";
+import { Authentication, OAuthProvider } from "../../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../../login/flow";
 
 /** Props of `LoginOptions`. */
@@ -38,7 +39,7 @@ export function LoginOptions({ providers }: LoginOptionsProps) {
 
     return <div>
         {OPTIONS.map(({ provider, name }) => providers.includes(provider)
-            ? <p key={provider}>{name}: linked</p>
+            ? <Typography key={provider}>{`${name}: linked`}</Typography>
             : <ProviderButton key={provider} provider={provider} disabled={pending} onClick={() => add(provider)} />)}
         <FormError message={error} />
     </div>;

@@ -9,9 +9,9 @@ import { ConcertDAO } from "../../tables/concerts.ts";
 import { PostDAO, type PostFilter } from "../../tables/posts.ts";
 import { MentionDAO } from "../../tables/mentions.ts";
 import { toGenres } from "../artists/helpers.ts";
-import { parseAfterId, parseDay, parseLimit, readQuery, toPage } from "../pagination.ts";
-import { findMe } from "../users/helpers.ts";
-import { readNewPost, toPostRes } from "./helpers.ts";
+import { parseAfterId, parseDay, parseLimit, readQuery } from "../pagination.ts";
+import { findMe, findViewer } from "../users/helpers.ts";
+import { readNewPost, toPostPage, toPostRes } from "./helpers.ts";
 import * as comments from "./id/comments.ts";
 import * as dates from "./id/dates.ts";
 import * as id from "./id/index.ts";
@@ -26,6 +26,7 @@ const TYPES = ["tour", "single"];
  * Lists posts, newest first, one page at a time (limit, after), filtered by artists, creation day
  * (created_after, created_before), age rating, genres and type. total counts the matches on every page.
  * The posts of banned artists are hidden from everyone, admins included.
+ * liked tells whether the user making the request likes each post.
  */
 export const GET: RequestHandler = async (req, res) => {
     const query = readQuery(req.query,
@@ -48,14 +49,13 @@ export const GET: RequestHandler = async (req, res) => {
         type: (query.type ?? null) as PostFilter["type"],
     };
 
-    // One post more than asked tells whether there is a next page
-    const [posts, total] = await Database.transaction(async db => {
-        const posts = await PostDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId });
-        return [posts, await PostDAO.count(db, filter)] as const;
+    const page = await Database.transaction(async db => {
+        const viewer = await findViewer(db, res.locals.userId);
+        // One post more than asked tells whether there is a next page
+        const posts = await PostDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }, viewer?.username ?? null);
+        return toPostPage(posts, pageSize, await PostDAO.count(db, filter));
     });
-
-    const page = toPage(posts, pageSize, "id");
-    res.json({ posts: page.rows.map(toPostRes), total, nextCursor: page.nextCursor });
+    res.json(page);
 };
 
 /**
@@ -73,7 +73,7 @@ export const POST: RequestHandler = async (req, res) => {
         const concertCount = await ConcertDAO.insertAll(db, dates.map(date => ({ ...date, post: vo.id })));
         const mentioned = mentions.length === 0 ? [] : await MentionDAO.insertAll(db, vo.id, mentions);
         if (mentioned.length < mentions.length) throw new HttpError(NOT_FOUND_404, "Mentioned artist not found");
-        return { ...vo, mentions: mentioned, concertCount, likeCount: 0, commentCount: 0 };
+        return { ...vo, mentions: mentioned, concertCount, likeCount: 0, commentCount: 0, liked: false };
     });
     res.status(CREATED_201).json({ post: toPostRes(created) });
 };
@@ -83,7 +83,7 @@ export const POST: RequestHandler = async (req, res) => {
 export const postsRouter = Router();
 
 postsRouter.route("/")
-    .get(GET)
+    .get(optionalAuth, GET)
     .post(requireAuth, POST);
 
 postsRouter.route("/:id")

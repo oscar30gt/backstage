@@ -1,6 +1,7 @@
 'use client';
 
-import { ReactNode } from "react";
+import { Icon, IconShape } from "../icon";
+import { Typography } from "../typography";
 import { useMenu } from "./menuContext";
 import "./menuItem.css";
 
@@ -10,10 +11,10 @@ import "./menuItem.css";
 export interface MenuItemProps {
 
     /** Text of the item. */
-    children: ReactNode;
+    children: string;
 
-    /** Hugeicons icon (stroke rounded) shown before the text, e.g. `"sent"`. */
-    icon?: string;
+    /** Icon shown before the text, e.g. `SentIcon`. */
+    icon?: IconShape;
 
     /** Called when picked. The menu closes first. */
     onSelect?: () => void;
@@ -38,7 +39,7 @@ export function MenuItem({ children, icon, onSelect, disabled = false }: MenuIte
         disabled={disabled}
         onClick={() => { close(); onSelect?.(); }}
     >
-        {icon && <i className={`hgi hgi-stroke hgi-rounded hgi-${icon}`} aria-hidden="true" />}
-        <span>{children}</span>
+        {icon && <Icon icon={icon} />}
+        <Typography variant="label">{children}</Typography>
     </button>;
 }

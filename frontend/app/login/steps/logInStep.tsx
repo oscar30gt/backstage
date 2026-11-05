@@ -1,11 +1,13 @@
 import { SubmitEvent, useState } from "react";
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { Textfield } from "../../../components/forms/textfield";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
-import { ProviderButton } from "../../../components/providerButton";
-import { Authentication, AuthUser, Profiles, UserProfile } from "../../../lib/users";
+import { ProviderButton } from "../../../components/buttons/providerButton";
+import { Authentication, AuthUser } from "../../../lib/supabase/authentication";
+import { Account } from "../../../lib/account";
+import type { UserRes } from "../../../lib/api/types";
 import { useProviderLogIn } from "../hooks/useProviderLogIn";
 import { errorMessage } from "../flow";
 
@@ -15,7 +17,7 @@ export interface LogInStepProps {
      * Called after logging in with email and password. `profile` is `null` when the account
      * has none yet (`/me` gave 404), e.g. someone who left after the first sign up screen.
      */
-    onLoggedIn: (user: AuthUser, profile: UserProfile | null) => void;
+    onLoggedIn: (user: AuthUser, profile: UserRes | null) => void;
     /** Error from a failed log in with Google or Spotify, shown under the form. */
     externalError?: string;
 }
@@ -39,7 +41,7 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
 
         try {
             const user = await Authentication.logIn({ provider: "password", email, password });
-            onLoggedIn(user, await Profiles.me());
+            onLoggedIn(user, await Account.load());
         } catch (e) {
             setError(errorMessage(e));
         } finally {
@@ -69,6 +71,7 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
                 <Button
                     label={loading ? "Logging in..." : "Next"}
                     type="submit"
+                    fill
                     disabled={loading || !email || !password}
                 />
             </SlideItem>

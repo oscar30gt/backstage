@@ -33,13 +33,3 @@ export async function getSupabaseUser(token: string): Promise<string | null> {
     }
     return data.user?.id ?? null;
 }
-
-/**
- * Deletes a Supabase Auth account.
- * @param id the auth id of the account
- * @throws if the account could not be deleted
- */
-export async function deleteSupabaseUser(id: string): Promise<void> {
-    const { error } = await client().auth.admin.deleteUser(id);
-    if (error) throw error;
-}

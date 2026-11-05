@@ -15,7 +15,7 @@ export interface HeaderProps {
  *
  * @example
  * <Header>
- *     <HeaderButton icon="add-01" label="New post" onClick={openComposer} />
+ *     <HeaderButton icon={Add01Icon} label="New post" onClick={openComposer} />
  *     <HeaderMenu label="More options" actions={actions} />
  * </Header>
  */

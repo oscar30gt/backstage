@@ -7,6 +7,8 @@ import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues,
     hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
+import { Database } from "../src/lib/database.ts";
+import { UserDAO } from "../src/tables/users.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
@@ -23,7 +25,7 @@ async function givenWorld(): Promise<void> {
 /** What the API should answer about hugoPost, with the given id and number of dates */
 const hugoPostRes = (id: number, dates = 1) => ({
     id, title: "Hugo en directo", description: null, bannerUrl: null, themeColor: "#000000", genre: null, ageRating: null,
-    commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates, likes: 0, comments: 0,
+    commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates, likes: 0, comments: 0, liked: false,
 });
 
 describe("GET /posts", () => {
@@ -47,6 +49,19 @@ describe("GET /posts", () => {
         expect([ids(first), first.body.total, first.body.nextCursor]).toEqual([[2], 2, 2]);
         const second = await request("GET", "/posts?limit=1&after=2");
         expect([ids(second), second.body.total, second.body.nextCursor]).toEqual([[1], 2, null]);
+    });
+
+    it("tells whether the user making the request likes each post, and not to banned users", async () => {
+        await givenWorld();
+        const liked = await givenPost(hugoPost);
+        await givenPost(hugoPost);
+        await request("POST", `/posts/${liked}/like`, { token: OSCAR });
+        const likes = async (token?: string) => (await request("GET", "/posts", { token })).body.posts.map((p: { liked: boolean }) => p.liked);
+        expect(await likes(OSCAR)).toEqual([false, true]);
+        expect(await likes(MARCO)).toEqual([false, false]);
+        expect(await likes()).toEqual([false, false]);
+        await Database.transaction(db => UserDAO.setBanned(db, "oscar", true));
+        expect(await likes(OSCAR)).toEqual([false, false]);
     });
 
     it("filters by artists, creation days, age rating, genres and type", async () => {
@@ -101,7 +116,7 @@ describe("POST /posts", () => {
         const post = {
             id: 1, title: body.title, description: body.description, bannerUrl: body.bannerUrl, themeColor: body.themeColor,
             genre: "indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
-            mentions: ["marco"], dates: 2, likes: 0, comments: 0,
+            mentions: ["marco"], dates: 2, likes: 0, comments: 0, liked: false,
         };
         expect(res).toEqual({ status: 201, body: { post } });
         expect((await request("GET", "/posts/1")).body).toEqual({ post });
@@ -165,6 +180,15 @@ describe("GET /posts/:id", () => {
         await givenWorld();
         const id = await givenPost(hugoPost);
         expect(await request("GET", `/posts/${id}`)).toEqual({ status: 200, body: { post: hugoPostRes(id) } });
+    });
+
+    it("tells whether the user making the request likes it", async () => {
+        await givenWorld();
+        const id = await givenPost(hugoPost);
+        await request("POST", `/posts/${id}/like`, { token: OSCAR });
+        expect((await request("GET", `/posts/${id}`, { token: OSCAR })).body.post).toEqual({ ...hugoPostRes(id), likes: 1, liked: true });
+        expect((await request("GET", `/posts/${id}`, { token: MARCO })).body.post).toEqual({ ...hugoPostRes(id), likes: 1, liked: false });
+        expect((await request("GET", `/posts/${id}`)).body.post.liked).toBe(false);
     });
 
     it("answers 404 if there is no such post, the id is not valid, or its owner is banned", async () => {

@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 
@@ -12,7 +12,7 @@ export function DoneStep() {
 
     return <BottomActions>
         <SlideItem index={0}>
-            <Button label="Done" onClick={() => router.push("/")} />
+            <Button label="Done" fill onClick={() => router.push("/")} />
         </SlideItem>
     </BottomActions>;
 }

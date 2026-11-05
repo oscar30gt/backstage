@@ -2,6 +2,10 @@
 main#user-settings {
     padding: 0 1rem 4rem;
 
+    h2 {
+        margin: 1.5rem 0 0.75rem;
+    }
+
     form, > div {
         display: flex;
         flex-direction: column;

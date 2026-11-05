@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Button } from "../../../../../components/button";
+import { Button } from "../../../../../components/buttons/button";
 import { FormError } from "../../../../../components/forms/formError";
-import { Profiles, type ArtistRequest as Request } from "../../../../../lib/users";
+import { Typography } from "../../../../../components/typography";
+import { API } from "../../../../../lib/api/endpoints";
+import type { ArtistRequestRes as Request } from "../../../../../lib/api/types";
 import { errorMessage } from "../../../../login/flow";
 
 /**
@@ -16,8 +18,8 @@ export function ArtistRequest() {
 
     useEffect(() => {
         let current = true;
-        Profiles.getArtistRequest()
-            .then((request) => { if (current) setStatus(request.status); })
+        API.getMyArtistRequest()
+            .then(({ artistRequest }) => { if (current) setStatus(artistRequest.status); })
             .catch((e) => { if (current) setError(errorMessage(e)); });
         return () => { current = false; };
     }, []);
@@ -37,35 +39,35 @@ export function ArtistRequest() {
     }
 
     return <div>
-        <h2>Artist profile</h2>
+        <Typography variant="title">Artist profile</Typography>
         {status === null && <>
-            <p>Request an artist profile. An administrator will review your request.</p>
+            <Typography>Request an artist profile. An administrator will review your request.</Typography>
             <Button
                 label={sending ? "Sending request..." : "Request artist profile"}
                 style="secondary"
                 size="medium"
                 disabled={sending}
-                onClick={() => change(Profiles.requestArtist, "pending")}
+                onClick={() => change(API.askToBeArtist, "pending")}
             />
         </>}
         {status === "pending" && <>
-            <p>Your request is pending administrator approval.</p>
+            <Typography>Your request is pending administrator approval.</Typography>
             <Button
                 label={sending ? "Cancelling..." : "Cancel request"}
                 style="secondary"
                 size="medium"
                 disabled={sending}
-                onClick={() => change(Profiles.deleteArtistRequest, null)}
+                onClick={() => change(API.deleteMyArtistRequest, null)}
             />
         </>}
         {status === "rejected" && <>
-            <p>Your request was rejected. Delete it to ask again.</p>
+            <Typography>Your request was rejected. Delete it to ask again.</Typography>
             <Button
                 label={sending ? "Deleting..." : "Delete request"}
                 style="secondary"
                 size="medium"
                 disabled={sending}
-                onClick={() => change(Profiles.deleteArtistRequest, null)}
+                onClick={() => change(API.deleteMyArtistRequest, null)}
             />
         </>}
         <FormError message={error} />

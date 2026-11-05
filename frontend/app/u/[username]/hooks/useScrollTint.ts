@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Images } from "../lib/images";
+import { themeColor } from "../../../../lib/themeColor";
 
 /** How much black is mixed in once scrolled one screen down, in %. It stays there further down. */
 const MAX_BLACK = 50;
 
 /**
- * Tints the page background with a picture's theme color (`Images.themeColor`), and darkens
+ * Tints the page background with a picture's theme color (`themeColor`), and darkens
  * it as the page scrolls: the plain color at the top, mixed with `MAX_BLACK`% black once
  * scrolled one screen height down.
  *
@@ -27,7 +27,7 @@ export function useScrollTint(pictureUrl: string | null | undefined) {
             return;
         }
         let current = true;
-        Images.themeColor(pictureUrl).then((read) => { if (current) setColor(read); });
+        themeColor(pictureUrl).then((read) => { if (current) setColor(read); });
         return () => { current = false; };
     }, [pictureUrl]);
 

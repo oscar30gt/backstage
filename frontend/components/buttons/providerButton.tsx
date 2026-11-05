@@ -1,14 +1,22 @@
 import Image from "next/image";
 import { Google_Sans } from "next/font/google";
-import googleLogo from "../assets/brands/google-logo.png";
-import spotifyLogo from "../assets/brands/spotify-logo.png";
+import googleLogo from "../../assets/brands/google-logo.png";
+import spotifyLogo from "../../assets/brands/spotify-logo.png";
 import "./providerButton.css";
 
 /**
  * Google's guidelines require Google Sans Medium on its button.
  * next/font bundles it with the app at build time, so it isn't fetched from Google on each visit.
+ *
+ * next/font has no metrics for Google Sans, so it can't size-match a fallback font and warns.
+ * `adjustFontFallback: false` skips that and uses the plain `fallback` fonts while it loads.
  */
-const googleSans = Google_Sans({ weight: "500", subsets: ["latin"] });
+const googleSans = Google_Sans({
+    weight: "500",
+    subsets: ["latin"],
+    adjustFontFallback: false,
+    fallback: ["Roboto", "Arial", "sans-serif"],
+});
 
 /** 
  * What changes between providers. Colors live in providerButton.css, under `data-provider`.

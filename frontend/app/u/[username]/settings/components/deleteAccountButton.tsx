@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "../../../../../components/button";
+import { Button } from "../../../../../components/buttons/button";
 import { FormError } from "../../../../../components/forms/formError";
-import { Profiles } from "../../../../../lib/users";
+import { Account } from "../../../../../lib/account";
 import { errorMessage } from "../../../../login/flow";
 
 /**
@@ -17,7 +17,7 @@ export function DeleteAccountButton() {
         setDeleting(true);
         setError("");
         try {
-            await Profiles.deleteAccount();
+            await Account.delete();
             router.push("/");
         } catch (e) {
             setError(errorMessage(e));

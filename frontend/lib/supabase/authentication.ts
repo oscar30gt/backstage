@@ -1,70 +1,102 @@
+// Logging in and out, the session and its credentials, through Supabase Auth.
+
 import { User } from "@supabase/supabase-js";
-import { Supabase } from "../supabase";
+import { Supabase } from "./client";
+
+// ---- Types ----
 
 /** External accounts users can log in with. */
 export type OAuthProvider = "google" | "spotify";
 
 /** A way to log in: email and password, or an external account. */
 export type LoginMethod =
-    | { provider: "password"; email: string; password: string }
-    | { provider: OAuthProvider };
+    | {
+
+        /** Log in with email and password. */
+        provider: "password";
+
+        /** Email of the account. */
+        email: string;
+
+        /** Password of the account. */
+        password: string;
+    }
+    | {
+
+        /** External account to log in with. */
+        provider: OAuthProvider;
+    };
 
 /** Options for methods that may send the user to another page and back (provider, email link). */
-export interface RedirectOptions {
+export type RedirectOptions = {
+
     /**
      * Where the user comes back to. Defaults to the current page.
      * That page must call `Authentication.finishExternalLogIn` when it loads.
      */
     redirectTo?: string;
-}
+};
 
 /**
  * User of the current session. Only authentication data: the profile (username, name...)
- * lives in the backend, see `Profiles` in `profiles.ts`.
+ * lives in the backend, see `API.getMyProfile` in `api/endpoints.ts`.
  */
-export interface AuthUser {
-    /** Authentication id. Matches `users.auth_id` in the database. */
+export type AuthUser = {
+
+    /** Authentication id. Matches `users.auth_id` in the database, and names the user's folder in `ImageStorage`. */
     id: string;
+
     /** Email of the account, if it has one. */
     email: string | null;
+
     /** Name given by an external provider (Google, Spotify), if any. Useful to prefill the profile. */
     name: string | null;
+
     /**
      * Picture given by an external provider (Google, Spotify), if any. It's their URL, so it may
      * change or stop working if the user changes it there. Useful as the default avatar.
      */
     picture: string | null;
+
     /** Ways the account can log in with: `"email"` (password), `"google"`, `"spotify"`. */
     providers: string[];
+
     /**
      * Whether the log in of this session is the one that created the account. Supabase creates
      * one by itself the first time an unknown Google or Spotify account logs in.
      */
     isNew: boolean;
-}
+};
 
 /** Result of `Authentication.signUp`. */
-export interface SignUpResult {
+export type SignUpResult = {
+
     /** The new account. */
     user: AuthUser;
+
     /**
      * The email must be confirmed before the first log in, so there is no session yet.
      * Otherwise the user is already logged in.
      */
     needsConfirmation: boolean;
-}
+};
 
 /** New email and/or password for `Authentication.updateCredentials`. Missing ones stay as they are. */
-export interface CredentialChanges {
+export type CredentialChanges = {
+
+    /** New email. It's only used once confirmed from the link sent to it. */
     email?: string;
+
+    /** New password, at least `Authentication.MIN_PASSWORD_LENGTH` characters. */
     password?: string;
-}
+};
 
 /** Result of `Authentication.updateCredentials`. */
-export interface UpdateCredentialsResult {
+export type UpdateCredentialsResult = {
+
     /** The new email must be confirmed from the link sent to it before it's used. */
     emailPending: boolean;
-}
+};
 
 /** Thrown when the authentication provider rejects an operation. Its message can be shown to the user. */
 export class AuthenticationError extends Error {
@@ -76,7 +108,7 @@ export class AuthenticationError extends Error {
     }
 }
 
-// -------- Supabase helpers (private to this module) -----------------------------------
+// ---- Helpers ----
 
 /**
  * Clear messages for the Supabase Auth error codes users can run into. The rest keep the
@@ -154,7 +186,7 @@ function clearProviderParams() {
     window.history.replaceState(window.history.state, "", url);
 }
 
-// -------- Public API ------------------------------------------------------------------
+// ---- Authentication ----
 
 /**
  * Everything the app needs from authentication, so pages never talk to the provider
@@ -175,7 +207,7 @@ export class Authentication {
      * resolves to `null` just before leaving. The provider sends the user back to `redirectTo`,
      * where `finishExternalLogIn` completes it. Email and password never create an account, but
      * Supabase creates one for an external account it doesn't know yet (it can't be turned
-     * off). To refuse those, check `AuthUser.isNew` and use `Profiles.discardWithoutProfile`.
+     * off). To refuse those, check `AuthUser.isNew` and `logOut`: the account is left as it is.
      * @returns the logged user, or `null` when redirecting to an external account.
      * @throws {AuthenticationError} if the credentials are wrong or the provider fails.
      */

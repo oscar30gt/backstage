@@ -1,6 +1,7 @@
 'use client';
 
 import { CSSProperties } from "react";
+import { IconShape } from "../../icon";
 import { HeaderButton } from "./headerButton";
 import "./headerToggle.css";
 
@@ -9,15 +10,15 @@ import "./headerToggle.css";
  */
 export interface HeaderToggleProps {
 
-    /** Tabler icon shown while off, e.g. `"star"`. */
-    icon: string;
+    /** Icon shown while off, e.g. `StarIcon`. */
+    icon: IconShape;
 
-    /** Tabler icon shown while on. Defaults to `icon`. */
-    pressedIcon?: string;
+    /** Icon shown while on. Defaults to `icon`. */
+    pressedIcon?: IconShape;
 
     /**
-     * While on, shows the filled version of `pressedIcon` (e.g. a solid star).
-     * Only for icons that have one in Tabler, like `star`, `heart` or `bookmark`.
+     * While on, shows `pressedIcon` filled (e.g. a solid star).
+     * Only looks right on single closed shapes, like `StarIcon`, `FavouriteIcon` or `Bookmark01Icon`.
      */
     pressedFilled?: boolean;
 
@@ -46,7 +47,7 @@ export interface HeaderToggleProps {
  * and updates it in `onToggle`.
  *
  * @example
- * <HeaderToggle icon="star" pressedFilled label="Favorite" accent="#f9da60"
+ * <HeaderToggle icon={StarIcon} pressedFilled label="Favorite" accent="#f9da60"
  *     pressed={favorite} onToggle={setFavorite} />
  */
 export function HeaderToggle({

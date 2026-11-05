@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import { EllipsisIcon } from "@hugeicons/core-free-icons";
+import { IconShape } from "../../icon";
 import { Menu } from "../../menu/menu";
 import { HeaderButton } from "./headerButton";
 
@@ -13,8 +15,8 @@ export interface HeaderMenuProps {
     /** The `Menu.Item`s, top to bottom. */
     children: ReactNode;
 
-    /** Tabler icon of the button. Defaults to `"dots"`. */
-    icon?: string;
+    /** Icon of the button. Defaults to `EllipsisIcon`. */
+    icon?: IconShape;
 
     /** Which edge of the button the menu lines up with: `"end"` (the default) opens leftwards, `"start"` rightwards. */
     align?: "start" | "end";
@@ -31,11 +33,11 @@ export interface HeaderMenuProps {
  *
  * @example
  * <HeaderMenu label="More options">
- *     <Menu.Item icon="sent" onSelect={share}>Share Profile</Menu.Item>
- *     <Menu.Item icon="unavailable" onSelect={block}>Block @oscargt</Menu.Item>
+ *     <Menu.Item icon={SentIcon} onSelect={share}>Share Profile</Menu.Item>
+ *     <Menu.Item icon={UnavailableIcon} onSelect={block}>Block @oscargt</Menu.Item>
  * </HeaderMenu>
  */
-export function HeaderMenu({ label, children, icon = "ellipsis", align = "end", disabled = false, className = "" }: HeaderMenuProps) {
+export function HeaderMenu({ label, children, icon = EllipsisIcon, align = "end", disabled = false, className = "" }: HeaderMenuProps) {
 
     return <Menu.Root className={className}>
         <Menu.Trigger>

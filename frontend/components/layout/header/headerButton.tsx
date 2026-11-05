@@ -1,9 +1,8 @@
 'use client';
 
 import Link from "next/link";
-import { AnchorHTMLAttributes, ButtonHTMLAttributes, createElement, MouseEvent, Ref } from "react";
-import { bounce } from "../../animation/bounce";
-import { FILLED_ICONS } from "../../icons/filledIcons";
+import { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
+import { Icon, IconShape } from "../../icon";
 import "./headerButton.css";
 
 /**
@@ -12,13 +11,10 @@ import "./headerButton.css";
  */
 export interface HeaderButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement>, "children" | "type"> {
 
-    /** Hugeicons icon (stroke rounded), e.g. `"add-01"`. */
-    icon: string;
+    /** Icon to show, e.g. `Add01Icon`. */
+    icon: IconShape;
 
-    /**
-     * Shows `icon` filled. Only for the icons listed in `FILLED_ICONS` (e.g. `star`): the others
-     * stay as outlines. Those are drawn from their shapes instead of the webfont, filled or not.
-     */
+    /** Shows `icon` filled. Only looks right on single closed shapes (star, heart...), see `Icon`. */
     filled?: boolean;
 
     /** What it does. There's no visible text, so it's read by assistive tech and shown as a tooltip. */
@@ -33,17 +29,17 @@ export interface HeaderButtonProps extends Omit<ButtonHTMLAttributes<HTMLElement
 
 /**
  * Icon-only button for the `Header`, and the base of every other header button: just the icon,
- * with a soft background on hover. It shrinks while pressed and bounces on every click, like a
- * genre bubble when picked. It lights up while `aria-expanded` (its menu is open) and takes
+ * with a soft background on hover. It shrinks while pressed and springs back past its size when
+ * released, so it bounces on every click. It lights up while `aria-expanded` (its menu is open) and takes
  * the `--header-button-accent` color while `aria-pressed`.
  *
  * Renders a `<button>`, or a link when `href` is given.
  *
  * @example
- * <HeaderButton icon="add-01" label="New post" onClick={openComposer} />
- * <HeaderButton icon="settings-02" label="Settings" href="/settings" />
+ * <HeaderButton icon={Add01Icon} label="New post" onClick={openComposer} />
+ * <HeaderButton icon={Settings02Icon} label="Settings" href="/settings" />
  */
-export function HeaderButton({ icon, filled = false, label, href, disabled = false, className = "", onClick, ref, ...rest }: HeaderButtonProps) {
+export function HeaderButton({ icon, filled = false, label, href, disabled = false, className = "", ref, ...rest }: HeaderButtonProps) {
 
     const props = {
         ...rest,
@@ -51,20 +47,9 @@ export function HeaderButton({ icon, filled = false, label, href, disabled = fal
         className: `backstage-header-button ${className}`.trim(),
         "aria-label": label,
         title: label,
-        onClick(event: MouseEvent<HTMLElement>) {
-            bounce(event.currentTarget);
-            onClick?.(event);
-        },
     };
 
-    // Icons that can be filled are drawn from their shapes both ways, so filling them changes
-    // nothing else (the webfont draws some slightly differently)
-    const shapes = FILLED_ICONS[icon];
-    const content = shapes
-        ? <svg className="backstage-header-button-svg" viewBox="0 0 24 24" aria-hidden="true">
-            {shapes.map(([tag, attributes]) => createElement(tag, { ...attributes, fill: filled ? "currentColor" : "none" }))}
-        </svg>
-        : <i className={`hgi hgi-stroke hgi-rounded hgi-${icon}`} aria-hidden="true" />;
+    const content = <Icon icon={icon} filled={filled} />;
 
     // A link can't be disabled, so a disabled one is rendered as a disabled button
     if (href && !disabled) {

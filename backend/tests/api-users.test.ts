@@ -3,7 +3,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { account, moderated, profile, startApi } from "./utils/api.ts";
-import { deleteSupabaseUser } from "./utils/supabase-mock.ts";
 import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, marco, oscar, readUser,
 } from "./utils/sample-data.ts";
@@ -164,7 +163,7 @@ describe("PATCH /users/me", () => {
 
 describe("DELETE /users/me", () => {
 
-    it("deletes the profile, what depends on it and the Supabase Auth account", async () => {
+    it("deletes the profile and what depends on it", async () => {
         await givenUsers(hugo, marco);
         await givenArtists(hugoArtist);
 
@@ -172,34 +171,28 @@ describe("DELETE /users/me", () => {
         expect(await readUser("hugo")).toBeNull();
         expect(await Database.transaction(db => ArtistDAO.findByUsername(db, "hugo", true))).toBeNull();
         expect(await readUser("marco")).not.toBeNull();
-        expect(deleteSupabaseUser).toHaveBeenCalledExactlyOnceWith(HUGO);
     });
 
-    it("deletes only the Supabase Auth account if there is no profile", async () => {
-        expect((await request("DELETE", "/users/me", { token: NEWCOMER })).status).toBe(204);
-        expect(deleteSupabaseUser).toHaveBeenCalledExactlyOnceWith(NEWCOMER);
-    });
-
-    it("deletes nothing if the Supabase Auth account cannot be deleted", async () => {
+    it("lets the Supabase Auth account sign up again", async () => {
         await givenUsers(hugo);
-        deleteSupabaseUser.mockRejectedValueOnce(new Error("Supabase is down"));
-        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        await request("DELETE", "/users/me", { token: HUGO });
 
-        expect(await request("DELETE", "/users/me", { token: HUGO })).toEqual({ status: 500, body: { error: "Internal error" } });
-        expect(await readUser("hugo")).toEqual(hugo);
-        log.mockRestore();
+        const body = { username: "hugo2", name: "Hugo" };
+        expect((await request("POST", "/users", { token: HUGO, body })).status).toBe(201);
+    });
+
+    it("answers 404 if the account has not signed up", async () => {
+        expect((await request("DELETE", "/users/me", { token: NEWCOMER })).status).toBe(404);
     });
 
     it("answers 401 without token", async () => {
         expect((await request("DELETE", "/users/me")).status).toBe(401);
-        expect(deleteSupabaseUser).not.toHaveBeenCalled();
     });
 
     it("answers 403 to banned users, without deleting anything", async () => {
         await givenUsers({ ...hugo, isBanned: true });
         expect((await request("DELETE", "/users/me", { token: HUGO })).status).toBe(403);
         expect(await readUser("hugo")).not.toBeNull();
-        expect(deleteSupabaseUser).not.toHaveBeenCalled();
     });
 });
 

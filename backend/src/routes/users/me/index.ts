@@ -3,13 +3,13 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
-import { deleteSupabaseUser } from "../../../lib/supabase.ts";
 import { assertNotBanned, requireAuth } from "../../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findMe, isNonemptyString, isPlainObject, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
 import * as following from "./following.ts";
+import * as likedPosts from "./liked-posts.ts";
 
 /**
  * Profile of the user making the request, with its role and its settings.
@@ -40,21 +40,15 @@ export const PATCH: RequestHandler = async (req, res) => {
 };
 
 /**
- * Deletes the user's profile, everything that depends on it, and its Supabase Auth account.
- * The account is deleted inside the transaction: if that fails, the profile is kept.
- * Without a profile only the Supabase Auth account is deleted, e.g. one Supabase created when
- * logging in with Google or Spotify for the first time, which the frontend discards.
- * Banned users cannot delete their account.
+ * Deletes the user's profile and everything that depends on it. Its Supabase Auth account is kept:
+ * logging in with it again leads to signing up again.
+ * Banned users cannot delete their profile.
  */
 export const DELETE: RequestHandler = async (req, res) => {
     const authId: string = res.locals.userId;
     await Database.transaction(async db => {
-        const user = await UserDAO.findByAuthId(db, authId, true);
-        if (user) {
-            assertNotBanned(user);
-            await UserDAO.deleteByAuthId(db, authId);
-        }
-        await deleteSupabaseUser(authId);
+        await findMe(db, authId);
+        await UserDAO.deleteByAuthId(db, authId);
     });
     res.status(NO_CONTENT_204).end();
 };
@@ -77,3 +71,6 @@ meRouter.route("/artist-request")
 
 meRouter.route("/following")
     .get(following.GET);
+
+meRouter.route("/liked-posts")
+    .get(likedPosts.GET);

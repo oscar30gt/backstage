@@ -1,5 +1,5 @@
 import { SubmitEvent } from "react";
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { Textfield, TextfieldHint } from "../../../components/forms/textfield";
 import { ImagePicker } from "../../../components/forms/imagePicker";
 import { BottomActions } from "../../../components/layout/bottomActions";
@@ -70,7 +70,7 @@ export function SignUpProfileStep({ form, update, onNext }: SignUpProfileStepPro
 
         <BottomActions>
             <SlideItem index={3}>
-                <Button label="Next" type="submit" disabled={!canContinue} />
+                <Button label="Next" type="submit" fill disabled={!canContinue} />
             </SlideItem>
         </BottomActions>
     </form>;

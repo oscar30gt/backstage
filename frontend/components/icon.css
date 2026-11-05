@@ -1,0 +1,20 @@
+.backstage-icon {
+    --icon-size: 1.375rem;
+
+    display: block;
+    flex-shrink: 0;
+    height: var(--icon-size);
+    width: var(--icon-size);
+
+    &[data-size="s"] {
+        --icon-size: 1.25rem;
+    }
+
+    &[data-size="l"] {
+        --icon-size: 1.75rem;
+    }
+
+    > * {
+        stroke-width: var(--backstage-icon-stroke, 1.5);
+    }
+}
