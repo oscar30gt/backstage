@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Artist, Artists } from "../lib/artists";
+import { Artists } from "../lib/artists";
+import { UserProfile } from "../lib/users";
 
 interface FollowingState {
-    artists: Artist[];
+    artists: UserProfile[];
     nextCursor: string | null;
     loading: boolean;
     loadingMore: boolean;

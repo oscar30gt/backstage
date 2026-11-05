@@ -1,10 +1,8 @@
 'use client';
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { Avatar } from "../../../../components/avatar";
 import { useFollowing } from "../../../../hooks/useFollowing";
-import { Profiles, UserProfile } from "../../../../lib/users";
 
 interface FollowingSectionProps {
     isOwn: boolean | undefined;
@@ -12,33 +10,6 @@ interface FollowingSectionProps {
 
 export function FollowingSection({ isOwn }: FollowingSectionProps) {
     const { artists, loading, loadingMore, error, nextCursor, loadMore } = useFollowing(isOwn === true);
-    const [profiles, setProfiles] = useState<Record<string, UserProfile>>({});
-    const requestedUsernames = useRef(new Set<string>());
-
-    useEffect(() => {
-        let current = true;
-        const missing = artists.filter(artist => {
-            if (requestedUsernames.current.has(artist.username)) return false;
-            requestedUsernames.current.add(artist.username);
-            return true;
-        });
-        if (missing.length === 0) return;
-
-        Promise.all(missing.map(async artist => [artist.username, await Profiles.get(artist.username)] as const))
-            .then(results => {
-                if (!current) return;
-                setProfiles(previous => {
-                    const next = { ...previous };
-                    for (const [username, profile] of results) {
-                        if (profile) next[username] = profile;
-                    }
-                    return next;
-                });
-            })
-            .catch(error => console.warn("Couldn't load followed artist profiles:", error));
-
-        return () => { current = false; };
-    }, [artists, profiles]);
 
     if (isOwn === undefined) return null;
 
@@ -56,19 +27,14 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
                         }}
                     >
                         {artists.map(artist => {
-                            const profile = profiles[artist.username] ?? {
-                                username: artist.username,
-                                name: artist.username,
-                                avatarUrl: null,
-                            };
                             return <Link
                                 className="following-artist"
                                 href={`/u/${artist.username}`}
                                 key={artist.username}
-                                aria-label={`View ${profile.name}'s profile`}
+                                aria-label={`View ${artist.name}'s profile`}
                             >
-                                <Avatar user={profile} size="large" />
-                                <span>{profile.name}</span>
+                                <Avatar user={artist} size="large" />
+                                <span>{artist.name}</span>
                             </Link>;
                         })}
                         {loadingMore && <span className="section-status">Loading...</span>}

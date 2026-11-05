@@ -1,28 +1,15 @@
 import { ApiError, request } from "./users/api";
-
-/** Artist profile fields returned by the artists API. */
-export interface Artist {
-    /** Artist's unique handle. */
-    username: string;
-    /** Artist biography, or `null` when it is not set. */
-    biography: string | null;
-    /** Artist genre tags. */
-    genres: string[];
-    /** Artist city, or `null` when it is not set. */
-    city: string | null;
-    /** Number of followers, excluding banned users. */
-    followers: number;
-}
+import { UserProfile } from "./users/profiles";
 
 /** One page of artists followed by the logged-in user. */
 export interface FollowingPage {
-    following: Artist[];
+    following: UserProfile[];
     total: number;
     /** Username cursor for the next page, or `null` when there are no more pages. */
     nextCursor: string | null;
 }
 
-/** Pagination options for the following list. */
+/** Pagination options for the Following list. */
 export interface FollowingOptions {
     /** Maximum number of artists to return. */
     limit?: number;
