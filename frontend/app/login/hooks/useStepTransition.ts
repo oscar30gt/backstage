@@ -17,7 +17,8 @@ const TRANSITION_PAUSE_MS = 150;
  * - `step`: screen to render, `null` while there is none yet.
  * - `phase`: for the `SlideStage` around the screen.
  * - `title`: for the `Typewriter`, empty while leaving so it unwrites.
- * - `goTo`: starts the transition to another screen. Ignored while one is already running.
+ * - `goTo`: starts the transition to another screen. While one is already running, it changes
+ *   the screen that comes in at its end (e.g. the browser's back button pressed meanwhile).
  * - `start`: shows a screen straight away, without the exit animation. For the first one.
  *   With `animate` off it doesn't play the entrance either (phase `"still"`), e.g. to show a
  *   screen the user was already on.
@@ -32,15 +33,18 @@ export function useStepTransition<S extends string>(initial: S | null, titleOf: 
     // Pending switch to the next screen, cancelled if the page unmounts first
     const timer = useRef<ReturnType<typeof setTimeout>>(null);
     useEffect(() => () => clearTimeout(timer.current), []);
+    // Screen that comes in once the current one has left
+    const next = useRef<S>(null);
 
     const start = (first: S, animate = true) => {
         setStep(first);
         setPhase(animate ? "enter" : "still");
     };
 
-    const goTo = (next: S) => {
+    const goTo = (target: S) => {
+        next.current = target;
         if (phase === "leave") return;
-        if (step === null) return start(next);
+        if (step === null) return start(target);
         setPhase("leave");
 
         // Wait for whatever finishes last: the items sliding out or the title unwriting
@@ -50,7 +54,7 @@ export function useStepTransition<S extends string>(initial: S | null, titleOf: 
             SLIDE_LEAVE_TOTAL_MS,
         ) + TRANSITION_PAUSE_MS;
 
-        timer.current = setTimeout(() => start(next), wait);
+        timer.current = setTimeout(() => start(next.current!), wait);
     };
 
     const title = phase === "leave" || step === null ? "" : titleOf(step);

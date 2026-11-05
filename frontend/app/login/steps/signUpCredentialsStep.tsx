@@ -31,7 +31,7 @@ export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation, externa
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const provider = useProviderLogIn("signup-credentials", externalError);
+    const provider = useProviderLogIn("signup", externalError);
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();
