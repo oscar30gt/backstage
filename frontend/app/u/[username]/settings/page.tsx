@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { CheckmarkCircle02Icon, UnavailableIcon } from "@hugeicons/core-free-icons";
-import { Button } from "../../../../components/button";
+import { Button } from "../../../../components/buttons/button";
 import { FormError } from "../../../../components/forms/formError";
 import { Header } from "../../../../components/layout/header/header";
 import { Notification } from "../../../../components/notification/notification";
+import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
 import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../login/flow";
@@ -28,7 +29,7 @@ import "./page.css";
  * Temporary, unstyled page: it will be redesigned (see the Settings section of the prototype).
  */
 export default function SettingsPage() {
-    const { username } = useParams<{ username: string }>();
+    const { username } = useParams<{ username: string; }>();
     const router = useRouter();
 
     // undefined while loading, null when nobody is logged in
@@ -77,7 +78,7 @@ export default function SettingsPage() {
     if (!isOwn || !me || !account) return <main id="user-settings">
         <Header />
         <FormError message={error} />
-        {!error && <p>Loading...</p>}
+        {!error && <Typography>Loading...</Typography>}
     </main>;
 
     return <main id="user-settings">
@@ -89,26 +90,39 @@ export default function SettingsPage() {
 
         <ArtistRequest />
 
-        <h2>Profile picture</h2>
+        <Typography variant="title">Profile picture</Typography>
         <AvatarForm
             avatarUrl={me.avatarUrl}
             onSave={(avatarUrl) => updateMe((prev) => ({ ...prev, avatarUrl }))}
         />
 
-        <h2>Email and password</h2>
+        <Typography variant="title">Email and password</Typography>
         <CredentialsForm email={account.email} />
 
-        <h2>Login options</h2>
+        <Typography variant="title">Login options</Typography>
         <LoginOptions providers={account.providers} />
 
-        <h2>Delete account</h2>
+        <Typography variant="title">Delete account</Typography>
         <DeleteAccountButton />
 
         {/* Temporary: every kind of notification, for testing */}
-        <h2>Notifications (test)</h2>
+        <Typography variant="title">Notifications (test)</Typography>
         {["Message", "Destructive message", "With buttons", "Confirmation modal", "Select modal", "Destructive modal"].map((name) =>
             <Button key={name} label={name} style="secondary" size="medium" onClick={() => setTestNotification(name)} />
         )}
+
+        <Typography variant="title">Button Variants</Typography>
+        <div>
+            <Button label="Primary" style="primary" size="large" />
+            <Button label="Secondary" style="secondary" size="large" />
+            <Button label="Destructive" style="primary" size="large" destructive />
+                      <Button label="Primary" style="primary" size="medium" />
+            <Button label="Secondary" style="secondary" size="medium" />
+            <Button label="Destructive" style="primary" size="medium" destructive />
+                      <Button label="Primary" style="primary" size="small" />
+            <Button label="Secondary" style="secondary" size="small" />
+            <Button label="Destructive" style="primary" size="small" destructive />
+        </div>
 
         {testNotification === "Message" && <Notification
             label="Link copied"

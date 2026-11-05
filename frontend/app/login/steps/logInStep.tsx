@@ -1,10 +1,10 @@
 import { SubmitEvent, useState } from "react";
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { Textfield } from "../../../components/forms/textfield";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
-import { ProviderButton } from "../../../components/providerButton";
+import { ProviderButton } from "../../../components/buttons/providerButton";
 import { Authentication, AuthUser } from "../../../lib/supabase/authentication";
 import { Account } from "../../../lib/account";
 import type { UserRes } from "../../../lib/api/types";
@@ -71,6 +71,7 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
                 <Button
                     label={loading ? "Logging in..." : "Next"}
                     type="submit"
+                    fill
                     disabled={loading || !email || !password}
                 />
             </SlideItem>

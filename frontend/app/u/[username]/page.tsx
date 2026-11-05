@@ -11,9 +11,9 @@ import { Menu } from "../../../components/menu/menu";
 import { shareLink } from "../../../lib/share";
 import { useState } from "react";
 import { Notification } from "../../../components/notification/notification";
+import { Typography } from "../../../components/typography";
 import { API, ApiError } from "../../../lib/api/endpoints";
 import { errorMessage } from "../../login/flow";
-import { useToast } from "../../../components/toast/toastContext";
 import "./page.css";
 import { FollowingSection } from "./components/followingSection";
 import { LikedPostsSection } from "./components/likedPostsSection";
@@ -46,7 +46,6 @@ function reportError(e: unknown): string {
 export default function ProfilePage() {
     const { username } = useParams<{ username: string }>();
     const router = useRouter();
-    const toast = useToast();
     // undefined while loading, null when there's no such user
     const [profile] = useProfile(username);
     // The logged in user, to know whether this profile is theirs
@@ -63,10 +62,10 @@ export default function ProfilePage() {
         try {
             const result = await shareLink(`${window.location.origin}/u/${profile.username}`, profile.name);
             // With the share sheet the device already gives feedback, a copy needs ours
-            if (result === "copied") toast("Link copied", { level: "success", icon: CheckmarkCircle02Icon });
+            // if (result === "copied") toast("Link copied", { level: "success", icon: CheckmarkCircle02Icon });
         } catch (e) {
             console.error("Couldn't share the profile:", e);
-            toast("Couldn't share the profile", { level: "error", icon: AlertCircleIcon });
+            // toast("Couldn't share the profile", { level: "error", icon: AlertCircleIcon });
         }
     }
 
@@ -89,12 +88,12 @@ export default function ProfilePage() {
 
     if (profile === undefined) return <main id="user-profile">
         <Header />
-        <p className="status">Loading...</p>
+        <Typography className="status">Loading...</Typography>
     </main>;
 
     if (profile === null) return <main id="user-profile">
         <Header />
-        <p className="status">User not found</p>
+        <Typography className="status">User not found</Typography>
     </main>;
 
     return <main id="user-profile">
@@ -105,14 +104,14 @@ export default function ProfilePage() {
                 : <HeaderMenu label="More options">
                     <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
                     <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>
-                    <Menu.Item icon={UnavailableIcon} onSelect={() => console.log("Block user")}>Block @{profile.username}</Menu.Item>
+                    <Menu.Item icon={UnavailableIcon} onSelect={() => console.log("Block user")}>{`Block @${profile.username}`}</Menu.Item>
                 </HeaderMenu>}
         </Header>
 
         <section className="identity">
             <Avatar user={profile} size="large" />
-            <h1>{profile.name}</h1>
-            <p className="username">@{profile.username}</p>
+            <Typography variant="headline" align="center">{profile.name}</Typography>
+            <Typography variant="caption" bold align="center" className="username">{`@${profile.username}`}</Typography>
         </section>
 
         <FollowingSection isOwn={isOwn} />

@@ -1,4 +1,4 @@
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
 
@@ -26,10 +26,10 @@ export function WelcomeStep({ onLogIn, onSignUp }: WelcomeStepProps) {
     // BottomActions stacks upwards, so "Sign Up" (first) ends up at the bottom
     return <BottomActions>
         <SlideItem index={1}>
-            <Button label="Sign Up" style="secondary" onClick={onSignUp} />
+            <Button label="Sign Up" style="secondary" fill onClick={onSignUp} />
         </SlideItem>
         <SlideItem index={0}>
-            <Button label="Log In" style="primary" onClick={onLogIn} />
+            <Button label="Log In" style="primary" fill onClick={onLogIn} />
         </SlideItem>
     </BottomActions>;
 }

@@ -63,6 +63,10 @@
         line-height: 1.25rem;
         margin: 0;
         text-align: center;
+
+        > .backstage-typography {
+            line-height: inherit;
+        }
     }
 
     /* With buttons: the message starts at the left, like the buttons under it */

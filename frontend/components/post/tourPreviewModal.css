@@ -108,6 +108,10 @@
     transition: background-color 0.2s ease, transform 0.1s ease;
 }
 
+.backstage-tour-buy-btn > .backstage-typography {
+    font-size: inherit;
+}
+
 .backstage-tour-buy-btn:hover {
     background-color: color-mix(in srgb, var(--backstage-color-info, #3b8bf6) 88%, black);
 }

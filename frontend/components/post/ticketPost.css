@@ -115,6 +115,10 @@
     transition: background-color 0.15s ease;
 }
 
+.backstage-ticket-dropdown li button > .backstage-typography {
+    font-size: inherit;
+}
+
 .backstage-ticket-dropdown li button:hover {
     background-color: #27272a;
 }

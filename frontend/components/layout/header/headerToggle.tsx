@@ -1,7 +1,7 @@
 'use client';
 
 import { CSSProperties } from "react";
-import { IconShape } from "../../icons/icon";
+import { IconShape } from "../../icon";
 import { HeaderButton } from "./headerButton";
 import "./headerToggle.css";
 

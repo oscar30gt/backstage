@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Typography } from "../typography";
 import "./ticketPost.css";
 
 /**
@@ -216,7 +217,7 @@ export function TicketPost({
                                     }}
                                 >
                                     <i className="ti ti-user" aria-hidden="true" />
-                                    <span>Ver perfil de {displayArtist}</span>
+                                    <Typography variant="label">{`Ver perfil de ${displayArtist}`}</Typography>
                                 </button>
                             </li>
                             <li>
@@ -228,7 +229,7 @@ export function TicketPost({
                                     }}
                                 >
                                     <i className="ti ti-flag" aria-hidden="true" />
-                                    <span>Reportar post</span>
+                                    <Typography variant="label">Reportar post</Typography>
                                 </button>
                             </li>
                             {canDelete && (
@@ -242,7 +243,7 @@ export function TicketPost({
                                         }}
                                     >
                                         <i className="ti ti-trash" aria-hidden="true" />
-                                        <span>Eliminar post</span>
+                                        <Typography variant="label">Eliminar post</Typography>
                                     </button>
                                 </li>
                             )}
@@ -266,9 +267,9 @@ export function TicketPost({
 
             {/* Ticket information & social bar */}
             <div className="backstage-ticket-body">
-                <h2 className="backstage-ticket-title">{title}</h2>
-                <p className="backstage-ticket-subtitle">{subtitleText}</p>
-                <p className="backstage-ticket-meta">{metaText}</p>
+                <Typography variant="title" className="backstage-ticket-title">{title}</Typography>
+                <Typography variant="caption" className="backstage-ticket-subtitle">{subtitleText}</Typography>
+                <Typography variant="caption" className="backstage-ticket-meta">{metaText}</Typography>
 
                 <div className="backstage-ticket-actions">
                     {/* Comments button */}
@@ -280,9 +281,9 @@ export function TicketPost({
                         aria-label="Comentarios"
                     >
                         <i className="ti ti-message-2" aria-hidden="true" />
-                        <span className="backstage-ticket-action-stat">
-                            {commentsEnabled ? commentsCount : "Off"}
-                        </span>
+                        <Typography variant="label" className="backstage-ticket-action-stat">
+                            {commentsEnabled ? String(commentsCount) : "Off"}
+                        </Typography>
                     </button>
 
                     {/* Like button */}
@@ -300,7 +301,7 @@ export function TicketPost({
                         ) : (
                             <i className="ti ti-heart" aria-hidden="true" />
                         )}
-                        <span className="backstage-ticket-action-stat">{likesCount}</span>
+                        <Typography variant="label" className="backstage-ticket-action-stat">{String(likesCount)}</Typography>
                     </button>
 
                     {/* Share button */}
@@ -311,9 +312,9 @@ export function TicketPost({
                         aria-label="Compartir"
                     >
                         <i className="ti ti-send" aria-hidden="true" />
-                        <span className="backstage-ticket-action-stat">
-                            {copiedFeedback ? "Copied!" : sharesCount}
-                        </span>
+                        <Typography variant="label" className="backstage-ticket-action-stat">
+                            {copiedFeedback ? "Copied!" : String(sharesCount)}
+                        </Typography>
                     </button>
                 </div>
             </div>

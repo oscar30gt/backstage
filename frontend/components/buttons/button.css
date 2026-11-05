@@ -40,26 +40,35 @@
     --color: var(--backstage-button-secondary-destructive-fg);
 }
 
-/* Sizes: small and medium fit their content, large takes the full width */
+/* Sizes: all fit their content, `data-fill` makes any of them take the full width */
 .backstage-button[data-size="small"] {
-    padding: 0.35rem 0.5rem;
+    padding: 0.25rem 0.5rem;
     font-size: 0.75rem;
-    border-radius: 10px;
+    border-radius: 9px;
     width: fit-content;
 }
 
 .backstage-button[data-size="medium"] {
-    padding: 0.55rem 0.75rem;
+    padding: 0.4rem 0.75rem;
     font-size: 0.875rem;
-    border-radius: 12px;
+    border-radius: 11px;
     width: fit-content;
 }
 
 .backstage-button[data-size="large"] {
-    padding: 0.85rem 1rem;
+    padding: 0.5rem 0.9rem;
     font-size: 1rem;
-    border-radius: 15px;
+    border-radius: 13px;
+    width: fit-content;
+}
+
+.backstage-button[data-fill] {
     width: 100%;
+}
+
+/* The text takes the size of each button size above */
+.backstage-button > .backstage-typography {
+    font-size: inherit;
 }
 
 /* Icon, slightly bigger than the text */

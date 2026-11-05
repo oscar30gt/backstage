@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { EllipsisIcon } from "@hugeicons/core-free-icons";
-import { IconShape } from "../../icons/icon";
+import { IconShape } from "../../icon";
 import { Menu } from "../../menu/menu";
 import { HeaderButton } from "./headerButton";
 

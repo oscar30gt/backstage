@@ -1,8 +1,9 @@
 import { SubmitEvent, useState } from "react";
-import { Button } from "../../../components/button";
+import { Button } from "../../../components/buttons/button";
 import { FormError } from "../../../components/forms/formError";
 import { BottomActions } from "../../../components/layout/bottomActions";
 import { SlideItem } from "../../../components/animation/slideItem";
+import { Typography } from "../../../components/typography";
 import { Account } from "../../../lib/account";
 import type { UserRes } from "../../../lib/api/types";
 import { GenreBubble } from "../components/genreBubble";
@@ -71,7 +72,7 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
             })}
         </div>
         <SlideItem index={afterBubbles}>
-            <p className="counter">{genres.length}/{MAX_GENRES}</p>
+            <Typography variant="label" bold className="counter">{`${genres.length}/${MAX_GENRES}`}</Typography>
         </SlideItem>
         <FormError message={error} />
 
@@ -80,6 +81,7 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
                 <Button
                     label={status || "Create Account"}
                     type="submit"
+                    fill
                     disabled={loading || !full}
                 />
             </SlideItem>

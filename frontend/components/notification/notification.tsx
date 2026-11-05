@@ -1,8 +1,9 @@
 'use client';
 
 import { AnimationEvent, useEffect, useId, useRef, useState } from "react";
-import { Button } from "../button";
-import { Icon, IconShape } from "../icons/icon";
+import { Button } from "../buttons/button";
+import { Icon, IconShape } from "../icon";
+import { Typography } from "../typography";
 import "./notification.css";
 
 /**
@@ -102,15 +103,16 @@ export function Notification({ label, icon, destructive = false, buttons = [], m
     }
 
     const content = <>
-        <p id={labelId} className="label">
+        <div className="label">
             {icon && <Icon icon={icon} />}
-            <span>{label}</span>
-        </p>
+            <Typography variant="label" id={labelId}>{label}</Typography>
+        </div>
         {buttons.length > 0 && <div className="buttons" data-layout={buttons.length === 2 ? "row" : "column"}>
             {buttons.map((button, index) => <Button
                 key={index}
                 label={button.label}
                 style={button.hierarchy ?? "primary"}
+                fill
                 onClick={() => press(button)}
             />)}
         </div>}

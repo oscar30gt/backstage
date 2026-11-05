@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "../../../../components/avatar";
+import { Typography } from "../../../../components/typography";
 import { useFollowing } from "../hooks/useFollowing";
 
 interface FollowingSectionProps {
@@ -14,11 +15,11 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
     if (isOwn === undefined) return null;
 
     return <section className="following" aria-labelledby="following-heading">
-        <h2 id="following-heading">Following</h2>
-        {!isOwn ? <p className="section-status">Following is private.</p>
-            : loading ? <p className="section-status">Loading...</p>
-            : error && artists.length === 0 ? <p className="section-status">Couldn't load following.</p>
-                : artists.length === 0 ? <p className="section-status">Not following any artists yet.</p>
+        <Typography variant="title" id="following-heading">Following</Typography>
+        {!isOwn ? <Typography variant="caption" className="section-status">Following is private.</Typography>
+            : loading ? <Typography variant="caption" className="section-status">Loading...</Typography>
+            : error && artists.length === 0 ? <Typography variant="caption" className="section-status">Couldn't load following.</Typography>
+                : artists.length === 0 ? <Typography variant="caption" className="section-status">Not following any artists yet.</Typography>
                     : <div
                         className="following-list"
                         onScroll={event => {
@@ -33,10 +34,10 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
                             aria-label={`View ${artist.name}'s profile`}
                         >
                             <Avatar user={artist} size="large" />
-                            <span>{artist.name}</span>
+                            <Typography variant="label">{artist.name}</Typography>
                         </Link>)}
-                        {loadingMore && <span className="section-status">Loading...</span>}
-                        {!nextCursor && <span className="sr-only">End of following list</span>}
+                        {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
+                        {!nextCursor && <Typography variant="label" className="sr-only">End of following list</Typography>}
                     </div>}
     </section>;
 }

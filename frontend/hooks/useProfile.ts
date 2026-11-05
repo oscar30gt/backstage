@@ -16,14 +16,14 @@ type Loaded = { username: string; profile: UserRes | null };
  * - `profile`: `undefined` while loading, `null` if there's no such user, or nobody is
  *      logged in for `"me"`. Also `null` if the backend couldn't be reached.
  * - `update`: makes changes to the profile (only the fields that can be changed via API). 
- *      This function won't work if the profile is
- *      `null` or `undefined`, and it will be rejected by the backend if trying to modify
- *      another user's profile rather than your own.
+ *      This function won't work if the profile is `null` or `undefined`, 
+ *      and it will be rejected by the backend if trying to modify another user's
+ *      profile rather than your own.
  *
  * @example
  * const [me, updateMe] = useProfile();
- * const [profile, updateProfile] = useProfile("oscar");
- * await updateProfile(prev => ({ ...prev, avatarUrl: pickedUrl }));
+ * const [profile] = useProfile("oscar");
+ * await updateMe(prev => ({ ...prev, avatarUrl: pickedUrl }));
  */
 export function useProfile(username = "me") {
     // Results for an older username are ignored, so changing it goes back to loading

@@ -20,6 +20,11 @@
     --backstage-icon-stroke: 2.4;
 }
 
+/* The text keeps the item's smaller size */
+.backstage-menu-item > .backstage-typography {
+    font-size: inherit;
+}
+
 /* Only on devices that can hover, so it doesn't stay lit after a tap */
 @media (hover: hover) {
     .backstage-menu-item:hover {

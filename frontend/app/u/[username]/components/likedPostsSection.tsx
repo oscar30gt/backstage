@@ -1,3 +1,5 @@
+import { Typography } from "../../../../components/typography";
+
 interface LikedPostsSectionProps {
     isOwn: boolean | undefined;
     profileName: string;
@@ -5,11 +7,11 @@ interface LikedPostsSectionProps {
 
 export function LikedPostsSection({ isOwn, profileName }: LikedPostsSectionProps) {
     return <section className="liked-posts" aria-labelledby="liked-posts-heading">
-        <h2 id="liked-posts-heading">Liked Posts</h2>
+        <Typography variant="title" id="liked-posts-heading">Liked Posts</Typography>
         {isOwn === false
-            ? <p className="section-status">{profileName}'s liked posts are private.</p>
+            ? <Typography variant="caption" className="section-status">{`${profileName}'s liked posts are private.`}</Typography>
             : isOwn === true
-                ? <p className="section-status">Liked posts will appear here soon.</p>
+                ? <Typography variant="caption" className="section-status">Liked posts will appear here soon.</Typography>
                 : null}
     </section>;
 }

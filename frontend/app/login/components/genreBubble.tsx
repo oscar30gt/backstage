@@ -1,3 +1,4 @@
+import { Typography } from "../../../components/typography";
 import "./genreBubble.css";
 
 /** Props of `GenreBubble`. */
@@ -21,6 +22,6 @@ export function GenreBubble({ name, selected, disabled, onToggle }: GenreBubbleP
         onClick={onToggle}
         aria-pressed={selected}
     >
-        {name}
+        <Typography variant="label">{name}</Typography>
     </button>;
 }

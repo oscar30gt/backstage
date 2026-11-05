@@ -1,4 +1,5 @@
 import { JSX } from "react";
+import { Typography } from "../typography";
 import "./button.css";
 
 /** 
@@ -41,8 +42,11 @@ export interface ButtonProps {
     /** Red variant for actions that delete or can't be undone. */
     destructive?: boolean;
 
-    /** `"large"` takes the full width, the others fit their content. */
+    /** Padding, text size and corner radius. Defaults to `"large"`. */
     size?: "small" | "medium" | "large";
+
+    /** Takes the full width instead of fitting its content. */
+    fill?: boolean;
 
     /** Tabler icon shown before the label, e.g. `"plus"`. */
     icon?: string;
@@ -53,7 +57,7 @@ export interface ButtonProps {
  * with the same look either way.
  *
  * @example
- * <Button label="Next" type="submit" />
+ * <Button label="Next" type="submit" fill />
  * <Button label="Delete" style="secondary" destructive icon="trash" onClick={remove} />
  * <Button label="Docs" href="/docs" size="small" />
  */
@@ -68,6 +72,7 @@ export function Button({
     style = "primary",
     destructive = false,
     size = "large",
+    fill = false,
     icon,
 }: ButtonProps) {
 
@@ -78,12 +83,13 @@ export function Button({
         "data-style": style,
         "data-size": size,
         "data-destructive": destructive || undefined,
+        "data-fill": fill || undefined,
     };
 
     // Same content for both the link and the button
     const content = <>
         {icon && <i className={`ti ti-${icon}`} aria-hidden="true" />}
-        <span>{label}</span>
+        <Typography variant="label">{label}</Typography>
     </>;
 
     // An anchor can't be disabled, so the href is removed and it's flagged for assistive tech

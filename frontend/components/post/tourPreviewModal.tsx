@@ -2,6 +2,7 @@
 
 import React from "react";
 import { TicketPost, TicketPostProps } from "./ticketPost";
+import { Typography } from "../typography";
 import "./tourPreviewModal.css";
 
 /**
@@ -72,7 +73,7 @@ export function TourPreviewModal({
 
                 {/* Right column: Scrollable All Dates section */}
                 <section className="backstage-tour-dates">
-                    <h1 className="backstage-tour-dates-heading">All Dates</h1>
+                    <Typography variant="headline" className="backstage-tour-dates-heading">All Dates</Typography>
 
                     <div className="backstage-tour-dates-list">
                         {dates.map((concert) => (
@@ -89,12 +90,12 @@ export function TourPreviewModal({
                                 }}
                             >
                                 <div className="backstage-tour-date-info">
-                                    <span className="backstage-tour-date-day">
+                                    <Typography variant="label" className="backstage-tour-date-day">
                                         {concert.dateLabel}
-                                    </span>
-                                    <span className="backstage-tour-date-venue">
+                                    </Typography>
+                                    <Typography variant="label" className="backstage-tour-date-venue">
                                         {concert.venueName}
-                                    </span>
+                                    </Typography>
                                 </div>
 
                                 <button
@@ -102,7 +103,7 @@ export function TourPreviewModal({
                                     className="backstage-tour-buy-btn"
                                     onClick={(e) => handleBuyClick(e, concert.ticketsUrl)}
                                 >
-                                    Buy Tickets
+                                    <Typography variant="label">Buy Tickets</Typography>
                                 </button>
                             </div>
                         ))}

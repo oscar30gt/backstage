@@ -17,6 +17,11 @@
         opacity 250ms ease,
         transform 150ms ease;
 
+    /* The text keeps the bubble's size */
+    > .backstage-typography {
+        font-size: inherit;
+    }
+
     /* Bounces when picked */
     &.selected {
         background-color: var(--backstage-primary);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
-import { Icon, IconShape } from "../../icons/icon";
+import { Icon, IconShape } from "../../icon";
 import "./headerButton.css";
 
 /**

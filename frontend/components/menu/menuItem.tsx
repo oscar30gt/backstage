@@ -1,7 +1,7 @@
 'use client';
 
-import { ReactNode } from "react";
-import { Icon, IconShape } from "../icons/icon";
+import { Icon, IconShape } from "../icon";
+import { Typography } from "../typography";
 import { useMenu } from "./menuContext";
 import "./menuItem.css";
 
@@ -11,7 +11,7 @@ import "./menuItem.css";
 export interface MenuItemProps {
 
     /** Text of the item. */
-    children: ReactNode;
+    children: string;
 
     /** Icon shown before the text, e.g. `SentIcon`. */
     icon?: IconShape;
@@ -40,6 +40,6 @@ export function MenuItem({ children, icon, onSelect, disabled = false }: MenuIte
         onClick={() => { close(); onSelect?.(); }}
     >
         {icon && <Icon icon={icon} />}
-        <span>{children}</span>
+        <Typography variant="label">{children}</Typography>
     </button>;
 }

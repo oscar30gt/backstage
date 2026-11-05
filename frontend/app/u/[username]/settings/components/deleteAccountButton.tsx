@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "../../../../../components/button";
+import { Button } from "../../../../../components/buttons/button";
 import { FormError } from "../../../../../components/forms/formError";
 import { Account } from "../../../../../lib/account";
 import { errorMessage } from "../../../../login/flow";
