@@ -11,9 +11,9 @@ interface FollowingState {
 }
 
 /**
- * Loads the artists followed by the logged-in user, one page at a time.
+ * Loads the artists followed by a user, one page at a time.
  */
-export function useFollowing(enabled = true) {
+export function useFollowing(username: string | undefined, isOwn: boolean | undefined) {
     const [state, setState] = useState<FollowingState>({
         artists: [],
         nextCursor: null,
@@ -25,13 +25,13 @@ export function useFollowing(enabled = true) {
     const loadingMoreRef = useRef(false);
 
     useEffect(() => {
-        if (!enabled) {
-            setState(prev => ({ ...prev, loading: false }));
-            return;
-        }
+        if (!username || isOwn === undefined) return;
 
         const id = ++requestId.current;
-        API.listMyFollowing()
+        const load = isOwn
+            ? API.listMyFollowing()
+            : API.listFollowing(username);
+        load
             .then(page => {
                 if (id !== requestId.current) return;
                 setState({
@@ -52,15 +52,17 @@ export function useFollowing(enabled = true) {
             });
 
         return () => { requestId.current++; };
-    }, [enabled]);
+    }, [isOwn, username]);
 
     const loadMore = useCallback(async () => {
-        if (state.loading || loadingMoreRef.current || !state.nextCursor) return;
+        if (state.loading || loadingMoreRef.current || !state.nextCursor || !username || isOwn === undefined) return;
 
         loadingMoreRef.current = true;
         setState(prev => ({ ...prev, loadingMore: true, error: null }));
         try {
-            const page = await API.listMyFollowing({ after: state.nextCursor });
+            const page = isOwn
+                ? await API.listMyFollowing({ after: state.nextCursor })
+                : await API.listFollowing(username, { after: state.nextCursor });
             setState(prev => ({
                 ...prev,
                 artists: [...prev.artists, ...page.following],
@@ -76,7 +78,7 @@ export function useFollowing(enabled = true) {
         } finally {
             loadingMoreRef.current = false;
         }
-    }, [state.loading, state.nextCursor]);
+    }, [isOwn, state.loading, state.nextCursor, username]);
 
     return { ...state, loadMore };
 }

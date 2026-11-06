@@ -113,7 +113,7 @@ export default function ProfilePage() {
             <Typography variant="caption" bold align="center" className="username">{`@${profile.username}`}</Typography>
         </section>
 
-        <FollowingSection isOwn={isOwn} />
+        <FollowingSection isOwn={isOwn} username={profile.username} />
         <LikedPostsSection isOwn={isOwn} username={profile.username} />
 
         {reporting && <Notification

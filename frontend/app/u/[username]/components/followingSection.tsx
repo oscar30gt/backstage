@@ -7,17 +7,17 @@ import { useFollowing } from "../hooks/useFollowing";
 
 interface FollowingSectionProps {
     isOwn: boolean | undefined;
+    username: string;
 }
 
-export function FollowingSection({ isOwn }: FollowingSectionProps) {
-    const { artists, loading, loadingMore, error, nextCursor, loadMore } = useFollowing(isOwn === true);
+export function FollowingSection({ isOwn, username }: FollowingSectionProps) {
+    const { artists, loading, loadingMore, error, nextCursor, loadMore } = useFollowing(username, isOwn);
 
     if (isOwn === undefined) return null;
 
     return <section className="following" aria-labelledby="following-heading">
         <Typography variant="title" id="following-heading">Following</Typography>
-        {!isOwn ? <Typography variant="caption" className="section-status">Following is private.</Typography>
-            : loading ? <Typography variant="caption" className="section-status">Loading...</Typography>
+        {loading ? <Typography variant="caption" className="section-status">Loading...</Typography>
             : error && artists.length === 0 ? <Typography variant="caption" className="section-status">Couldn't load following.</Typography>
                 : artists.length === 0 ? <Typography variant="caption" className="section-status">Not following any artists yet.</Typography>
                     : <div
