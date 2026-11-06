@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, CSSProperties, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../../../../components/avatar";
 import { Button } from "../../../../components/buttons/button";
@@ -8,6 +9,7 @@ import { FormError } from "../../../../components/forms/formError";
 import { HeaderToggle } from "../../../../components/layout/header/headerToggle";
 import { Header } from "../../../../components/layout/header/header";
 import { TicketPost } from "../../../../components/post/ticketPost";
+import { TourPreviewModal, type TourConcertDate } from "../../../../components/post/tourPreviewModal";
 import { Typography } from "../../../../components/typography";
 import { API } from "../../../../lib/api/endpoints";
 import type { ArtistRes, DateRes, PostRes, UserRes, VenueRes } from "../../../../lib/api/types";
@@ -28,6 +30,7 @@ function formatDate(value: string) {
 }
 
 export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfileProps) {
+    const router = useRouter();
     const isOwn = me?.username === profile.username;
     const [tab, setTab] = useState<"announcements" | "activity">("announcements");
     const [posts, setPosts] = useState<PostRes[]>();
@@ -38,6 +41,9 @@ export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfile
     const [followers, setFollowers] = useState(artist.followers);
     const [followError, setFollowError] = useState("");
     const [artistTheme, setArtistTheme] = useState<string>();
+
+    const [tourModalPost, setTourModalPost] = useState<PostRes | null>(null);
+    const [tourModalDates, setTourModalDates] = useState<TourConcertDate[]>([]);
 
     useEffect(() => {
         if (!profile.avatarUrl) {
@@ -134,6 +140,42 @@ export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfile
         }
     }
 
+    async function handleSelectPost(post: PostRes) {
+        try {
+            const { dates: postDates } = await API.listPostDates(post.id, { limit: 50 });
+            if (postDates.length === 0) return;
+
+            if (postDates.length === 1) {
+                router.push(`/concert/${postDates[0].id}?postId=${post.id}`);
+                return;
+            }
+
+            const uniqueVenueIds = [...new Set(postDates.map(d => d.venue).filter((v): v is number => v !== null))];
+            const fetchedVenues: Record<number, VenueRes> = { ...venues };
+
+            await Promise.all(uniqueVenueIds.map(async (vId) => {
+                if (!fetchedVenues[vId]) {
+                    try {
+                        const { venue } = await API.getVenue(vId);
+                        fetchedVenues[vId] = venue;
+                    } catch {
+                        // Ignorar si falla la carga de un recinto individual
+                    }
+                }
+            }));
+
+            setTourModalDates(postDates.map(d => ({
+                id: d.id,
+                dateLabel: formatDate(d.startTime),
+                venueName: d.venue !== null ? (fetchedVenues[d.venue]?.name ?? "Venue TBA") : "Venue TBA",
+                ticketsUrl: d.ticketsUrl ?? undefined,
+            })));
+            setTourModalPost(post);
+        } catch (error) {
+            console.warn("Error opening post dates:", error);
+        }
+    }
+
     return <>
         <Header>
             {!isOwn && <HeaderToggle
@@ -151,35 +193,88 @@ export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfile
             className="artist-profile"
             style={{ "--artist-theme": artistTheme ?? "#2b1d17" } as CSSProperties}
         >
-        <div className="artist-identity">
-            <Avatar user={profile} size="xlarge" />
-            <Typography variant="headline" align="center">{profile.name}</Typography>
-            <Typography variant="caption" align="center">{`@${profile.username}`}</Typography>
-            <Typography variant="caption" align="center">{`${followers} followers`}</Typography>
-        </div>
-        <FormError message={followError} className="artist-follow-error" />
+            <div className="artist-identity">
+                <Avatar user={profile} size="xlarge" />
+                <Typography variant="headline" align="center">{profile.name}</Typography>
+                <Typography variant="caption" align="center">{`@${profile.username}`}</Typography>
+                <Typography variant="caption" align="center">{`${followers} followers`}</Typography>
+            </div>
+            <FormError message={followError} className="artist-follow-error" />
 
-        {isOwn ? <nav className="profile-tabs" aria-label="Artist profile sections">
-            <button type="button" className={tab === "announcements" ? "selected" : ""} onClick={() => setTab("announcements")}>
-                Announcements
-            </button>
-            <button type="button" className={tab === "activity" ? "selected" : ""} onClick={() => setTab("activity")}>
-                Activity
-            </button>
-        </nav> : <PublicArtistContent artist={artist} profile={profile} posts={posts} dates={dates} venues={venues} />}
+            {isOwn ? <nav className="profile-tabs" aria-label="Artist profile sections">
+                <button type="button" className={tab === "announcements" ? "selected" : ""} onClick={() => setTab("announcements")}>
+                    Announcements
+                </button>
+                <button type="button" className={tab === "activity" ? "selected" : ""} onClick={() => setTab("activity")}>
+                    Activity
+                </button>
+            </nav> : <PublicArtistContent
+                artist={artist}
+                profile={profile}
+                posts={posts}
+                dates={dates}
+                venues={venues}
+                onSelectPost={handleSelectPost}
+                onSelectDate={(dateId, postId) => router.push(`/concert/${dateId}${postId ? `?postId=${postId}` : ""}`)}
+            />}
 
-        {isOwn && tab === "announcements" && <ArtistPosts posts={posts} />}
-        {isOwn && tab === "activity" && <>
-            <FollowingSection isOwn username={profile.username} />
-            <LikedPostsSection isOwn username={profile.username} />
-        </>}
+            {isOwn && tab === "announcements" && <ArtistPosts posts={posts} artistName={profile.name} onSelectPost={handleSelectPost} />}
+            {isOwn && tab === "activity" && <>
+                <FollowingSection isOwn username={profile.username} />
+                <LikedPostsSection isOwn username={profile.username} />
+            </>}
         </section>
+
+        {tourModalPost && (
+            <TourPreviewModal
+                post={{
+                    id: tourModalPost.id,
+                    title: tourModalPost.title,
+                    owner: tourModalPost.owner,
+                    artistName: profile.name,
+                    bannerPic: tourModalPost.bannerUrl ?? undefined,
+                    themeColor: tourModalPost.themeColor,
+                    genre: tourModalPost.genre ?? undefined,
+                    ageRating: tourModalPost.ageRating ?? undefined,
+                    commentsEnabled: tourModalPost.commentsEnabled,
+                    datesCount: tourModalPost.dates,
+                    commentsCount: tourModalPost.comments,
+                    likesCount: tourModalPost.likes,
+                    initialLiked: tourModalPost.liked,
+                }}
+                dates={tourModalDates}
+                onClose={() => setTourModalPost(null)}
+                onSelectConcert={(concertId) => {
+                    const postId = tourModalPost.id;
+                    setTourModalPost(null);
+                    router.push(`/concert/${concertId}?postId=${postId}`);
+                }}
+            />
+        )}
     </>;
 }
 
-function PublicArtistContent({ artist, profile, posts, dates, venues }: Pick<ArtistProfileProps, "artist" | "profile"> & { posts?: PostRes[]; dates: DateRes[]; venues: Record<number, VenueRes> }) {
+function PublicArtistContent({
+    artist,
+    profile,
+    posts,
+    dates,
+    venues,
+    onSelectPost,
+    onSelectDate,
+}: Pick<ArtistProfileProps, "artist" | "profile"> & {
+    posts?: PostRes[];
+    dates: DateRes[];
+    venues: Record<number, VenueRes>;
+    onSelectPost: (post: PostRes) => void;
+    onSelectDate: (dateId: number, postId?: number) => void;
+}) {
     return <>
-        {dates[0] && <section className="artist-close-widget">
+        {dates[0] && <section
+            className="artist-close-widget"
+            style={{ cursor: "pointer" }}
+            onClick={() => onSelectDate(dates[0].id, (dates[0] as { post?: number }).post)}
+        >
             <div>
                 <Typography variant="caption">CLOSE TO YOU</Typography>
                 <Typography variant="subtitle">{formatDate(dates[0].startTime)}</Typography>
@@ -193,9 +288,16 @@ function PublicArtistContent({ artist, profile, posts, dates, venues }: Pick<Art
         <section className="artist-section" aria-labelledby="next-dates-heading">
             <Typography variant="title" id="next-dates-heading">Next Dates</Typography>
             {dates.length === 0 ? <Typography variant="caption">No upcoming dates.</Typography> : dates.map(date =>
-                <div className="artist-date" key={date.id}>
-                    <div><Typography variant="subtitle">{formatDate(date.startTime)}</Typography>
-                        <Typography variant="caption">{date.venue === null ? "Venue to be announced" : venues[date.venue]?.name || artist.city || "Venue to be announced"}</Typography></div>
+                <div
+                    className="artist-date"
+                    key={date.id}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => onSelectDate(date.id, (date as { post?: number }).post)}
+                >
+                    <div>
+                        <Typography variant="subtitle">{formatDate(date.startTime)}</Typography>
+                        <Typography variant="caption">{date.venue === null ? "Venue to be announced" : venues[date.venue]?.name || artist.city || "Venue to be announced"}</Typography>
+                    </div>
                     {date.ticketsUrl && <Button label="Buy Tickets" href={date.ticketsUrl} target="_blank" size="small" />}
                 </div>
             )}
@@ -208,18 +310,39 @@ function PublicArtistContent({ artist, profile, posts, dates, venues }: Pick<Art
 
         <section className="artist-section" aria-labelledby="latest-posts-heading">
             <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
-            <ArtistPosts posts={posts} />
+            <ArtistPosts posts={posts} artistName={profile.name} onSelectPost={onSelectPost} />
         </section>
     </>;
 }
 
-function ArtistPosts({ posts }: { posts?: PostRes[] }) {
+function ArtistPosts({
+    posts,
+    artistName,
+    onSelectPost,
+}: {
+    posts?: PostRes[];
+    artistName?: string;
+    onSelectPost: (post: PostRes) => void;
+}) {
     if (!posts) return <Typography variant="caption" className="section-status">Loading announcements...</Typography>;
     if (posts.length === 0) return <Typography variant="caption" className="section-status">No announcements yet.</Typography>;
     return <div className="artist-posts">
-        {posts.map(post => <TicketPost key={post.id} id={post.id} title={post.title} owner={post.owner}
-            bannerPic={post.bannerUrl ?? undefined} themeColor={post.themeColor} genre={post.genre ?? undefined}
-            ageRating={post.ageRating ?? undefined} commentsEnabled={post.commentsEnabled} datesCount={post.dates}
-            commentsCount={post.comments} likesCount={post.likes} initialLiked={post.liked} />)}
+        {posts.map(post => <TicketPost
+            key={post.id}
+            id={post.id}
+            title={post.title}
+            owner={post.owner}
+            artistName={artistName}
+            bannerPic={post.bannerUrl ?? undefined}
+            themeColor={post.themeColor}
+            genre={post.genre ?? undefined}
+            ageRating={post.ageRating ?? undefined}
+            commentsEnabled={post.commentsEnabled}
+            datesCount={post.dates}
+            commentsCount={post.comments}
+            likesCount={post.likes}
+            initialLiked={post.liked}
+            onSelect={() => onSelectPost(post)}
+        />)}
     </div>;
 }

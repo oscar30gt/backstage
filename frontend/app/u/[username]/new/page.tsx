@@ -52,7 +52,17 @@ export default function NewPostPage() {
             <Typography variant="headline">New Post</Typography>
             <CreatePostForm
                 onCancel={() => router.push(`/u/${username}`)}
-                onCreated={() => router.push(`/u/${username}`)}
+                onCreated={async (createdPost) => {
+                    try {
+                        const { dates } = await API.listPostDates(createdPost.id, { limit: 10 });
+                        if (dates.length === 1 && dates[0]?.id) {
+                            router.push(`/concert/${dates[0].id}?postId=${createdPost.id}`);
+                            return;
+                        }
+                    } catch {
+                    }
+                    router.push(`/u/${username}`);
+                }}
             />
         </div>
     </main>;

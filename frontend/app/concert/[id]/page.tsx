@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import "./page.css";
 import Image from "next/image";
 import logoSmall from "../../../assets/logo/logo-small.png";
 import logoFull from "../../../assets/logo/logo.png";
+import { API } from "../../../lib/api/endpoints";
+import "./page.css";
 
 export interface ConcertDetailData {
     id: number;
@@ -19,13 +20,13 @@ export interface ConcertDetailData {
     dateFormatted: string;
     startTime: string;
     endTime: string;
-    startIso: string; // Fecha ISO para distinguir si el concierto es pasado o futuro
-    minPrice: number;
-    maxPrice: number;
+    startIso: string;
+    minPrice: number | null;
+    maxPrice: number | null;
     venueName: string;
     venueAddress: string;
-    latitude: number;
-    longitude: number;
+    latitude: number | null;
+    longitude: number | null;
     ticketsUrl: string;
     goingCount: string;
     bannerPic?: string;
@@ -33,7 +34,6 @@ export interface ConcertDetailData {
     priceZones: string[];
 }
 
-// Datos simulados idénticos a la captura (Saint Pablo Tour)
 const MOCK_CONCERT: ConcertDetailData = {
     id: 1,
     title: "Saint Pablo Tour",
@@ -44,8 +44,6 @@ const MOCK_CONCERT: ConcertDetailData = {
     dateFormatted: "June 8, 2016",
     startTime: "8:00PM",
     endTime: "10:00PM",
-    // Por defecto lo ponemos en el futuro para ver "Wanna Go!" y "Buy Tickets"
-    // Si entras en /concert/2 o cambias el switch superior, verás el estado pasado ("Been" + Estrellas)
     startIso: "2027-06-08T20:00:00Z",
     minPrice: 45,
     maxPrice: 140,
@@ -70,30 +68,174 @@ const MOCK_CONCERT: ConcertDetailData = {
         "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce non mauris ante. Mauris ultrices arcu sit amet aliquet sodales. Aenean luctus lacinia urna tempor pharetra. Praesent id mi vitae purus vulputate dignissim id et lacus. Maecenas et est sem. In in lorem et sapien elementum eleifend sed nec mi.",
 };
 
+function formatFullDate(iso: string) {
+    return new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    }).format(new Date(iso));
+}
+
+function formatShortDate(iso: string) {
+    return new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        day: "numeric",
+    }).format(new Date(iso));
+}
+
+function formatTime(iso?: string | null) {
+    if (!iso) return "";
+    return new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+    }).format(new Date(iso));
+}
+
 export default function ConcertPage() {
     const params = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+    const postIdParam = searchParams.get("postId");
 
-    // Comprobación real por fecha + soporte para probar estado pasado entrando en /concert/2
-    const isPastByDate = new Date(MOCK_CONCERT.startIso).getTime() < Date.now();
-    const [forcePastDemo, setForcePastDemo] = useState<boolean>(rawId === "2");
-    const isPastConcert = isPastByDate || forcePastDemo;
+    const [concert, setConcert] = useState<ConcertDetailData>(MOCK_CONCERT);
+    const [loading, setLoading] = useState<boolean>(true);
 
-    // Estados de interacción social ("wanna_go" y "been" en la BD)
     const [wannaGo, setWannaGo] = useState<boolean>(false);
     const [beenThere, setBeenThere] = useState<boolean>(false);
     const [rating, setRating] = useState<number>(0);
     const [hoverRating, setHoverRating] = useState<number>(0);
     const [showRatingModal, setShowRatingModal] = useState<boolean>(false);
 
-    // Opciones del menú superior (...) y compartir
+    const [forcePastDemo, setForcePastDemo] = useState<boolean>(rawId === "2");
     const [menuOpen, setMenuOpen] = useState<boolean>(false);
     const [copied, setCopied] = useState<boolean>(false);
 
+    useEffect(() => {
+        const numericId = Number(rawId);
+        if (!numericId || Number.isNaN(numericId)) {
+            setLoading(false);
+            return;
+        }
+
+        let active = true;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const apiAny = API as Record<string, any>;
+
+        async function loadRealConcert() {
+            try {
+                let targetDate = null;
+                let targetPost = null;
+
+                if (typeof apiAny.getDate === "function") {
+                    try {
+                        const res = await apiAny.getDate(numericId);
+                        targetDate = res.date ?? res;
+                    } catch {
+                        // Continuar buscando por postId
+                    }
+                }
+
+                const postIdToTry = postIdParam ? Number(postIdParam) : (targetDate?.post ?? numericId);
+                if (postIdToTry && typeof apiAny.getPost === "function") {
+                    try {
+                        const postRes = await apiAny.getPost(postIdToTry);
+                        targetPost = postRes.post ?? postRes;
+                    } catch {
+                        // Continuar si no existe getPost
+                    }
+                }
+
+                if (!targetDate && postIdToTry) {
+                    const { dates } = await API.listPostDates(postIdToTry, { limit: 50 });
+                    targetDate = dates.find((d: { id: number }) => d.id === numericId) ?? dates[0] ?? null;
+                }
+
+                if (!targetDate) {
+                    setLoading(false);
+                    return;
+                }
+
+                let venueObj = null;
+                if (targetDate.venue) {
+                    try {
+                        const vRes = await API.getVenue(targetDate.venue);
+                        venueObj = vRes.venue;
+                    } catch {
+                        // Recinto opcional
+                    }
+                }
+
+                const ownerUsername = targetPost?.owner ?? targetDate?.owner ?? "";
+                let artistProfile = null;
+                let userProfile = null;
+
+                if (ownerUsername) {
+                    try {
+                        if (typeof apiAny.getArtist === "function") {
+                            const aRes = await apiAny.getArtist(ownerUsername);
+                            artistProfile = aRes.artist ?? aRes;
+                        }
+                        if (typeof apiAny.getUser === "function") {
+                            const uRes = await apiAny.getUser(ownerUsername);
+                            userProfile = uRes.user ?? uRes;
+                        }
+                    } catch {
+                        // Ignorar si falla perfil secundario
+                    }
+                }
+
+                if (!active) return;
+
+                const venueName = venueObj?.name ?? "Venue TBA";
+                const shortDate = formatShortDate(targetDate.startTime);
+
+                setConcert({
+                    id: targetDate.id,
+                    title: targetPost?.title ?? "Live Concert",
+                    cityAndDateHeader: `${venueName} - ${shortDate}`,
+                    artistUsername: ownerUsername || "artist",
+                    artistName: userProfile?.name ?? (ownerUsername || "Artist"),
+                    artistBio: artistProfile?.biography
+                        ? artistProfile.biography.replace(/\\n/g, "\n").replace(/<br\s*\/?>/gi, "\n")
+                        : "This artist has not added a biography yet.",
+                    genre: targetPost?.genre ?? artistProfile?.genres?.[0] ?? "Live Music",
+                    dateFormatted: formatFullDate(targetDate.startTime),
+                    startTime: formatTime(targetDate.startTime),
+                    endTime: formatTime(targetDate.endTime),
+                    startIso: targetDate.startTime,
+                    minPrice: targetDate.minPrice ?? null,
+                    maxPrice: targetDate.maxPrice ?? null,
+                    venueName,
+                    venueAddress: venueName,
+                    latitude: venueObj?.location?.lat ?? null,
+                    longitude: venueObj?.location?.lng ?? null,
+                    ticketsUrl: targetDate.ticketsUrl ?? "https://www.ticketmaster.com",
+                    goingCount: String(targetDate.wannaGos ?? targetPost?.likes ?? 0),
+                    bannerPic: targetPost?.bannerUrl ?? undefined,
+                    descriptionParagraphs: targetPost?.description
+                        ? targetPost.description.split("\n").filter(Boolean)
+                        : ["No additional description provided for this show."],
+                    priceZones: [],
+                });
+            } catch {
+                // Mantiene MOCK_CONCERT si no existe en BD
+            } finally {
+                if (active) setLoading(false);
+            }
+        }
+
+        void loadRealConcert();
+        return () => {
+            active = false;
+        };
+    }, [rawId, postIdParam]);
+
+    const isPastByDate = new Date(concert.startIso).getTime() < Date.now();
+    const isPastConcert = isPastByDate || forcePastDemo;
+
     const handlePrimaryAction = () => {
         if (isPastConcert) {
-            // Si el concierto ya ha pasado, permite marcar "Been" y valorar de 1 a 5 estrellas
             if (!beenThere) {
                 setShowRatingModal(true);
             } else {
@@ -101,7 +243,6 @@ export default function ConcertPage() {
                 setRating(0);
             }
         } else {
-            // Si el concierto es futuro, alterna "Wanna Go!"
             setWannaGo((prev) => !prev);
         }
     };
@@ -119,20 +260,41 @@ export default function ConcertPage() {
         setTimeout(() => setCopied(false), 1600);
     };
 
-    // URL de Google Maps API Embed con la ubicación del recinto (Venue)
-    const mapQuery = encodeURIComponent(
-        `${MOCK_CONCERT.venueName}, ${MOCK_CONCERT.venueAddress}`
-    );
+    const mapQuery =
+        concert.latitude !== null && concert.longitude !== null
+            ? `${concert.latitude},${concert.longitude}`
+            : encodeURIComponent(`${concert.venueName}, ${concert.venueAddress}`);
     const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
+    const priceLabel =
+        concert.minPrice !== null && concert.maxPrice !== null
+            ? `${concert.minPrice}$ - ${concert.maxPrice}$`
+            : concert.minPrice !== null
+            ? `From ${concert.minPrice}$`
+            : concert.maxPrice !== null
+            ? `Up to ${concert.maxPrice}$`
+            : "Free / TBA";
+
+    const timeLabel = concert.endTime
+        ? `${concert.startTime} - ${concert.endTime}`
+        : concert.startTime || "TBA";
+
+    if (loading) {
+        return (
+            <div className="backstage-concert-page" style={{ justifyContent: "center", alignItems: "center", height: "100vh", backgroundColor: "#000" }}>
+                <p style={{ color: "rgba(255, 255, 255, 0.4)", fontFamily: "system-ui", fontSize: "0.85rem", letterSpacing: "0.5px", margin: 0 }}>
+                    Loading ...
+                </p>
+            </div>
+        );
+    }
     return (
         <div className="backstage-concert-page">
-            {/* Cabecera superior con imagen y degradado hacia negro puro (#000) */}
             <header className="backstage-concert-hero">
-                {MOCK_CONCERT.bannerPic ? (
+                {concert.bannerPic ? (
                     <img
-                        src={MOCK_CONCERT.bannerPic}
-                        alt={MOCK_CONCERT.title}
+                        src={concert.bannerPic}
+                        alt={concert.title}
                         className="backstage-concert-hero-img"
                     />
                 ) : (
@@ -140,21 +302,18 @@ export default function ConcertPage() {
                 )}
                 <div className="backstage-concert-hero-gradient" />
 
-                {/* Barra de navegación flotante superior */}
                 <nav className="backstage-concert-topbar">
                     <Link
                         href="/"
                         className="backstage-concert-logo-btn"
                         aria-label="Volver al feed"
                     >
-                        {/* Logo pequeño (Ticket) visible solo en móvil */}
                         <Image
                             src={logoSmall}
                             alt="Backstage Logo"
                             className="backstage-logo-mobile"
                             priority
                         />
-                        {/* Logo completo (BACKSTAGE) visible solo en PC */}
                         <Image
                             src={logoFull}
                             alt="Backstage Logo Completo"
@@ -164,12 +323,10 @@ export default function ConcertPage() {
                     </Link>
 
                     <div className="backstage-concert-topbar-right">
-                        {/* Botón auxiliar para que puedas alternar entre Concierto Futuro y Pasado en vivo */}
                         <button
                             type="button"
                             className="backstage-concert-demo-toggle"
                             onClick={() => setForcePastDemo((prev) => !prev)}
-                            title="Cambiar entre vista previa y posterior al concierto"
                         >
                             {isPastConcert ? "Modo: Pasado" : "Modo: Futuro"}
                         </button>
@@ -191,11 +348,11 @@ export default function ConcertPage() {
                                             type="button"
                                             onClick={() => {
                                                 setMenuOpen(false);
-                                                router.push(`/u/${MOCK_CONCERT.artistUsername}`);
+                                                router.push(`/u/${concert.artistUsername}`);
                                             }}
                                         >
                                             <i className="ti ti-user" aria-hidden="true" />
-                                            <span>Ver perfil de {MOCK_CONCERT.artistName}</span>
+                                            <span>Ver perfil de {concert.artistName}</span>
                                         </button>
                                     </li>
                                     <li>
@@ -216,18 +373,15 @@ export default function ConcertPage() {
                     </div>
                 </nav>
 
-                {/* Títulos superpuestos sobre el final de la portada */}
                 <div className="backstage-concert-hero-titles">
                     <p className="backstage-concert-location-date">
-                        {MOCK_CONCERT.cityAndDateHeader}
+                        {loading ? "Loading..." : concert.cityAndDateHeader}
                     </p>
-                    <h1 className="backstage-concert-title">{MOCK_CONCERT.title}</h1>
+                    <h1 className="backstage-concert-title">{concert.title}</h1>
                 </div>
             </header>
 
-            {/* Contenido principal del concierto */}
             <main className="backstage-concert-content">
-                {/* Botón "Wanna Go!" (futuro) / "Been" (pasado) + Botón Compartir */}
                 <section className="backstage-concert-cta-section">
                     <div className="backstage-concert-cta-row">
                         <button
@@ -272,80 +426,74 @@ export default function ConcertPage() {
 
                     <span className="backstage-concert-going-stat">
                         {isPastConcert
-                            ? `${MOCK_CONCERT.goingCount} Attended`
-                            : `${MOCK_CONCERT.goingCount} Going`}
+                            ? `${concert.goingCount} Attended`
+                            : `${concert.goingCount} Going`}
                     </span>
                 </section>
 
-                {/* Widget de Ficha Técnica (Details Widget) */}
                 <section
                     className="backstage-concert-details-widget"
                     aria-label="Detalles del concierto"
                 >
                     <div className="backstage-concert-detail-item">
                         <i className="ti ti-microphone" aria-hidden="true" />
-                        <span>{MOCK_CONCERT.artistName}</span>
+                        <span>{concert.artistName}</span>
                     </div>
 
                     <div className="backstage-concert-detail-item">
                         <i className="ti ti-calendar-event" aria-hidden="true" />
-                        <span>{MOCK_CONCERT.dateFormatted}</span>
+                        <span>{concert.dateFormatted}</span>
                     </div>
 
                     <div className="backstage-concert-detail-item">
                         <i className="ti ti-guitar-pick" aria-hidden="true" />
-                        <span>{MOCK_CONCERT.genre}</span>
+                        <span>{concert.genre}</span>
                     </div>
 
                     <div className="backstage-concert-detail-item">
                         <i className="ti ti-clock" aria-hidden="true" />
-                        <span>
-                            {MOCK_CONCERT.startTime} - {MOCK_CONCERT.endTime}
-                        </span>
+                        <span>{timeLabel}</span>
                     </div>
 
                     <div className="backstage-concert-detail-item">
                         <i className="ti ti-tag" aria-hidden="true" />
-                        <span>
-                            {MOCK_CONCERT.minPrice}$ - {MOCK_CONCERT.maxPrice}$
-                        </span>
+                        <span>{priceLabel}</span>
                     </div>
 
                     <div className="backstage-concert-detail-item">
                         <i className="ti ti-map-pin" aria-hidden="true" />
-                        <span>{MOCK_CONCERT.venueName}</span>
+                        <span>{concert.venueName}</span>
                     </div>
                 </section>
 
-                {/* Descripción del concierto y precios por zona */}
                 <section className="backstage-concert-description">
-                    {MOCK_CONCERT.descriptionParagraphs.map((paragraph, index) => (
+                    {concert.descriptionParagraphs.map((paragraph, index) => (
                         <p key={index}>{paragraph}</p>
                     ))}
 
-                    <ul className="backstage-concert-zones-list">
-                        {MOCK_CONCERT.priceZones.map((zone, index) => (
-                            <li key={index}>{zone}</li>
-                        ))}
-                    </ul>
+                    {concert.priceZones.length > 0 && (
+                        <ul className="backstage-concert-zones-list">
+                            {concert.priceZones.map((zone, index) => (
+                                <li key={index}>{zone}</li>
+                            ))}
+                        </ul>
+                    )}
                 </section>
 
-                {/* Sección "About <Artist>" */}
                 <section className="backstage-concert-section">
                     <h2 className="backstage-concert-section-title">
-                        About {MOCK_CONCERT.artistName}
+                        About {concert.artistName}
                     </h2>
                     <p className="backstage-concert-bio-text">
-                        {MOCK_CONCERT.artistBio}
+                        {concert.artistBio}
                     </p>
                 </section>
 
-                {/* Sección "Getting There" con Mapa embebido */}
                 <section className="backstage-concert-section">
                     <h2 className="backstage-concert-section-title">Getting There</h2>
                     <div className="backstage-concert-map-container">
                         <iframe
-                            title={`Mapa de ${MOCK_CONCERT.venueName}`}
+                            title={`Mapa de ${concert.venueName}`}
                             src={googleMapsEmbedUrl}
                             className="backstage-concert-map-iframe"
                             loading="lazy"
@@ -356,11 +504,10 @@ export default function ConcertPage() {
                 </section>
             </main>
 
-            {/* Botón flotante "Buy Tickets" (Solo se muestra si el concierto NO ha pasado) */}
-            {!isPastConcert && (
+            {!isPastConcert && concert.ticketsUrl && (
                 <div className="backstage-concert-floating-buy-wrapper">
                     <a
-                        href={MOCK_CONCERT.ticketsUrl}
+                        href={concert.ticketsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="backstage-concert-buy-btn"
@@ -370,7 +517,6 @@ export default function ConcertPage() {
                 </div>
             )}
 
-            {/* Modal de valoración de 1 a 5 estrellas (Para conciertos pasados al pulsar "I Was There!") */}
             {showRatingModal && (
                 <div
                     className="backstage-rating-overlay"
@@ -381,10 +527,10 @@ export default function ConcertPage() {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <h3 className="backstage-rating-title">
-                            How was {MOCK_CONCERT.title}?
+                            How was {concert.title}?
                         </h3>
                         <p className="backstage-rating-subtitle">
-                            Rate your experience at {MOCK_CONCERT.venueName}
+                            Rate your experience at {concert.venueName}
                         </p>
 
                         <div className="backstage-rating-stars">
