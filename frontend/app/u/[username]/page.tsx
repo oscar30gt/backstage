@@ -17,6 +17,8 @@ import { errorMessage } from "../../login/flow";
 import "./page.css";
 import { FollowingSection } from "./components/followingSection";
 import { LikedPostsSection } from "./components/likedPostsSection";
+import { useArtistProfile } from "./hooks/useArtistProfile";
+import { ArtistProfile } from "./components/artistProfile";
 
 /** Reasons offered when reporting a user, sent as the report's reason. */
 const REPORT_REASONS = [
@@ -50,7 +52,10 @@ export default function ProfilePage() {
     const [profile] = useProfile(username);
     // The logged in user, to know whether this profile is theirs
     const [me] = useProfile();
-    const isOwn = profile && me ? me.username === profile.username : undefined;
+    const artist = useArtistProfile(username);
+    // `null` means logged out, while `undefined` means the session is still loading.
+    // Public following must remain visible when there is no logged-in user.
+    const isOwn = profile && me !== undefined ? (me ? me.username === profile.username : false) : undefined;
     // Whether the report reasons are shown, and how the report went once sent.
     // Hooks must come before the early returns below
     const [reporting, setReporting] = useState(false);
@@ -94,6 +99,20 @@ export default function ProfilePage() {
     if (profile === null) return <main id="user-profile">
         <Header />
         <Typography className="status">User not found</Typography>
+    </main>;
+
+    if (artist) return <main id="user-profile" className="artist-page">
+        <ArtistProfile
+            artist={artist}
+            profile={profile}
+            me={me}
+            headerMenu={me === undefined ? null : isOwn
+                ? <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
+                : <HeaderMenu label="More options">
+                    <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
+                    <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>
+                </HeaderMenu>}
+        />
     </main>;
 
     return <main id="user-profile">

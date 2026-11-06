@@ -12,6 +12,7 @@ import { errorMessage } from "../../../login/flow";
 import { SettingsHome } from "./pages/home";
 import { TestPage } from "./pages/test";
 import "./page.css";
+import { ArtistProfileForm } from "./components/artistProfileForm";
 
 /**
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
@@ -75,7 +76,7 @@ export default function SettingsPage() {
             accessibility: { title: "Accessibility", content: null },
             appearance: { title: "Appearance", content: null },
             "control-panel": { title: "Control Panel", content: null },
-            "artist-profile": { title: "Artist Profile", content: null },
+            "artist-profile": { title: "Artist Profile", content: <ArtistProfileForm /> },
             metrics: { title: "Metrics", content: null },
             help: { title: "Help", content: null },
             test: {

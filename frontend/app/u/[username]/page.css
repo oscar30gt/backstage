@@ -88,4 +88,187 @@ main#user-profile {
         position: absolute;
         width: 1px;
     }
+
+    .artist-identity {
+        align-items: center;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        margin: 2rem auto 0;
+        max-width: 36rem;
+        position: relative;
+    }
+
+    .artist-identity h1 {
+        font-size: clamp(2.25rem, 10vw, 3.25rem);
+        margin: 0.75rem 0 0;
+    }
+
+    .artist-identity > p {
+        margin: 0;
+    }
+
+    .artist-identity .backstage-button {
+        margin-top: 0.25rem;
+    }
+
+    .artist-identity > .backstage-header-toggle {
+        position: absolute;
+        right: 0;
+        top: 0;
+    }
+
+    .artist-follow-error {
+        margin: 0.75rem auto 0;
+        max-width: 32rem;
+        text-align: center;
+    }
+
+    .profile-tabs {
+        border-bottom: 1px solid #fff4;
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .profile-tabs button {
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        color: #fff9;
+        cursor: pointer;
+        padding: 0.75rem 0.25rem;
+    }
+
+    .profile-tabs button.selected {
+        border-bottom-color: var(--backstage-primary);
+        color: var(--backstage-primary);
+    }
+
+    .artist-close-widget,
+    .artist-date {
+        background: #17110eaa;
+        border: 1px solid #ffffff24;
+        border-radius: 1rem;
+        box-shadow: inset 0 1px #ffffff08;
+    }
+
+    .artist-close-widget {
+        align-items: center;
+        display: flex;
+        justify-content: space-between;
+        margin: 2rem auto 0;
+        max-width: 36rem;
+        padding: 0.85rem 1rem 0.85rem 1.25rem;
+    }
+
+    .artist-close-widget > div {
+        min-width: 0;
+    }
+
+    .artist-close-widget p {
+        margin: 0.2rem 0;
+    }
+
+    .artist-close-widget p:first-child {
+        color: #ffffff99;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+    }
+
+    .artist-close-widget p:nth-child(2) {
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .artist-close-widget p:last-child {
+        color: #ffffff99;
+        font-size: 1rem;
+    }
+
+    .artist-section {
+        margin: 2.5rem auto 0;
+        max-width: 36rem;
+    }
+
+    .artist-section h2 {
+        font-size: clamp(1.9rem, 8vw, 2.6rem);
+        margin: 0 0 0.65rem;
+    }
+
+    .artist-section > p {
+        color: #ffffffdd;
+        line-height: 1.45;
+        margin: 0;
+        white-space: pre-line;
+    }
+
+    .artist-date {
+        align-items: center;
+        border-width: 1px 0 0;
+        border-radius: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 0.8rem 0;
+    }
+
+    .artist-date p {
+        margin: 0.1rem 0;
+    }
+
+    .artist-date .backstage-button {
+        flex: 0 0 auto;
+        margin-left: 1rem;
+    }
+
+    .artist-posts {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .artist-posts > .backstage-ticket-post {
+        align-self: center;
+        width: min(100%, 36rem);
+    }
+
+    .artist-section .section-status {
+        margin: 0.5rem 0;
+    }
+
+    @media (min-width: 36rem) {
+        .artist-close-widget {
+            padding: 1.1rem 1.5rem;
+        }
+
+    }
+
+    .artist-profile {
+        isolation: isolate;
+        margin: 0 auto;
+        max-width: 38rem;
+        padding: 0 1rem 3rem;
+        position: relative;
+    }
+
+    &.artist-page {
+        background: #2b1d17;
+        min-height: 100vh;
+    }
+
+    &.artist-page::before {
+        background:
+            linear-gradient(145deg, color-mix(in srgb, var(--artist-theme, #2b1d17) 82%, #000) 0%, var(--artist-theme, #2b1d17) 48%, color-mix(in srgb, var(--artist-theme, #2b1d17) 70%, #000) 100%);
+        content: "";
+        inset: 0;
+        pointer-events: none;
+        position: fixed;
+        z-index: 0;
+    }
+
+    &.artist-page > .backstage-header,
+    &.artist-page > .artist-profile {
+        position: relative;
+        z-index: 1;
+    }
 }

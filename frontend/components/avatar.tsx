@@ -13,7 +13,7 @@ export interface AvatarProps {
     user: UserRes | null;
 
     /** Diameter: 2rem, 3rem (the default) or 6rem. */
-    size?: "large" | "medium" | "small";
+    size?: "xlarge" | "large" | "medium" | "small";
 }
 
 /**
