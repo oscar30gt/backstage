@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from "next/navigation";
-import { AlertCircleIcon, CheckmarkCircle02Icon, SentIcon, Settings02Icon, UnavailableIcon, UserWarning01Icon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, CheckmarkCircle02Icon, SentIcon, Settings02Icon, UserWarning01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../../../components/avatar";
 import { Header } from "../../../components/layout/header/header";
 import { HeaderButton } from "../../../components/layout/header/headerButton";
@@ -104,7 +104,6 @@ export default function ProfilePage() {
                 : <HeaderMenu label="More options">
                     <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
                     <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>
-                    <Menu.Item icon={UnavailableIcon} onSelect={() => console.log("Block user")}>{`Block @${profile.username}`}</Menu.Item>
                 </HeaderMenu>}
         </Header>
 
@@ -115,7 +114,7 @@ export default function ProfilePage() {
         </section>
 
         <FollowingSection isOwn={isOwn} />
-        <LikedPostsSection isOwn={isOwn} profileName={profile.name} />
+        <LikedPostsSection isOwn={isOwn} username={profile.username} />
 
         {reporting && <Notification
             label={`Why are you reporting @${profile.username}?`}

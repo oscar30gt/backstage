@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { Avatar } from "../../../../components/avatar";
-import { useFollowing } from "../../../../hooks/useFollowing";
-import { Profiles, UserProfile } from "../../../../lib/users";
+import { Typography } from "../../../../components/typography";
+import { useFollowing } from "../hooks/useFollowing";
 
 interface FollowingSectionProps {
     isOwn: boolean | undefined;
@@ -28,19 +28,14 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
                         }}
                     >
                         {artists.map(artist => {
-                            const profile = profiles[artist.username] ?? {
-                                username: artist.username,
-                                name: artist.username,
-                                avatarUrl: null,
-                            };
                             return <Link
                                 className="following-artist"
                                 href={`/u/${artist.username}`}
                                 key={artist.username}
-                                aria-label={`View ${profile.name}'s profile`}
+                                aria-label={`View ${artist.name}'s profile`}
                             >
-                                <Avatar user={profile} size="large" />
-                                <span>{profile.name}</span>
+                                <Avatar user={artist} size="large" />
+                                <span>{artist.name}</span>
                             </Link>;
                         })}
                         {loadingMore && <span className="section-status">Loading...</span>}
