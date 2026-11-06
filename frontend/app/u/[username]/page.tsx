@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from "next/navigation";
-import { AlertCircleIcon, CheckmarkCircle02Icon, SentIcon, Settings02Icon, UserWarning01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, AlertCircleIcon, CheckmarkCircle02Icon, SentIcon, Settings02Icon, UserWarning01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../../../components/avatar";
 import { Header } from "../../../components/layout/header/header";
 import { HeaderButton } from "../../../components/layout/header/headerButton";
@@ -107,7 +107,10 @@ export default function ProfilePage() {
             profile={profile}
             me={me}
             headerMenu={me === undefined ? null : isOwn
-                ? <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
+            ? <>
+                {artist && <HeaderButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />}
+                <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
+            </>
                 : <HeaderMenu label="More options">
                     <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
                     <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>

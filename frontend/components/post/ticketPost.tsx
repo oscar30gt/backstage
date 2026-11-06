@@ -64,6 +64,9 @@ export interface TicketPostProps {
     /** Extra CSS classes. */
     className?: string;
 
+    /** Renders the ticket without interactive controls, for previews. */
+    interactive?: boolean;
+
     // Callbacks
 
     /** Triggered when clicking the ticket body (opens concert page or tour dates preview). */
@@ -122,6 +125,7 @@ export function TicketPost({
     initialLiked = false,
     canDelete = false,
     className = "",
+    interactive = true,
     onSelect,
     onCommentsClick,
     onLikeToggle,
@@ -153,11 +157,13 @@ export function TicketPost({
     };
 
     const handleOptionsToggle = (e: React.MouseEvent) => {
+        if (!interactive) return;
         e.stopPropagation();
         setMenuOpen((prev) => !prev);
     };
 
     const handleLike = (e: React.MouseEvent) => {
+        if (!interactive) return;
         e.stopPropagation();
         const nextLiked = !liked;
         setLiked(nextLiked);
@@ -165,12 +171,14 @@ export function TicketPost({
     };
 
     const handleComments = (e: React.MouseEvent) => {
+        if (!interactive) return;
         e.stopPropagation();
         if (!commentsEnabled) return;
         onCommentsClick?.(id);
     };
 
     const handleShare = (e: React.MouseEvent) => {
+        if (!interactive) return;
         e.stopPropagation();
         if (typeof window !== "undefined" && navigator.clipboard) {
             const shareUrl = `${window.location.origin}/?post=${id}`;
@@ -194,14 +202,16 @@ export function TicketPost({
             {/* Top bar with 3-dots menu */}
             <div className="backstage-ticket-header">
                 <div className="backstage-ticket-menu-wrapper">
-                    <button
+                    {interactive ? <button
                         type="button"
                         className="backstage-ticket-options-btn"
                         onClick={handleOptionsToggle}
                         aria-label="Opciones del post"
                     >
                         <i className="ti ti-dots" aria-hidden="true" />
-                    </button>
+                    </button> : <span className="backstage-ticket-options-btn" aria-hidden="true">
+                        <i className="ti ti-dots" />
+                    </span>}
 
                     {menuOpen && (
                         <ul
@@ -277,6 +287,7 @@ export function TicketPost({
                         type="button"
                         className="backstage-ticket-action-btn"
                         onClick={handleComments}
+                        disabled={!interactive}
                         data-disabled={!commentsEnabled || undefined}
                         aria-label="Comentarios"
                     >
@@ -291,6 +302,7 @@ export function TicketPost({
                         type="button"
                         className="backstage-ticket-action-btn"
                         onClick={handleLike}
+                        disabled={!interactive}
                         data-liked={liked || undefined}
                         aria-label="Me gusta"
                     >
@@ -309,6 +321,7 @@ export function TicketPost({
                         type="button"
                         className="backstage-ticket-action-btn"
                         onClick={handleShare}
+                        disabled={!interactive}
                         aria-label="Compartir"
                     >
                         <i className="ti ti-send" aria-hidden="true" />
