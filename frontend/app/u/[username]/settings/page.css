@@ -1,3 +1,43 @@
+/*
+ * A section of the settings: its parts stacked, each titled with a subtitle. List rows reach
+ * the page's edges, so everything else is inset to line up with their icons.
+ */
+#user-settings .settings-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+
+    > h3, .backstage-toggle {
+        padding-inline: 0.5rem;
+    }
+
+    > h3:not(:first-child) {
+        margin-top: 1rem;
+    }
+
+    > .backstage-button {
+        align-self: flex-start;
+        margin-inline: 0.5rem;
+    }
+}
+
+/* Toggles one right under the other */
+#user-settings .settings-toggles {
+    display: flex;
+    flex-direction: column;
+}
+
+/* List rows with a line above and below, as well as between them */
+#user-settings .settings-list {
+    border-block: 1px solid #ffffff26;
+    margin-block: 0.5rem;
+}
+
+#user-settings .settings-danger-zone {
+    color: var(--backstage-color-error);
+}
+
 /* Temporary Test page: just stacks everything in a narrow column */
 #user-settings .settings-test {
     display: flex;

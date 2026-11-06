@@ -79,7 +79,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 <details>
 <summary><h4>Get a user — <code>GET /api/users/:username</code></h4></summary>
 
-The public profile of a user. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users. The settings of the user are never returned.
+The public profile of a user, with its public settings. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users.
 
 ##### Headers
 
@@ -96,16 +96,19 @@ The public profile of a user. Admins also get its moderation flags (`isAdmin` an
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
+		"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null
+		"settings": { "showFollowing": false } // only the public ones saved
 	}
 }
 ```
+
+`settings` has only the public settings the user has saved, out of `showFollowing` and `showLikedPosts`: they say what its profile shows. It is `{}` if it saved none. The rest are only returned to the user itself (see [`GET /api/users/me/settings`](#get-my-settings)), so admins also get only the public ones.
 
 For admins, the user also has `"isAdmin"` and `"isBanned"`, both `true` or `false`.
 
 ##### Response codes
 
-- `200`: the user was found. Returns its public profile, plus its moderation flags for admins.
+- `200`: the user was found. Returns its public profile and public settings, plus its moderation flags for admins.
 - `401`: the token sent is invalid.
 - `404`: there is no such user, or it is banned and the user making the request is not an admin.
 
@@ -134,7 +137,7 @@ The account of the user that owns the token: its public profile, whether it is a
 }
 ```
 
-`settings` is a JSON object, `{}` by default and up to 4 KB, whose keys are chosen by the frontend.
+`settings` is a JSON object, `{}` by default and up to 4 KB, whose keys are chosen by the frontend. It is changed with [`PATCH /api/users/me/settings`](#edit-my-settings).
 
 ##### Response codes
 
@@ -148,7 +151,7 @@ The account of the user that owns the token: its public profile, whether it is a
 <details>
 <summary><h4>Edit my profile — <code>PATCH /api/users/me</code> 🔑</h4></summary>
 
-Changes the name, the avatar and/or the settings of the user that owns the token. Only the fields sent are changed.
+Changes the name and/or the avatar of the user that owns the token. Only the fields sent are changed. The settings are changed with [`PATCH /api/users/me/settings`](#edit-my-settings), and are kept even if sent here.
 
 ##### Headers
 
@@ -160,8 +163,7 @@ Changes the name, the avatar and/or the settings of the user that owns the token
 ```json
 {
 	"name": "Hugo García", // optional, up to 50 characters
-	"avatarUrl": null, // optional, up to 2048 characters, or null to remove it
-	"settings": { "theme": "light" } // optional, only the keys to change
+	"avatarUrl": null // optional, up to 2048 characters, or null to remove it
 }
 ```
 
@@ -169,7 +171,6 @@ Send at least one of the fields.
 
 - `name` (optional): non-empty text, up to 50 characters.
 - `avatarUrl` (optional): URL of the profile picture, as non-empty text up to 2048 characters, or `null` to remove it.
-- `settings` (optional): an object with only the keys to change. Each first level key sent replaces the stored one as a whole (its value is not merged), and the keys not sent are kept: with `{ "theme": "dark", "lang": "es" }` stored, sending `{ "theme": "light" }` leaves `{ "theme": "light", "lang": "es" }`. The resulting settings must take up to 4 KB as JSON.
 
 ##### Example response
 
@@ -180,7 +181,7 @@ Send at least one of the fields.
 		"name": "Hugo García",
 		"avatarUrl": null, // or the URL of the profile picture,
 		"isAdmin": false,
-		"settings": { "theme": "light", "lang": "es" } // keys chosen by the frontend
+		"settings": { "theme": "dark", "lang": "es" } // keys chosen by the frontend
 	}
 }
 ```
@@ -188,7 +189,72 @@ Send at least one of the fields.
 ##### Response codes
 
 - `200`: the profile was changed. Returns the updated account.
-- `400`: no field is sent, or one is not valid (including settings that would take more than 4 KB).
+- `400`: neither `name` nor `avatarUrl` is sent, or one is not valid.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
+
+</details>
+
+<details>
+<summary><h4 id="get-my-settings">Get my settings — <code>GET /api/users/me/settings</code> 🔑</h4></summary>
+
+All the settings of the user that owns the token: a JSON object, `{}` by default and up to 4 KB, whose keys are chosen by the frontend.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Example response
+
+```json
+{
+	"settings": { "theme": "dark", "lang": "es" } // keys chosen by the frontend
+}
+```
+
+##### Response codes
+
+- `200`: returns the settings of the user that owns the token.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
+
+</details>
+
+<details>
+<summary><h4 id="edit-my-settings">Edit my settings — <code>PATCH /api/users/me/settings</code> 🔑</h4></summary>
+
+Changes only the settings sent of the user that owns the token. Each first level key sent replaces the stored one as a whole, or is added if there is none, and the keys not sent are kept: with `{ "theme": "dark", "lang": "es" }` stored, sending `{ "theme": "light" }` leaves `{ "theme": "light", "lang": "es" }`.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+- `Content-Type: application/json`
+
+##### Body
+
+```json
+{
+	"theme": "light", // any keys chosen by the frontend
+	"privacy": { "showFollowing": false } // replaced as a whole: its own keys are not merged
+}
+```
+
+An object with at least one key. Its values can be any JSON. The resulting settings must take up to 4 KB as JSON.
+
+##### Example response
+
+```json
+{
+	"settings": { "theme": "light", "lang": "es", "privacy": { "showFollowing": false } } // all of them, as saved
+}
+```
+
+##### Response codes
+
+- `200`: the settings were changed. Returns all of them, as saved.
+- `400`: the body is not an object, it has no keys, or the resulting settings would take more than 4 KB.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
