@@ -12,11 +12,14 @@ import { errorMessage } from "../../../login/flow";
 import { AccessibilityPage } from "./pages/accessibility";
 import { AccountPage } from "./pages/account";
 import { AppearancePage } from "./pages/appearance";
+import { BlockedUsersPage } from "./pages/blockedUsers";
 import { ArtistProfilePage } from "./pages/artistProfile";
 import { ControlPanelPage } from "./pages/controlPanel";
 import { HelpPage } from "./pages/help";
 import { SettingsHome } from "./pages/home";
+import { LinkedAccountsPage } from "./pages/linkedAccounts";
 import { MetricsPage } from "./pages/metrics";
+import { PasswordPage } from "./pages/password";
 import { PrivacyPage } from "./pages/privacy";
 import { TestPage } from "./pages/test";
 import { SettingsContext, useSettingsStore } from "./settingsContext";
@@ -25,8 +28,8 @@ import "./page.css";
 /**
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
  * `NavigationView`, kept in the URL: `?page=account`. The settings are loaded once here, for
- * every page, and given to them through `SettingsContext`. The Test page holds the account
- * forms and the component tests.
+ * every page, and given to them through `SettingsContext`. The Test page holds the email
+ * form and the component tests.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
@@ -81,23 +84,25 @@ export default function SettingsPage() {
 
     return <main id="user-settings"><SettingsContext.Provider value={settings}>
         <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
-            settings: { title: "Settings", content: <SettingsHome error={error} /> },
-            account: { title: "Account", content: <AccountPage /> },
+            settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={me.isAdmin} isArtist={me.isArtist} /> },
+            account: {
+                title: "Account",
+                content: <AccountPage me={me} email={account.email} onEdit={(changes) => updateMe((prev) => ({ ...prev, ...changes }))} />,
+            },
+            "set-password": { title: "Set Password", content: <PasswordPage /> },
+            "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsPage providers={account.providers} /> },
             privacy: { title: "Privacy and Security", content: <PrivacyPage /> },
+            "blocked-users": { title: "Blocked Users", content: <BlockedUsersPage /> },
             accessibility: { title: "Accessibility", content: <AccessibilityPage /> },
             appearance: { title: "Appearance", content: <AppearancePage /> },
-            "control-panel": { title: "Control Panel", content: <ControlPanelPage /> },
-            "artist-profile": { title: "Artist Profile", content: <ArtistProfilePage /> },
-            metrics: { title: "Metrics", content: <MetricsPage /> },
-            help: { title: "Help", content: <HelpPage /> },
-            test: {
-                title: "Test",
-                content: <TestPage
-                    me={me}
-                    account={account}
-                    onSaveAvatar={(avatarUrl) => updateMe((prev) => ({ ...prev, avatarUrl }))}
-                />,
+            // Only for their roles: for anyone else, a link to them opens the settings instead
+            ...me.isAdmin && { "control-panel": { title: "Control Panel", content: <ControlPanelPage /> } },
+            ...me.isArtist && {
+                "artist-profile": { title: "Artist Profile", content: <ArtistProfilePage /> },
+                metrics: { title: "Metrics", content: <MetricsPage /> },
             },
+            help: { title: "Help", content: <HelpPage /> },
+            test: { title: "Test", content: <TestPage account={account} /> },
         }} />
     </SettingsContext.Provider></main>;
 }

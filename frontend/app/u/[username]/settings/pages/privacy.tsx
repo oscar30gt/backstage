@@ -1,40 +1,38 @@
-import { useState } from "react";
 import { UnavailableIcon } from "@hugeicons/core-free-icons";
 import { Button } from "../../../../../components/buttons/button";
-import { FormError } from "../../../../../components/forms/formError";
 import { Toggle } from "../../../../../components/forms/toggle";
-import { ListItem } from "../../../../../components/list/listItem";
+import { NavigationLink } from "../../../../../components/navigation/navigationLink";
 import { Typography } from "../../../../../components/typography";
-import { errorMessage } from "../../../../login/flow";
 import { Settings, useSettings } from "../settingsContext";
 
 /**
  * Privacy and Security section of the settings: who sees the profile's lists, blocked users and
  * downloading the personal information.
  *
- * The toggles are saved as soon as they change. Blocked users and the download do nothing yet.
+ * The toggles are saved as soon as they change, and go back if saving fails. Blocked users open
+ * their own page. The download does nothing yet.
  */
 export function PrivacyPage() {
     const { settings, edit } = useSettings();
-    const [error, setError] = useState("");
 
+    // A failed change is undone by `edit` itself
     function save(changes: Partial<Settings>) {
-        setError("");
-        edit(changes).catch((e) => setError(errorMessage(e)));
+        edit(changes).catch(() => { });
     }
 
     return <div className="settings-page">
-        <Typography variant="subtitle">Profile visibility</Typography>
-        <div className="settings-toggles">
+        <section>
+            <Typography variant="subtitle">Profile visibility</Typography>
             <Toggle checked={settings.showFollowing} onChange={(on) => save({ showFollowing: on })}>Following list</Toggle>
             <Toggle checked={settings.showLikedPosts} onChange={(on) => save({ showLikedPosts: on })}>Liked Posts</Toggle>
-        </div>
-        <FormError message={error} />
+        </section>
 
         <div className="settings-list">
-            <ListItem icon={UnavailableIcon} chevron>Blocked Users</ListItem>
+            <NavigationLink to="blocked-users" icon={UnavailableIcon}>Blocked Users</NavigationLink>
         </div>
 
-        <Button label="Download my Personal Information" style="secondary" size="small" />
+        <section>
+            <Button label="Download my Personal Information" style="secondary" size="small" />
+        </section>
     </div>;
 }

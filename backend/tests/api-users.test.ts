@@ -110,6 +110,12 @@ describe("GET /users/me", () => {
         expect(await request("GET", "/users/me", { token: HUGO })).toEqual({ status: 200, body: { user: account(user) } });
     });
 
+    it("says whether the user is an artist", async () => {
+        await givenUsers(hugo);
+        await givenArtists(hugoArtist);
+        expect(await request("GET", "/users/me", { token: HUGO })).toEqual({ status: 200, body: { user: account(hugo, true) } });
+    });
+
     it("answers 401 without token or with an invalid one", async () => {
         expect((await request("GET", "/users/me")).status).toBe(401);
         expect((await request("GET", "/users/me", { token: "invalid" })).status).toBe(401);

@@ -1,41 +1,75 @@
 /*
- * A section of the settings: its parts stacked, each titled with a subtitle. List rows reach
- * the page's edges, so everything else is inset to line up with their icons.
+ * A page of the settings. It's laid out from what's in it, with no spacing for one item:
+ * - Its blocks, `<section>`s and lists (`.settings-list`), are stacked with room between them.
+ * - Inside a section, and inside a form in it, items are stacked with a smaller space, a bit
+ *   more under a heading. A heading in the middle of a section has as much room above it as
+ *   one starting a section. Items take the full width, except buttons, which fit their text.
+ * - Sections are inset from the sides, so everything in them lines up. Lists aren't: their
+ *   rows have their own padding, so they reach the page's edges with their content lined up.
+ *   Buttons and textfields stick out a little, since they have their own inner padding.
  */
 #user-settings .settings-page {
+    --settings-block-gap: 1rem;
+    --settings-item-gap: 0.75rem;
+    --settings-heading-gap: 1.25rem;
+    --settings-inset: 0.5rem;
+    --settings-button-inset: 0.35rem;
+    --settings-textfield-inset: calc(var(--settings-inset) / 2);
+
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--settings-block-gap);
     padding-top: 0.5rem;
 
-    > h3, .backstage-toggle {
-        padding-inline: 0.5rem;
+    section,
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--settings-item-gap);
     }
 
-    > h3:not(:first-child) {
-        margin-top: 1rem;
+    section {
+        padding-inline: var(--settings-inset);
     }
 
-    > .backstage-button {
+    :is(section, form) > h2 {
+        margin-bottom: calc(var(--settings-heading-gap) - var(--settings-item-gap));
+
+        &:not(:first-child) {
+            margin-top: calc(var(--settings-block-gap) - var(--settings-item-gap));
+        }
+
+        & + .backstage-typography[data-variant="caption"] {
+            margin-top: calc(-1 * var(--settings-item-gap) - 7px);
+            margin-bottom: var(--settings-item-gap);
+        }
+    }
+
+    :is(section, form) > :is(.backstage-button, .backstage-provider-button) {
         align-self: flex-start;
-        margin-inline: 0.5rem;
     }
-}
 
-/* Toggles one right under the other */
-#user-settings .settings-toggles {
-    display: flex;
-    flex-direction: column;
+    /* Also the first one of a row, e.g. a button with its status next to it */
+    :is(section, form) > :is(.backstage-button, .backstage-provider-button),
+    :is(section, form) > div > .backstage-button:first-child {
+        margin-inline: calc(var(--settings-button-inset) - var(--settings-inset));
+    }
+
+    /* Auto width, so the negative margins widen it instead of shifting it */
+    :is(section, form) > .backstage-textfield {
+        margin-inline: calc(var(--settings-textfield-inset) - var(--settings-inset));
+        width: auto;
+    }
+
+    /* Toggles are rows tall enough to be tapped: one under the other, they already have room */
+    .backstage-toggle + .backstage-toggle {
+        margin-top: calc(-1 * var(--settings-item-gap));
+    }
 }
 
 /* List rows with a line above and below, as well as between them */
 #user-settings .settings-list {
     border-block: 1px solid #ffffff26;
-    margin-block: 0.5rem;
-}
-
-#user-settings .settings-danger-zone {
-    color: var(--backstage-color-error);
 }
 
 /* Temporary Test page: just stacks everything in a narrow column */
@@ -48,7 +82,8 @@
         margin: 1.5rem 0 0.75rem;
     }
 
-    form, > div {
+    form,
+    > div {
         display: flex;
         flex-direction: column;
         gap: 1rem;

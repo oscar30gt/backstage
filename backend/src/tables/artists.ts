@@ -88,6 +88,9 @@ export interface ArtistDAO {
     /** Finds an artist given its username, or null if there is none */
     findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistDetails | null>;
 
+    /** Whether the user has an artist profile, banned or not. Cheaper than `findByUsername` */
+    exists(db: Database, username: string): Promise<boolean>;
+
     /**
      * Lists the artists that match the search, sorted by username, one page at a time.
      * @returns the list of artists

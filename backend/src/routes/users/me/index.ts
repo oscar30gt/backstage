@@ -5,6 +5,7 @@ import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { assertNotBanned, requireAuth } from "../../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../../../middleware/errors.ts";
+import { ArtistDAO } from "../../../tables/artists.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findMe, isNonemptyString, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
@@ -13,11 +14,14 @@ import * as likedPosts from "./liked-posts.ts";
 import * as settings from "./settings.ts";
 
 /**
- * Profile of the user making the request, with its role and its settings.
+ * Profile of the user making the request, with its roles and its settings.
  */
 export const GET: RequestHandler = async (req, res) => {
-    const user = await Database.transaction(db => findMe(db, res.locals.userId));
-    res.json({ user: toAccount(user) });
+    const account = await Database.transaction(async db => {
+        const user = await findMe(db, res.locals.userId);
+        return toAccount(user, await ArtistDAO.exists(db, user.username));
+    });
+    res.json({ user: account });
 };
 
 /**
@@ -31,13 +35,13 @@ export const PATCH: RequestHandler = async (req, res) => {
     if (avatarUrl !== undefined && avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
 
     // Checked after updating, in a single query: throwing rolls the changes of a banned user back
-    const user = await Database.transaction(async db => {
+    const account = await Database.transaction(async db => {
         const user = await UserDAO.updateByAuthId(db, res.locals.userId, { name, avatarUrl });
         if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
         assertNotBanned(user);
-        return user;
+        return toAccount(user, await ArtistDAO.exists(db, user.username));
     });
-    res.json({ user: toAccount(user) });
+    res.json({ user: account });
 };
 
 /**

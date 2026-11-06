@@ -1,12 +1,33 @@
 import { useState } from "react";
 import { ProviderButton } from "../../../../../components/buttons/providerButton";
-import { FormError } from "../../../../../components/forms/formError";
 import { Typography } from "../../../../../components/typography";
 import { Authentication, OAuthProvider } from "../../../../../lib/supabase/authentication";
-import { errorMessage } from "../../../../login/flow";
+
+/** Props of `LinkedAccountsPage`. */
+export interface LinkedAccountsPageProps {
+    /** Ways the account can already log in with, see `AuthUser.providers`. */
+    providers: string[];
+}
+
+/**
+ * Linked Accounts page of the settings, opened from Account: the external accounts the user
+ * can also log in with.
+ */
+export function LinkedAccountsPage({ providers }: LinkedAccountsPageProps) {
+    return <div className="settings-page">
+        <section>
+            <Typography variant="caption">Log in to this account with Google or Spotify too.</Typography>
+            <LoginOptions providers={providers} />
+        </section>
+    </div>;
+}
+
+
+// -------- Login Options ---------------------------------------------------------------
+
 
 /** Props of `LoginOptions`. */
-export interface LoginOptionsProps {
+interface LoginOptionsProps {
     /** Ways the account can already log in with, see `AuthUser.providers`. */
     providers: string[];
 }
@@ -19,28 +40,25 @@ const OPTIONS: { provider: OAuthProvider; name: string }[] = [
 
 /**
  * Lets the logged in account also log in with Google or Spotify. Linking goes through the
- * provider's page and comes back to this page, which finishes it on load.
+ * provider's page and comes back to this page, which finishes it on load. If it can't leave
+ * for the provider, the buttons can be pressed again.
  */
-export function LoginOptions({ providers }: LoginOptionsProps) {
+function LoginOptions({ providers }: LoginOptionsProps) {
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState("");
 
     async function add(provider: OAuthProvider) {
         setPending(true);
-        setError("");
         try {
             // Leaves for the provider's page when it works
             await Authentication.addLoginMethod({ provider });
-        } catch (e) {
-            setError(errorMessage(e));
+        } catch {
             setPending(false);
         }
     }
 
-    return <div>
+    return <>
         {OPTIONS.map(({ provider, name }) => providers.includes(provider)
             ? <Typography key={provider}>{`${name}: linked`}</Typography>
             : <ProviderButton key={provider} provider={provider} disabled={pending} onClick={() => add(provider)} />)}
-        <FormError message={error} />
-    </div>;
+    </>;
 }

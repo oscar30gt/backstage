@@ -28,11 +28,14 @@ export type ModeratedUserRes = UserRes & {
     isBanned: boolean;
 };
 
-/** Account of the logged user: its public profile, its role and its settings. */
+/** Account of the logged user: its public profile, its roles and its settings. */
 export type AccountRes = UserRes & {
 
     /** Whether the user is an admin. */
     isAdmin: boolean;
+
+    /** Whether the user has an artist profile. */
+    isArtist: boolean;
 
     /** Settings saved by the frontend, a JSON object of up to 4 KB. */
     settings: Record<string, unknown>;
@@ -44,8 +47,8 @@ export type ArtistRequestRes = {
     /** When it was made. */
     creationDate: string | null;
 
-    /** `"pending"` while an admin reviews it, or `"rejected"`. */
-    status: "pending" | "rejected" | null;
+    /** `"pending"` while an admin reviews it, `"rejected"`, or `"accepted"` once the user is an artist. */
+    status: "pending" | "rejected" | "accepted" | null;
 };
 
 /** Artist profile of a user. */
