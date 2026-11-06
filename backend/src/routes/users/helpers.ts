@@ -29,11 +29,23 @@ export type ModeratedUserRes = UserRes & {
 };
 
 /**
- * What the API shows of a user to itself: the public profile, plus its role and its settings.
+ * The settings anyone can see of a user, as they say what its profile shows.
+ * The rest are only shown to the user itself.
+ */
+export const PUBLIC_SETTINGS = ["showFollowing", "showLikedPosts"] as const;
+
+/**
+ * What the API shows of the settings of a user to others: only the public ones it has saved.
+ */
+export type PublicSettingsRes = Partial<Record<typeof PUBLIC_SETTINGS[number], unknown>>;
+
+/**
+ * What the API shows of a user to itself: the public profile, plus its roles and its settings.
  * It is never banned: banned users cannot see their account.
  */
 export type AccountRes = UserRes & {
     isAdmin: boolean;
+    isArtist: boolean;
     settings: Record<string, unknown>;
 };
 
@@ -45,12 +57,13 @@ export type AccountRes = UserRes & {
  * | null       | null          | The user has not asked, or deleted its request.             |
  * | "pending"  | set           | Waiting for an admin.                                       |
  * | "rejected" | set           | An admin rejected it. The user must delete it to ask again. |
+ * | "accepted" | null          | The user is an artist: it can't ask again.                  |
  *
- * Accepting a request clears it (null) and creates an empty artist profile.
+ * Accepting a request clears it and creates an empty artist profile, so it shows as "accepted".
  */
 export type ArtistRequestRes = {
     creationDate: Date | null;
-    status: "pending" | "rejected" | null;
+    status: "pending" | "rejected" | "accepted" | null;
 };
 
 /**
@@ -68,16 +81,27 @@ export function toModerated(user: UserVO): ModeratedUserRes {
 }
 
 /**
+ * The public settings a user has saved, leaving out the rest.
+ */
+export function toPublicSettings({ settings }: UserVO): PublicSettingsRes {
+    return Object.fromEntries(PUBLIC_SETTINGS.filter(key => Object.hasOwn(settings, key)).map(key => [key, settings[key]]));
+}
+
+/**
  * Converts a UserVO to what the API shows of a user to itself.
  */
-export function toAccount(user: UserVO): AccountRes {
-    return { ...toProfile(user), isAdmin: user.isAdmin, settings: user.settings };
+export function toAccount(user: UserVO, isArtist: boolean): AccountRes {
+    return { ...toProfile(user), isAdmin: user.isAdmin, isArtist, settings: user.settings };
 }
 
 /**
  * Converts the request fields of a UserVO to what the API shows of the artist request.
  */
-export function toArtistRequest({ artistRequestDate, artistRequestPending }: Pick<UserVO, "artistRequestDate" | "artistRequestPending">): ArtistRequestRes {
+export function toArtistRequest(
+    { artistRequestDate, artistRequestPending }: Pick<UserVO, "artistRequestDate" | "artistRequestPending">,
+    isArtist: boolean
+): ArtistRequestRes {
+    if (isArtist) return { creationDate: null, status: "accepted" };
     if (artistRequestDate === null) return { creationDate: null, status: null };
     return { creationDate: artistRequestDate, status: artistRequestPending ? "pending" : "rejected" };
 }

@@ -39,9 +39,19 @@ export class API {
         return request<T.GetMyProfileResponse>("GET", "/users/me", { auth: "required" });
     }
 
-    /** `PATCH /api/users/me` 🔑: changes the name, avatar and/or settings of the logged user. */
+    /** `PATCH /api/users/me` 🔑: changes the name and/or avatar of the logged user. */
     static editMyProfile(body: T.EditMyProfileBody) {
         return request<T.EditMyProfileResponse>("PATCH", "/users/me", { auth: "required", body });
+    }
+
+    /** `GET /api/users/me/settings` 🔑: all the settings of the logged user. */
+    static getMySettings() {
+        return request<T.GetMySettingsResponse>("GET", "/users/me/settings", { auth: "required" });
+    }
+
+    /** `PATCH /api/users/me/settings` 🔑: changes only the settings sent of the logged user, keeping the rest. */
+    static editMySettings(body: T.EditMySettingsBody) {
+        return request<T.EditMySettingsResponse>("PATCH", "/users/me/settings", { auth: "required", body });
     }
 
     /** `DELETE /api/users/me` 🔑: deletes the logged user's profile and everything that depends on it. Its login account is kept. */

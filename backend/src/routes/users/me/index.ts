@@ -5,38 +5,43 @@ import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { assertNotBanned, requireAuth } from "../../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../../../middleware/errors.ts";
+import { ArtistDAO } from "../../../tables/artists.ts";
 import { UserDAO } from "../../../tables/users.ts";
-import { findMe, isNonemptyString, isPlainObject, toAccount } from "../helpers.ts";
+import { findMe, isNonemptyString, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
 import * as following from "./following.ts";
 import * as likedPosts from "./liked-posts.ts";
+import * as settings from "./settings.ts";
 
 /**
- * Profile of the user making the request, with its role and its settings.
+ * Profile of the user making the request, with its roles and its settings.
  */
 export const GET: RequestHandler = async (req, res) => {
-    const user = await Database.transaction(db => findMe(db, res.locals.userId));
-    res.json({ user: toAccount(user) });
+    const account = await Database.transaction(async db => {
+        const user = await findMe(db, res.locals.userId);
+        return toAccount(user, await ArtistDAO.exists(db, user.username));
+    });
+    res.json({ user: account });
 };
 
 /**
- * Changes only the fields sent of the user's profile. A null avatarUrl removes it, and the settings are merged.
+ * Changes only the fields sent of the user's profile. A null avatarUrl removes it.
+ * The settings are changed in their own route (settings.ts).
  */
 export const PATCH: RequestHandler = async (req, res) => {
-    const { name, avatarUrl, settings } = req.body ?? {};
-    if (name === undefined && avatarUrl === undefined && settings === undefined) throw new HttpError(BAD_REQUEST_400, "Send name, avatarUrl and/or settings");
+    const { name, avatarUrl } = req.body ?? {};
+    if (name === undefined && avatarUrl === undefined) throw new HttpError(BAD_REQUEST_400, "Send name and/or avatarUrl");
     if (name !== undefined && !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "name must be non-empty text");
     if (avatarUrl !== undefined && avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
-    if (settings !== undefined && !isPlainObject(settings)) throw new HttpError(BAD_REQUEST_400, "settings must be an object");
 
     // Checked after updating, in a single query: throwing rolls the changes of a banned user back
-    const user = await Database.transaction(async db => {
-        const user = await UserDAO.updateByAuthId(db, res.locals.userId, { name, avatarUrl, settings });
+    const account = await Database.transaction(async db => {
+        const user = await UserDAO.updateByAuthId(db, res.locals.userId, { name, avatarUrl });
         if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
         assertNotBanned(user);
-        return user;
+        return toAccount(user, await ArtistDAO.exists(db, user.username));
     });
-    res.json({ user: toAccount(user) });
+    res.json({ user: account });
 };
 
 /**
@@ -68,6 +73,10 @@ meRouter.route("/artist-request")
     .get(artistRequest.GET)
     .post(artistRequest.POST)
     .delete(artistRequest.DELETE);
+
+meRouter.route("/settings")
+    .get(settings.GET)
+    .patch(settings.PATCH);
 
 meRouter.route("/following")
     .get(following.GET);

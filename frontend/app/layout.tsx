@@ -20,7 +20,10 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode; }) {
     return (
-        <html lang="es" className={dmSans.variable}>
+        // iOS Safari enlarges some texts on its own in landscape, so they end up bigger than the
+        // rest; 100% keeps every text at its size. Inline because the CSS build drops the
+        // `-webkit-` version, the only one iOS reads
+        <html lang="es" className={dmSans.variable} style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
             <head>
                 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
             </head>

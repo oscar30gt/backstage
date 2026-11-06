@@ -39,6 +39,14 @@ export class PgArtistDAO implements ArtistDAO {
         );
     }
 
+    async exists(db: Database, username: string): Promise<boolean> {
+        const row = await db.queryOne<{ exists: boolean }>(
+            "SELECT EXISTS (SELECT 1 FROM artists WHERE username = $1) AS exists",
+            [username]
+        );
+        return row!.exists;
+    }
+
     async search(db: Database, search: ArtistSearch, includeBanned = false): Promise<ArtistDetails[]> {
         return db.query<ArtistDetails>(
             `SELECT ${DETAILS} FROM artists JOIN users ON users.username = artists.username

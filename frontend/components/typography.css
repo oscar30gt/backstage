@@ -4,6 +4,8 @@
  */
 :where(.backstage-typography) {
     font-size: var(--backstage-font-size-body);
+    /* Not the browser's bold for headings: only the variant or `bold` decide it */
+    font-weight: inherit;
     line-height: 1.4;
     margin: 0;
 }

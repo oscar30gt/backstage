@@ -106,7 +106,7 @@ export function ImagePicker({
                 }}
             />
             <span className="preview" data-round={round ? "" : undefined}>
-                <img src={value} alt="" onError={() => setFailedSrc(value)} />
+                {showImage && <img src={value} alt="" onError={() => setFailedSrc(value)} />}
                 <i className="ti ti-photo" aria-hidden="true" />
                 {busy && <span className="spinner" aria-hidden="true" />}
             </span>

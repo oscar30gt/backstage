@@ -62,13 +62,21 @@ describe("GET /users/:username", () => {
 
     it("returns the public profile to anyone", async () => {
         await givenUsers(hugo, marco);
-        expect(await request("GET", "/users/hugo")).toEqual({ status: 200, body: { user: profile(hugo) } });
-        expect(await request("GET", "/users/hugo", { token: MARCO })).toEqual({ status: 200, body: { user: profile(hugo) } });
+        const user = { ...profile(hugo), settings: {} };
+        expect(await request("GET", "/users/hugo")).toEqual({ status: 200, body: { user } });
+        expect(await request("GET", "/users/hugo", { token: MARCO })).toEqual({ status: 200, body: { user } });
+    });
+
+    it("returns only the public settings saved, also to admins", async () => {
+        await givenUsers(admin, { ...hugo, settings: { showFollowing: false, theme: "dark" } });
+        const settings = { showFollowing: false };
+        expect((await request("GET", "/users/hugo")).body.user.settings).toEqual(settings);
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body.user.settings).toEqual(settings);
     });
 
     it("adds the moderation flags for admins", async () => {
         await givenUsers(admin, hugo);
-        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: moderated(hugo) });
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: { ...moderated(hugo), settings: {} } });
     });
 
     it("finds banned users only for admins", async () => {
@@ -76,12 +84,12 @@ describe("GET /users/:username", () => {
         await givenUsers(admin, banned, marco);
         expect((await request("GET", "/users/hugo")).status).toBe(404);
         expect((await request("GET", "/users/hugo", { token: MARCO })).status).toBe(404);
-        expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 200, body: { user: moderated(banned) } });
+        expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 200, body: { user: { ...moderated(banned), settings: {} } } });
     });
 
     it("treats banned admins as anyone", async () => {
         await givenUsers({ ...admin, isBanned: true }, hugo);
-        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: profile(hugo) });
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: { ...profile(hugo), settings: {} } });
     });
 
     it("answers 401 with an invalid token", async () => {
@@ -100,6 +108,12 @@ describe("GET /users/me", () => {
         const user = { ...hugo, settings: { theme: "dark" } };
         await givenUsers(user);
         expect(await request("GET", "/users/me", { token: HUGO })).toEqual({ status: 200, body: { user: account(user) } });
+    });
+
+    it("says whether the user is an artist", async () => {
+        await givenUsers(hugo);
+        await givenArtists(hugoArtist);
+        expect(await request("GET", "/users/me", { token: HUGO })).toEqual({ status: 200, body: { user: account(hugo, true) } });
     });
 
     it("answers 401 without token or with an invalid one", async () => {
@@ -127,17 +141,18 @@ describe("PATCH /users/me", () => {
             .toEqual({ user: account({ ...hugo, name: "Hugo G.", avatarUrl: null }) });
     });
 
-    it("merges the first level keys of the settings", async () => {
-        await givenUsers({ ...hugo, settings: { theme: "dark", lang: "es" } });
-        const res = await request("PATCH", "/users/me", { token: HUGO, body: { settings: { theme: "light" } } });
-        expect(res.body.user.settings).toEqual({ theme: "light", lang: "es" });
+    it("does not change the settings", async () => {
+        const user = { ...hugo, settings: { theme: "dark" } };
+        await givenUsers(user);
+        const res = await request("PATCH", "/users/me", { token: HUGO, body: { name: "Hugo G.", settings: { theme: "light" } } });
+        expect(res.body.user.settings).toEqual({ theme: "dark" });
     });
 
     it("answers 400 if no field is sent, or one is not valid", async () => {
         await givenUsers(hugo);
         const invalid = [
             {}, { name: "" }, { name: null }, { name: "a".repeat(51) }, { avatarUrl: "" }, { avatarUrl: "a".repeat(2049) },
-            { settings: [] }, { settings: "dark" }, { settings: { a: "x".repeat(4100) } },
+            { settings: { theme: "light" } },
         ];
         for (const body of invalid) {
             expect((await request("PATCH", "/users/me", { token: HUGO, body })).status, JSON.stringify(body).slice(0, 40)).toBe(400);
@@ -158,6 +173,67 @@ describe("PATCH /users/me", () => {
 
     it("answers 404 if the account has not signed up", async () => {
         expect((await request("PATCH", "/users/me", { token: NEWCOMER, body: { name: "New" } })).status).toBe(404);
+    });
+});
+
+describe("GET /users/me/settings", () => {
+
+    it("returns all the settings", async () => {
+        await givenUsers({ ...hugo, settings: { theme: "dark", lang: "es" } });
+        expect(await request("GET", "/users/me/settings", { token: HUGO }))
+            .toEqual({ status: 200, body: { settings: { theme: "dark", lang: "es" } } });
+    });
+
+    it("returns an empty object by default", async () => {
+        await givenUsers(hugo);
+        expect((await request("GET", "/users/me/settings", { token: HUGO })).body).toEqual({ settings: {} });
+    });
+
+    it("answers 401 without token", async () => {
+        expect((await request("GET", "/users/me/settings")).status).toBe(401);
+    });
+
+    it("answers 403 to banned users", async () => {
+        await givenUsers({ ...hugo, isBanned: true });
+        expect((await request("GET", "/users/me/settings", { token: HUGO })).status).toBe(403);
+    });
+
+    it("answers 404 if the account has not signed up", async () => {
+        expect((await request("GET", "/users/me/settings", { token: NEWCOMER })).status).toBe(404);
+    });
+});
+
+describe("PATCH /users/me/settings", () => {
+
+    it("replaces and adds the first level keys sent, keeping the rest", async () => {
+        await givenUsers({ ...hugo, settings: { theme: "dark", lang: "es", privacy: { following: true, liked: true } } });
+        const res = await request("PATCH", "/users/me/settings", { token: HUGO, body: { theme: "light", privacy: { liked: false }, font: "big" } });
+        const settings = { theme: "light", lang: "es", privacy: { liked: false }, font: "big" };
+        expect(res).toEqual({ status: 200, body: { settings } });
+        expect((await readUser("hugo"))?.settings).toEqual(settings);
+    });
+
+    it("answers 400 if the body is not an object with settings, or they take more than 4 KB", async () => {
+        await givenUsers(hugo);
+        for (const body of [{}, [], [1], { a: "x".repeat(4100) }]) {
+            expect((await request("PATCH", "/users/me/settings", { token: HUGO, body })).status, JSON.stringify(body).slice(0, 40)).toBe(400);
+        }
+        expect(await readUser("hugo")).toEqual(hugo);
+    });
+
+    it("answers 401 without token", async () => {
+        expect((await request("PATCH", "/users/me/settings", { body: { theme: "light" } })).status).toBe(401);
+    });
+
+    it("answers 403 to banned users, without changing them", async () => {
+        const banned = { ...hugo, isBanned: true };
+        await givenUsers(banned);
+        expect((await request("PATCH", "/users/me/settings", { token: HUGO, body: { theme: "light" } })).status).toBe(403);
+        expect(await readUser("hugo")).toEqual(banned);
+    });
+
+    it("answers 404 if the account has not signed up", async () => {
+        expect((await request("PATCH", "/users/me/settings", { token: NEWCOMER, body: { theme: "light" } })).status).toBe(404);
     });
 });
 

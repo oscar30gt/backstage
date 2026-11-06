@@ -2,6 +2,7 @@
     --backstage-corner-shape: superellipse(1.2);
     --backstage-primary: #fff;
     --backstage-background: #000;
+    --backstage-destructive: #d53327;
 
     --backstage-button-primary-bg: #fff;
     --backstage-button-primary-fg: #000;
@@ -16,6 +17,11 @@
     --backstage-textfield-label: #fff7;
     --backstage-textfield-color: var(--backstage-primary);
 
+    --backstage-toggle-off-bg: #5557;
+    --backstage-toggle-off-knob: #fff;
+    --backstage-toggle-on-bg: #fff;
+    --backstage-toggle-on-knob: #000;
+
     --backstage-color-error: #d53327;
     --backstage-color-warn: #f5c518;
     --backstage-color-info: #3b8bf6;
@@ -24,7 +30,7 @@
     /* Text sizes of each `Typography` variant */
     --backstage-font-size-headline: 2.25rem;
     --backstage-font-size-title: 1.5rem;
-    --backstage-font-size-subtitle: 1.125rem;
+    --backstage-font-size-subtitle: 1.15rem;
     --backstage-font-size-body: 1rem;
     --backstage-font-size-caption: 0.8125rem;
     --backstage-font-size-label: 1rem;
