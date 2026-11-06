@@ -31,7 +31,7 @@ export function useFollowing(enabled = true) {
         }
 
         const id = ++requestId.current;
-        API.listFollowing()
+        API.listMyFollowing()
             .then(page => {
                 if (id !== requestId.current) return;
                 setState({
@@ -60,7 +60,7 @@ export function useFollowing(enabled = true) {
         loadingMoreRef.current = true;
         setState(prev => ({ ...prev, loadingMore: true, error: null }));
         try {
-            const page = await API.listFollowing({ after: state.nextCursor });
+            const page = await API.listMyFollowing({ after: state.nextCursor });
             setState(prev => ({
                 ...prev,
                 artists: [...prev.artists, ...page.following],

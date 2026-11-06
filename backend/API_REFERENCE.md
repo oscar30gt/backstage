@@ -797,7 +797,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 
 ### Follows
 
-Users follow artists. Each user sees the artists it follows, and each artist sees who follows it; everyone else, admins included, only sees how many followers an artist has (also in `followers` of the artist profile).
+Users follow artists. Anyone can see the artists a user follows. Each artist sees who follows it; everyone else, admins included, only sees how many followers an artist has (also in `followers` of the artist profile).
 
 <details>
 <summary><h4>List who I follow — <code>GET /api/users/me/following</code> 🔑</h4></summary>
@@ -845,6 +845,55 @@ Each artist is given as its public user profile. Its artist profile is read with
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
+
+</details>
+
+<details>
+<summary><h4>List who a user follows — <code>GET /api/users/:username/following</code></h4></summary>
+
+Lists the public profiles of the artists followed by the user with the given username, sorted by username, one page at a time. Follows are public, so anyone can list them. Banned artists are left out, and not counted. Banned users are only found by admins.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+
+##### Parameters
+
+- `username` (path): the username of the user.
+- `limit` (query, optional): artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"following": [
+		{
+			"username": "abeltesfaye",
+			"name": "The Weeknd",
+			"avatarUrl": "https://images.example.com/avatars/abeltesfaye.jpg" // or null
+		},
+		{
+			"username": "travisscott",
+			"name": "Travis Scott",
+			"avatarUrl": null
+		}
+	],
+	"total": 14,
+	"nextCursor": "travisscott" // null on the last page
+}
+```
+
+Each artist is given as its public user profile. Its artist profile is read with `GET /api/artists/:username`.
+
+`total` is the number of artists the user follows, counting every page. `nextCursor` is the username of the last artist of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: the user was found. Returns one page of the artists it follows, how many it follows in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `404`: there is no user with that username, or it is banned and the user making the request is not an admin.
 
 </details>
 
