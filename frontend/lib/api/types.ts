@@ -351,9 +351,6 @@ export type EditMyProfileBody = {
 
     /** New picture URL, up to 2048 characters, or `null` to remove it. */
     avatarUrl?: string | null;
-
-    /** Only the keys to change: each one replaces the stored one, the rest are kept. */
-    settings?: Record<string, unknown>;
 };
 
 /** Response of `API.editMyProfile`. */
@@ -361,6 +358,26 @@ export type EditMyProfileResponse = {
 
     /** Account of the logged user, as saved. */
     user: AccountRes;
+};
+
+/** Response of `API.getMySettings`. */
+export type GetMySettingsResponse = {
+
+    /** All the settings of the logged user, `{}` by default. */
+    settings: Record<string, unknown>;
+};
+
+/**
+ * Body of `API.editMySettings`: only the settings to change, at least one. Each key replaces
+ * the stored one as a whole (its value isn't merged), or is added, and the rest are kept.
+ */
+export type EditMySettingsBody = Record<string, unknown>;
+
+/** Response of `API.editMySettings`. */
+export type EditMySettingsResponse = {
+
+    /** All the settings of the logged user, as saved. */
+    settings: Record<string, unknown>;
 };
 
 /** Query of `API.listUsers`. */

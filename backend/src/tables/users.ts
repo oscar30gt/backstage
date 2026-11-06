@@ -56,7 +56,7 @@ export type UserVO = {
 
 
 /**
- * The fields a user can change on their own profile. Missing ones stay as they are.
+ * The fields a user can change on their own profile and settings. Missing ones stay as they are.
  * null empties the field, which the database rejects for those that are not nullable (name).
  * settings are merged: its first level keys replace the stored ones, and the rest are kept.
  */
