@@ -476,6 +476,12 @@ export type ListArtistsResponse = Page<"artists", ArtistRes, string>;
 
 // ---- Follows ----
 
+/** Query of `API.listMyFollowing`. */
+export type ListMyFollowingQuery = PageQuery<string>;
+
+/** Response of `API.listMyFollowing`: each artist as its public user profile. */
+export type ListMyFollowingResponse = Page<"following", UserRes, string>;
+
 /** Query of `API.listFollowing`. */
 export type ListFollowingQuery = PageQuery<string>;
 

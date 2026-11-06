@@ -1,4 +1,5 @@
 // /api/users/:username — the public profile of a user, and whether its username is available.
+// The artists it follows and the posts it likes are public too.
 // The rest of the routes below it are for admins only.
 
 import { Router, type RequestHandler } from "express";
@@ -10,6 +11,7 @@ import * as acceptArtistRequest from "./artist-request/accept.ts";
 import * as artistRequest from "./artist-request/index.ts";
 import * as rejectArtistRequest from "./artist-request/reject.ts";
 import * as ban from "./ban.ts";
+import * as following from "./following.ts";
 import * as likedPosts from "./liked-posts.ts";
 import * as report from "./report.ts";
 import * as usernameAvailable from "./username-available.ts";
@@ -38,6 +40,9 @@ usernameRouter.route("/")
 
 usernameRouter.route("/username-available")
     .get(usernameAvailable.GET);
+
+usernameRouter.route("/following")
+    .get(optionalAuth, following.GET);
 
 usernameRouter.route("/liked-posts")
     .get(optionalAuth, likedPosts.GET);

@@ -1,0 +1,66 @@
+import { MouseEvent } from "react";
+import Link from "next/link";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Icon, IconShape } from "../icon";
+import { Typography } from "../typography";
+import "./listItem.css";
+
+/**
+ * Props of `ListItem`.
+ */
+export interface ListItemProps {
+
+    /** Text of the row. */
+    children: string;
+
+    /** Icon shown before the text, e.g. `UserIcon`. */
+    icon?: IconShape;
+
+    /** When set, the row is a link that navigates here. */
+    href?: string;
+
+    /** Whether Next.js loads the link's page ahead of time. Defaults to Next.js' own default. */
+    prefetch?: boolean;
+
+    /** Called when clicked. On a link, `preventDefault` stops it from navigating. */
+    onClick?: (e: MouseEvent<HTMLElement>) => void;
+
+    /** Shows an arrow at the end, for rows that open something. */
+    chevron?: boolean;
+
+    /** Red, for actions like logging out or deleting. */
+    destructive?: boolean;
+
+    /** Greys it out and stops it from being clicked. */
+    disabled?: boolean;
+}
+
+/**
+ * Row of a list, like the ones in the settings: an icon, the text and, optionally, an arrow.
+ * Rows next to each other are split by a thin line.
+ *
+ * Renders a link when `href` is given, a `<button>` otherwise.
+ *
+ * @example
+ * <ListItem icon={UserIcon} href="/u/oscar" chevron>Profile</ListItem>
+ * <ListItem icon={Logout01Icon} destructive onClick={logOut}>Log Out</ListItem>
+ */
+export function ListItem({ children, icon, href, prefetch, onClick, chevron = false, destructive = false, disabled = false }: ListItemProps) {
+
+    const props = {
+        className: "backstage-list-item",
+        "data-destructive": destructive || undefined,
+        onClick,
+    };
+
+    const content = <>
+        {icon && <Icon icon={icon} />}
+        <Typography variant="label" className="backstage-list-item-label">{children}</Typography>
+        {chevron && <Icon icon={ArrowRight01Icon} size="s" />}
+    </>;
+
+    // A link can't be disabled, so a disabled one is rendered as a disabled button
+    if (href && !disabled) return <Link href={href} prefetch={prefetch} {...props}>{content}</Link>;
+
+    return <button type="button" disabled={disabled} {...props}>{content}</button>;
+}

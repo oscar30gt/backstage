@@ -148,8 +148,13 @@ export class API {
     // ---- Follows ----
 
     /** `GET /api/users/me/following` 🔑: one page of the artists the logged user follows, sorted by username. */
-    static listFollowing(query: T.ListFollowingQuery = {}) {
-        return request<T.ListFollowingResponse>("GET", "/users/me/following", { auth: "required", query });
+    static listMyFollowing(query: T.ListMyFollowingQuery = {}) {
+        return request<T.ListMyFollowingResponse>("GET", "/users/me/following", { auth: "required", query });
+    }
+
+    /** `GET /api/users/:username/following`: one page of the artists a user follows, sorted by username. */
+    static listFollowing(username: string, query: T.ListFollowingQuery = {}) {
+        return request<T.ListFollowingResponse>("GET", `/users/${param(username)}/following`, { auth: "optional", query });
     }
 
     /** `GET /api/artists/:username/follow` 🔑: whether the logged user follows an artist. */

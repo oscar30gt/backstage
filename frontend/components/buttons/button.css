@@ -44,21 +44,21 @@
 .backstage-button[data-size="small"] {
     padding: 0.25rem 0.5rem;
     font-size: 0.75rem;
-    border-radius: 9px;
+    border-radius: 8px;
     width: fit-content;
 }
 
 .backstage-button[data-size="medium"] {
-    padding: 0.4rem 0.75rem;
+    padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
-    border-radius: 11px;
+    border-radius: 10px;
     width: fit-content;
 }
 
 .backstage-button[data-size="large"] {
-    padding: 0.5rem 0.9rem;
+    padding: 0.7rem 0.9rem;
     font-size: 1rem;
-    border-radius: 13px;
+    border-radius: 12px;
     width: fit-content;
 }
 

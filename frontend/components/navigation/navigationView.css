@@ -1,0 +1,83 @@
+/*
+ * The pages are stacked in one grid cell, so a transition needs no fixed heights.
+ * `data-direction` is only set while one page slides over the other (see navigationView.tsx).
+ */
+.backstage-navigation-view {
+    --backstage-navigation-duration: 450ms;
+    --backstage-navigation-easing: cubic-bezier(0.32, 0.72, 0, 1);
+    /* Space at the sides of the pages; they slide in from the very edge */
+    --backstage-navigation-gutter: 0.5rem;
+}
+
+.backstage-navigation-view-pages {
+    display: grid;
+    overflow-x: clip;
+}
+
+.backstage-navigation-view-page {
+    background-color: var(--backstage-background);
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: 0 var(--backstage-navigation-gutter) 4rem;
+}
+
+/* Forward: the new page slides over the old one, which drifts left and fades */
+.backstage-navigation-view[data-direction="forward"] .backstage-navigation-view-page {
+    animation: backstage-navigation-push-in var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
+    z-index: 1;
+
+    &[data-leaving] {
+        animation-name: backstage-navigation-push-out;
+        z-index: 0;
+    }
+}
+
+/* Back: the same, reversed. The closed page stays on top while it slides away */
+.backstage-navigation-view[data-direction="back"] .backstage-navigation-view-page {
+    animation: backstage-navigation-pop-in var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
+
+    &[data-leaving] {
+        animation-name: backstage-navigation-pop-out;
+        z-index: 1;
+    }
+}
+
+@keyframes backstage-navigation-push-in {
+    from { transform: translateX(100%); }
+    to { transform: none; }
+}
+
+@keyframes backstage-navigation-push-out {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(-30%); }
+}
+
+@keyframes backstage-navigation-pop-in {
+    from { opacity: 0; transform: translateX(-30%); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes backstage-navigation-pop-out {
+    from { transform: none; }
+    to { transform: translateX(100%); }
+}
+
+/*
+ * Less motion: a quick crossfade instead. It's still an animation, so the view knows
+ * when it ends just like with the slides.
+ */
+@media (prefers-reduced-motion: reduce) {
+    .backstage-navigation-view[data-direction] .backstage-navigation-view-page {
+        animation: backstage-navigation-fade-in 150ms ease both;
+
+        &[data-leaving] {
+            animation: none;
+            opacity: 0;
+        }
+    }
+}
+
+@keyframes backstage-navigation-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

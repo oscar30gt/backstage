@@ -3,7 +3,8 @@
 import type { Database } from "../../lib/database.ts";
 import { assertNotBanned } from "../../middleware/auth.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { UserDAO, type UserVO } from "../../tables/users.ts";
+import { UserDAO, type UserFilter, type UserVO } from "../../tables/users.ts";
+import { toPage } from "../pagination.ts";
 
 
 // -------- Responses ------------------------------------------------------------------
@@ -79,6 +80,23 @@ export function toAccount(user: UserVO): AccountRes {
 export function toArtistRequest({ artistRequestDate, artistRequestPending }: Pick<UserVO, "artistRequestDate" | "artistRequestPending">): ArtistRequestRes {
     if (artistRequestDate === null) return { creationDate: null, status: null };
     return { creationDate: artistRequestDate, status: artistRequestPending ? "pending" : "rejected" };
+}
+
+// -------- Lists ----------------------------------------------------------------------
+
+/**
+ * One page of the artists a user follows, as public profiles sorted by username, and how many it follows on every page.
+ * Banned artists are hidden. Shared by the routes of the artists followed by a user.
+ * @param after username of the artist the page starts after, or null for the first page
+ */
+export async function listFollowing(
+    db: Database, username: string, pageSize: number, after: string | null
+): Promise<{ following: UserRes[]; total: number; nextCursor: string | null }> {
+    const filter: UserFilter = { query: null, followedBy: username };
+    // One artist more than asked tells whether there is a next page
+    const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after });
+    const page = toPage(users, pageSize, "username");
+    return { following: page.rows.map(toProfile), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
 }
 
 // -------- Validation -----------------------------------------------------------------
