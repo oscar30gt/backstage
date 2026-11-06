@@ -7,17 +7,17 @@ import { useFollowing } from "../hooks/useFollowing";
 
 interface FollowingSectionProps {
     isOwn: boolean | undefined;
+    username: string;
 }
 
-export function FollowingSection({ isOwn }: FollowingSectionProps) {
-    const { artists, loading, loadingMore, error, nextCursor, loadMore } = useFollowing(isOwn === true);
+export function FollowingSection({ isOwn, username }: FollowingSectionProps) {
+    const { artists, loading, loadingMore, error, nextCursor, loadMore } = useFollowing(username, isOwn);
 
     if (isOwn === undefined) return null;
 
     return <section className="following" aria-labelledby="following-heading">
         <Typography variant="title" id="following-heading">Following</Typography>
-        {!isOwn ? <Typography variant="caption" className="section-status">Following is private.</Typography>
-            : loading ? <Typography variant="caption" className="section-status">Loading...</Typography>
+        {loading ? <Typography variant="caption" className="section-status">Loading...</Typography>
             : error && artists.length === 0 ? <Typography variant="caption" className="section-status">Couldn't load following.</Typography>
                 : artists.length === 0 ? <Typography variant="caption" className="section-status">Not following any artists yet.</Typography>
                     : <div
@@ -27,17 +27,19 @@ export function FollowingSection({ isOwn }: FollowingSectionProps) {
                             if (element.scrollLeft + element.clientWidth >= element.scrollWidth - 80) loadMore();
                         }}
                     >
-                        {artists.map(artist => <Link
-                            className="following-artist"
-                            href={`/u/${artist.username}`}
-                            key={artist.username}
-                            aria-label={`View ${artist.name}'s profile`}
-                        >
-                            <Avatar user={artist} size="large" />
-                            <Typography variant="label">{artist.name}</Typography>
-                        </Link>)}
-                        {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
-                        {!nextCursor && <Typography variant="label" className="sr-only">End of following list</Typography>}
+                        {artists.map(artist => {
+                            return <Link
+                                className="following-artist"
+                                href={`/u/${artist.username}`}
+                                key={artist.username}
+                                aria-label={`View ${artist.name}'s profile`}
+                            >
+                                <Avatar user={artist} size="large" />
+                                <span>{artist.name}</span>
+                            </Link>;
+                        })}
+                        {loadingMore && <span className="section-status">Loading...</span>}
+                        {!nextCursor && <span className="sr-only">End of following list</span>}
                     </div>}
     </section>;
 }
