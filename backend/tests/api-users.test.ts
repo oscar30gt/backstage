@@ -62,13 +62,21 @@ describe("GET /users/:username", () => {
 
     it("returns the public profile to anyone", async () => {
         await givenUsers(hugo, marco);
-        expect(await request("GET", "/users/hugo")).toEqual({ status: 200, body: { user: profile(hugo) } });
-        expect(await request("GET", "/users/hugo", { token: MARCO })).toEqual({ status: 200, body: { user: profile(hugo) } });
+        const user = { ...profile(hugo), settings: {} };
+        expect(await request("GET", "/users/hugo")).toEqual({ status: 200, body: { user } });
+        expect(await request("GET", "/users/hugo", { token: MARCO })).toEqual({ status: 200, body: { user } });
+    });
+
+    it("returns only the public settings saved, also to admins", async () => {
+        await givenUsers(admin, { ...hugo, settings: { showFollowing: false, theme: "dark" } });
+        const settings = { showFollowing: false };
+        expect((await request("GET", "/users/hugo")).body.user.settings).toEqual(settings);
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body.user.settings).toEqual(settings);
     });
 
     it("adds the moderation flags for admins", async () => {
         await givenUsers(admin, hugo);
-        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: moderated(hugo) });
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: { ...moderated(hugo), settings: {} } });
     });
 
     it("finds banned users only for admins", async () => {
@@ -76,12 +84,12 @@ describe("GET /users/:username", () => {
         await givenUsers(admin, banned, marco);
         expect((await request("GET", "/users/hugo")).status).toBe(404);
         expect((await request("GET", "/users/hugo", { token: MARCO })).status).toBe(404);
-        expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 200, body: { user: moderated(banned) } });
+        expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 200, body: { user: { ...moderated(banned), settings: {} } } });
     });
 
     it("treats banned admins as anyone", async () => {
         await givenUsers({ ...admin, isBanned: true }, hugo);
-        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: profile(hugo) });
+        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: { ...profile(hugo), settings: {} } });
     });
 
     it("answers 401 with an invalid token", async () => {

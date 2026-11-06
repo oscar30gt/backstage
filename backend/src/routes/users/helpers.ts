@@ -28,6 +28,17 @@ export type ModeratedUserRes = UserRes & {
 };
 
 /**
+ * The settings anyone can see of a user, as they say what its profile shows.
+ * The rest are only shown to the user itself.
+ */
+export const PUBLIC_SETTINGS = ["showFollowing", "showLikedPosts"] as const;
+
+/**
+ * What the API shows of the settings of a user to others: only the public ones it has saved.
+ */
+export type PublicSettingsRes = Partial<Record<typeof PUBLIC_SETTINGS[number], unknown>>;
+
+/**
  * What the API shows of a user to itself: the public profile, plus its role and its settings.
  * It is never banned: banned users cannot see their account.
  */
@@ -64,6 +75,13 @@ export function toProfile({ username, name, avatarUrl }: UserVO): UserRes {
  */
 export function toModerated(user: UserVO): ModeratedUserRes {
     return { ...toProfile(user), isAdmin: user.isAdmin, isBanned: user.isBanned };
+}
+
+/**
+ * The public settings a user has saved, leaving out the rest.
+ */
+export function toPublicSettings({ settings }: UserVO): PublicSettingsRes {
+    return Object.fromEntries(PUBLIC_SETTINGS.filter(key => Object.hasOwn(settings, key)).map(key => [key, settings[key]]));
 }
 
 /**

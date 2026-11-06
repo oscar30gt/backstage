@@ -26,7 +26,7 @@ export function PrivacyPage() {
     return <div className="settings-page">
         <Typography variant="subtitle">Profile visibility</Typography>
         <div className="settings-toggles">
-            <Toggle checked={settings.showFollowingList} onChange={(on) => save({ showFollowingList: on })}>Following list</Toggle>
+            <Toggle checked={settings.showFollowing} onChange={(on) => save({ showFollowing: on })}>Following list</Toggle>
             <Toggle checked={settings.showLikedPosts} onChange={(on) => save({ showLikedPosts: on })}>Liked Posts</Toggle>
         </div>
         <FormError message={error} />

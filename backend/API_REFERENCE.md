@@ -79,7 +79,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 <details>
 <summary><h4>Get a user — <code>GET /api/users/:username</code></h4></summary>
 
-The public profile of a user. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users. The settings of the user are never returned.
+The public profile of a user, with its public settings. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users.
 
 ##### Headers
 
@@ -96,16 +96,19 @@ The public profile of a user. Admins also get its moderation flags (`isAdmin` an
 	"user": {
 		"username": "hugo",
 		"name": "Hugo García Sánchez",
-		"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
+		"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null
+		"settings": { "showFollowing": false } // only the public ones saved
 	}
 }
 ```
+
+`settings` has only the public settings the user has saved, out of `showFollowing` and `showLikedPosts`: they say what its profile shows. It is `{}` if it saved none. The rest are only returned to the user itself (see [`GET /api/users/me/settings`](#get-my-settings)), so admins also get only the public ones.
 
 For admins, the user also has `"isAdmin"` and `"isBanned"`, both `true` or `false`.
 
 ##### Response codes
 
-- `200`: the user was found. Returns its public profile, plus its moderation flags for admins.
+- `200`: the user was found. Returns its public profile and public settings, plus its moderation flags for admins.
 - `401`: the token sent is invalid.
 - `404`: there is no such user, or it is banned and the user making the request is not an admin.
 

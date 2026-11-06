@@ -11,7 +11,7 @@ import { errorMessage } from "../../../login/flow";
 export interface Settings {
 
     /** Whether others see the artists the user follows on its profile. */
-    showFollowingList: boolean;
+    showFollowing: boolean;
 
     /** Whether others see the posts the user likes on its profile. */
     showLikedPosts: boolean;
@@ -19,7 +19,7 @@ export interface Settings {
 
 /** Used for the settings never saved, or saved with another type. */
 const DEFAULT_SETTINGS: Settings = {
-    showFollowingList: true,
+    showFollowing: true,
     showLikedPosts: false,
 };
 
