@@ -19,12 +19,14 @@ import { SettingsHome } from "./pages/home";
 import { MetricsPage } from "./pages/metrics";
 import { PrivacyPage } from "./pages/privacy";
 import { TestPage } from "./pages/test";
+import { SettingsContext, useSettingsStore } from "./settingsContext";
 import "./page.css";
 
 /**
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
- * `NavigationView`, kept in the URL: `?page=account`. For now the sections only have their
- * titles, and the Test page holds the account forms and the component tests.
+ * `NavigationView`, kept in the URL: `?page=account`. The settings are loaded once here, for
+ * every page, and given to them through `SettingsContext`. The Test page holds the account
+ * forms and the component tests.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
@@ -69,13 +71,15 @@ export default function SettingsPage() {
         return () => { current = false; };
     }, [isOwn]);
 
-    if (!isOwn || !me || !account) return <main id="user-settings">
+    const { store: settings, error: settingsError } = useSettingsStore(isOwn);
+
+    if (!isOwn || !me || !account || !settings) return <main id="user-settings">
         <Header />
-        <FormError message={error} />
-        {!error && <Typography>Loading...</Typography>}
+        <FormError message={error || settingsError} />
+        {!error && !settingsError && <Typography>Loading...</Typography>}
     </main>;
 
-    return <main id="user-settings">
+    return <main id="user-settings"><SettingsContext.Provider value={settings}>
         <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
             settings: { title: "Settings", content: <SettingsHome error={error} /> },
             account: { title: "Account", content: <AccountPage /> },
@@ -95,5 +99,5 @@ export default function SettingsPage() {
                 />,
             },
         }} />
-    </main>;
+    </SettingsContext.Provider></main>;
 }
