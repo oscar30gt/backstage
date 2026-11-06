@@ -41,7 +41,7 @@ export function NavigationHeader({ titles, exitHref, onBack }: NavigationHeaderP
                 data-leaving={leaving || undefined}
                 aria-hidden={leaving || undefined}
             >
-                <Typography variant="subtitle" bold align="center">{title}</Typography>
+                <Typography as="h1" bold align="center">{title}</Typography>
             </div>)}
         </div>
     </header>;

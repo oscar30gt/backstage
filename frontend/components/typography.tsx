@@ -21,6 +21,13 @@ export interface TypographyProps {
      */
     variant?: "headline" | "title" | "subtitle" | "body" | "caption" | "label"
 
+    /**
+     * Element to render instead of the variant's own, to keep the page's heading order
+     * while choosing the look apart, e.g. a `body` text that is the page's `h1`.
+     * Defaults to the variant's element (see `variant`).
+     */
+    as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p";
+
     /** Text alignment. Defaults to the one around it. */
     align?: "left" | "center" | "right" | "justify";
 
@@ -62,10 +69,12 @@ const TAGS = {
  * @example
  * <Typography variant="title" id="following-heading">Following</Typography>
  * <Typography variant="caption" bold>@oscargt</Typography>
+ * <Typography as="h1" bold>Settings</Typography>
  * <Typography markdown>Read the **rules** [here](/rules).</Typography>
  */
 export function Typography({
     variant = "body",
+    as,
     align,
     bold = false,
     markdown = false,
@@ -74,7 +83,7 @@ export function Typography({
     children,
 }: TypographyProps) {
 
-    const Tag = TAGS[variant];
+    const Tag = as ?? TAGS[variant];
 
     return <Tag
         id={id}
