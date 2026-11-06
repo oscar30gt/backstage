@@ -9,14 +9,22 @@ import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
 import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
 import { errorMessage } from "../../../login/flow";
+import { AccessibilityPage } from "./pages/accessibility";
+import { AccountPage } from "./pages/account";
+import { AppearancePage } from "./pages/appearance";
+import { ArtistProfilePage } from "./pages/artistProfile";
+import { ControlPanelPage } from "./pages/controlPanel";
+import { HelpPage } from "./pages/help";
 import { SettingsHome } from "./pages/home";
+import { MetricsPage } from "./pages/metrics";
+import { PrivacyPage } from "./pages/privacy";
 import { TestPage } from "./pages/test";
 import "./page.css";
 
 /**
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
- * `NavigationView`, kept in the URL: `?page=account`. For now the sections are empty, and
- * the Test page holds the account forms and the component tests.
+ * `NavigationView`, kept in the URL: `?page=account`. For now the sections only have their
+ * titles, and the Test page holds the account forms and the component tests.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
@@ -70,14 +78,14 @@ export default function SettingsPage() {
     return <main id="user-settings">
         <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
             settings: { title: "Settings", content: <SettingsHome error={error} /> },
-            account: { title: "Account", content: null },
-            privacy: { title: "Privacy and Security", content: null },
-            accessibility: { title: "Accessibility", content: null },
-            appearance: { title: "Appearance", content: null },
-            "control-panel": { title: "Control Panel", content: null },
-            "artist-profile": { title: "Artist Profile", content: null },
-            metrics: { title: "Metrics", content: null },
-            help: { title: "Help", content: null },
+            account: { title: "Account", content: <AccountPage /> },
+            privacy: { title: "Privacy and Security", content: <PrivacyPage /> },
+            accessibility: { title: "Accessibility", content: <AccessibilityPage /> },
+            appearance: { title: "Appearance", content: <AppearancePage /> },
+            "control-panel": { title: "Control Panel", content: <ControlPanelPage /> },
+            "artist-profile": { title: "Artist Profile", content: <ArtistProfilePage /> },
+            metrics: { title: "Metrics", content: <MetricsPage /> },
+            help: { title: "Help", content: <HelpPage /> },
             test: {
                 title: "Test",
                 content: <TestPage

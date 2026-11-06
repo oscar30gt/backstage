@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckmarkCircle02Icon, TestTube01Icon, UnavailableIcon } from "@hugeicons/core-free-icons";
 import { Button } from "../../../../../components/buttons/button";
+import { Toggle } from "../../../../../components/forms/toggle";
 import { NavigationLink } from "../../../../../components/navigation/navigationLink";
 import { Notification } from "../../../../../components/notification/notification";
 import { Typography } from "../../../../../components/typography";
@@ -24,12 +25,15 @@ export interface TestPageProps {
 
 /**
  * Temporary page of the settings with what isn't in its own section yet: the account forms,
- * every kind of notification and the button variants. It also opens itself again, to try
+ * every kind of notification, the button variants and the toggles. It also opens itself again, to try
  * nested pages.
  */
 export function TestPage({ me, account, onSaveAvatar }: TestPageProps) {
     // Which notification the test buttons are showing
     const [testNotification, setTestNotification] = useState<string | null>(null);
+    // State of the test toggles
+    const [toggleOn, setToggleOn] = useState(true);
+    const [toggleOff, setToggleOff] = useState(false);
 
     return <div className="settings-test">
         <NavigationLink to="test" icon={TestTube01Icon}>Nested test</NavigationLink>
@@ -64,6 +68,13 @@ export function TestPage({ me, account, onSaveAvatar }: TestPageProps) {
             <Button label="Primary" style="primary" size="small" />
             <Button label="Secondary" style="secondary" size="small" />
             <Button label="Destructive" style="primary" size="small" destructive />
+        </div>
+
+        <Typography variant="title">Toggles</Typography>
+        <div>
+            <Toggle checked={toggleOn} onChange={setToggleOn}>Following list</Toggle>
+            <Toggle checked={toggleOff} onChange={setToggleOff}>Liked Posts</Toggle>
+            <Toggle checked={false} onChange={() => {}} disabled>Disabled</Toggle>
         </div>
 
         {testNotification === "Message" && <Notification
