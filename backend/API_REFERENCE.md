@@ -117,7 +117,7 @@ For admins, the user also has `"isAdmin"` and `"isBanned"`, both `true` or `fals
 <details>
 <summary><h4>Get my profile — <code>GET /api/users/me</code> 🔑</h4></summary>
 
-The account of the user that owns the token: its public profile, whether it is an admin, and its `settings`.
+The account of the user that owns the token: its public profile, whether it is an admin or an artist, and its `settings`.
 
 ##### Headers
 
@@ -132,6 +132,7 @@ The account of the user that owns the token: its public profile, whether it is a
 		"name": "Hugo García Sánchez",
 		"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null,
 		"isAdmin": false,
+		"isArtist": false, // true once it has an artist profile
 		"settings": { "theme": "dark", "lang": "es" } // keys chosen by the frontend
 	}
 }
@@ -181,6 +182,7 @@ Send at least one of the fields.
 		"name": "Hugo García",
 		"avatarUrl": null, // or the URL of the profile picture,
 		"isAdmin": false,
+		"isArtist": false, // true once it has an artist profile
 		"settings": { "theme": "dark", "lang": "es" } // keys chosen by the frontend
 	}
 }
@@ -516,7 +518,7 @@ Removes the admin role of the user with the given username. Admins can remove th
 
 ### Artist requests
 
-Users ask admins for an artist profile through a request, which is pending, rejected, or does not exist. When an admin accepts a request, the request is cleared and an empty artist profile is created.
+Users ask admins for an artist profile through a request, which is pending, rejected, or does not exist. When an admin accepts a request, the request is cleared and an empty artist profile is created; from then on the request shows as accepted.
 
 <details>
 <summary><h4>Get my request — <code>GET /api/users/me/artist-request</code> 🔑</h4></summary>
@@ -533,12 +535,12 @@ The artist request of the user that owns the token.
 {
 	"artistRequest": {
 		"creationDate": "2024-05-02T09:30:00.000Z", // or null if there is no request
-		"status": "pending" // "pending", "rejected", or null if there is no request
+		"status": "pending" // "pending", "rejected", "accepted", or null if there is no request
 	}
 }
 ```
 
-`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `creationDate` is when the request was made, or `null` if there is none.
+`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, `"accepted"` if the user is already an artist, or `null` if there is no request. `creationDate` is when the request was made, or `null` if there is none (also when accepted).
 
 ##### Response codes
 
@@ -606,12 +608,12 @@ The artist request of the user with the given username.
 {
 	"artistRequest": {
 		"creationDate": "2024-05-02T09:30:00.000Z", // or null if there is no request
-		"status": "pending" // "pending", "rejected", or null if there is no request
+		"status": "pending" // "pending", "rejected", "accepted", or null if there is no request
 	}
 }
 ```
 
-`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, or `null` if there is no request. `creationDate` is when the request was made, or `null` if there is none.
+`status` is `"pending"` while the request waits for an admin, `"rejected"` if an admin rejected it, `"accepted"` if the user is already an artist, or `null` if there is no request. `creationDate` is when the request was made, or `null` if there is none (also when accepted).
 
 ##### Response codes
 

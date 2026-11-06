@@ -2,6 +2,7 @@
     --backstage-corner-shape: superellipse(1.2);
     --backstage-primary: #fff;
     --backstage-background: #000;
+    --backstage-destructive: #d53327;
 
     --backstage-button-primary-bg: #fff;
     --backstage-button-primary-fg: #000;

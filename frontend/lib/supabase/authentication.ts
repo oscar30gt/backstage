@@ -130,6 +130,7 @@ const MESSAGES: Record<string, string> = {
     invalid_credentials: "Wrong email or password",
     email_not_confirmed: "Confirm your email first: check your inbox",
     weak_password: "That password is too weak, try a longer one",
+    same_password: "The new password must be different from the current one",
     signup_disabled: "Signing up is closed right now",
     over_request_rate_limit: "Too many attempts, wait a moment and try again",
     over_email_send_rate_limit: "Too many emails sent, wait a moment and try again",

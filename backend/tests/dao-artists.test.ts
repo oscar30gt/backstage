@@ -17,6 +17,14 @@ const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.trans
 
 describe("reads", () => {
 
+    it("tells whether a user is an artist, also if banned", async () => {
+        await givenUsers(oscar, { ...hugo, isBanned: true });
+        await givenArtists(hugoArtist);
+        expect(await tx(db => ArtistDAO.exists(db, "hugo"))).toBe(true);
+        expect(await tx(db => ArtistDAO.exists(db, "oscar"))).toBe(false);
+        expect(await tx(db => ArtistDAO.exists(db, "nobody"))).toBe(false);
+    });
+
     it("finds an artist, with every column mapped", async () => {
         await givenUsers(oscar, hugo, marco);
         await givenArtists(hugoArtist, marcoArtist);

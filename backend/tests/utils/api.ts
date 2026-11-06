@@ -16,7 +16,7 @@ export const profile = ({ username, name, avatarUrl }: UserVO) => ({ username, n
 export const moderated = (user: UserVO) => ({ ...profile(user), isAdmin: user.isAdmin, isBanned: user.isBanned });
 
 /** The account of a user, as the user sees it */
-export const account = (user: UserVO) => ({ ...profile(user), isAdmin: user.isAdmin, settings: user.settings });
+export const account = (user: UserVO, isArtist = false) => ({ ...profile(user), isAdmin: user.isAdmin, isArtist, settings: user.settings });
 
 /** The artist profile of a user, with its number of followers */
 export const artist = (vo: ArtistVO, followers = 0) => ({ ...vo, followers });

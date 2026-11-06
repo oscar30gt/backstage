@@ -5,6 +5,8 @@ import { Typography } from "../../../../../components/typography";
  */
 export function MetricsPage() {
     return <div className="settings-page">
-        <Typography variant="subtitle">Followers over time</Typography>
+        <section>
+            <Typography variant="subtitle">Followers over time</Typography>
+        </section>
     </div>;
 }

@@ -57,6 +57,12 @@ describe("GET /users/me/artist-request", () => {
         await givenUsers(user);
         expect(await request("GET", "/users/me/artist-request", { token: HUGO })).toEqual({ status: 200, body: { artistRequest: asJson(user) } });
     });
+
+    it("returns it as accepted once the user is an artist", async () => {
+        await givenUsers(none);
+        await givenArtists(hugoArtist);
+        expect(await request("GET", "/users/me/artist-request", { token: HUGO })).toEqual({ status: 200, body: { artistRequest: { creationDate: null, status: "accepted" } } });
+    });
 });
 
 describe("POST /users/me/artist-request", () => {
@@ -135,6 +141,12 @@ describe("GET /users/:username/artist-request", () => {
     it.each([["none", none], ["pending", pending], ["rejected", rejected]])("returns a request in state %s", async (_, user) => {
         await givenUsers(admin, user);
         expect(await request("GET", "/users/hugo/artist-request", { token: OSCAR })).toEqual({ status: 200, body: { artistRequest: asJson(user) } });
+    });
+
+    it("returns it as accepted once the user is an artist", async () => {
+        await givenUsers(admin, none);
+        await givenArtists(hugoArtist);
+        expect(await request("GET", "/users/hugo/artist-request", { token: OSCAR })).toEqual({ status: 200, body: { artistRequest: { creationDate: null, status: "accepted" } } });
     });
 });
 

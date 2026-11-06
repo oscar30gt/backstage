@@ -101,6 +101,20 @@
     }
 }
 
+/* No label (an explicit empty one): the placeholder stays in place and fades out once there's a value */
+.backstage-textfield[data-placeholder-only] {
+    input:not(:placeholder-shown) + label,
+    input:-webkit-autofill + label {
+        opacity: 0;
+        top: 0;
+        transform: none;
+
+        span.placeholder {
+            display: initial;
+        }
+    }
+}
+
 /* Room at the end of the input for the hint icon */
 .backstage-textfield[data-hint] input {
     padding-right: 2.25rem;

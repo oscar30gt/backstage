@@ -1,17 +1,26 @@
 import { SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { Account } from "../lib/account";
 import { API, ApiError } from "../lib/api/endpoints";
-import type { UserRes } from "../lib/api/types";
+import type { AccountRes, UserRes } from "../lib/api/types";
 
 /** A loaded profile and the username it was loaded for. */
 type Loaded = { username: string; profile: UserRes | null };
+
+/** Changes the profile, see `update` in `useProfile`. */
+type UpdateProfile<P extends UserRes> = (action: SetStateAction<P>) => Promise<P>;
+
+/** The account of the logged in user (with its roles and settings), see below. */
+export function useProfile(): readonly [AccountRes | null | undefined, UpdateProfile<AccountRes>];
+/** Someone's public profile, see below. */
+export function useProfile(username: string): readonly [UserRes | null | undefined, UpdateProfile<UserRes>];
 
 /**
  * Provides a hook-based interface to a user's profile. Loads it
  * when the component mounts, and again if `username` changes. Modifying it will
  * update the backend and, once it answers, show the new profile.
  *
- * @param username user to load, or `"me"` (default).
+ * @param username user to load, or `"me"` (default). Without it, the profile is the whole
+ * account of the logged in user (`AccountRes`).
  * @returns [profile, update] where:
  * - `profile`: `undefined` while loading, `null` if there's no such user, or nobody is
  *      logged in for `"me"`. Also `null` if the backend couldn't be reached.

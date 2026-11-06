@@ -40,11 +40,12 @@ export const PUBLIC_SETTINGS = ["showFollowing", "showLikedPosts"] as const;
 export type PublicSettingsRes = Partial<Record<typeof PUBLIC_SETTINGS[number], unknown>>;
 
 /**
- * What the API shows of a user to itself: the public profile, plus its role and its settings.
+ * What the API shows of a user to itself: the public profile, plus its roles and its settings.
  * It is never banned: banned users cannot see their account.
  */
 export type AccountRes = UserRes & {
     isAdmin: boolean;
+    isArtist: boolean;
     settings: Record<string, unknown>;
 };
 
@@ -56,12 +57,13 @@ export type AccountRes = UserRes & {
  * | null       | null          | The user has not asked, or deleted its request.             |
  * | "pending"  | set           | Waiting for an admin.                                       |
  * | "rejected" | set           | An admin rejected it. The user must delete it to ask again. |
+ * | "accepted" | null          | The user is an artist: it can't ask again.                  |
  *
- * Accepting a request clears it (null) and creates an empty artist profile.
+ * Accepting a request clears it and creates an empty artist profile, so it shows as "accepted".
  */
 export type ArtistRequestRes = {
     creationDate: Date | null;
-    status: "pending" | "rejected" | null;
+    status: "pending" | "rejected" | "accepted" | null;
 };
 
 /**
@@ -88,14 +90,18 @@ export function toPublicSettings({ settings }: UserVO): PublicSettingsRes {
 /**
  * Converts a UserVO to what the API shows of a user to itself.
  */
-export function toAccount(user: UserVO): AccountRes {
-    return { ...toProfile(user), isAdmin: user.isAdmin, settings: user.settings };
+export function toAccount(user: UserVO, isArtist: boolean): AccountRes {
+    return { ...toProfile(user), isAdmin: user.isAdmin, isArtist, settings: user.settings };
 }
 
 /**
  * Converts the request fields of a UserVO to what the API shows of the artist request.
  */
-export function toArtistRequest({ artistRequestDate, artistRequestPending }: Pick<UserVO, "artistRequestDate" | "artistRequestPending">): ArtistRequestRes {
+export function toArtistRequest(
+    { artistRequestDate, artistRequestPending }: Pick<UserVO, "artistRequestDate" | "artistRequestPending">,
+    isArtist: boolean
+): ArtistRequestRes {
+    if (isArtist) return { creationDate: null, status: "accepted" };
     if (artistRequestDate === null) return { creationDate: null, status: null };
     return { creationDate: artistRequestDate, status: artistRequestPending ? "pending" : "rejected" };
 }

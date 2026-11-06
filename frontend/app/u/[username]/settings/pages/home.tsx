@@ -14,12 +14,16 @@ import { useState } from "react";
 export interface SettingsHomeProps {
     /** Error to show above the list, e.g. from coming back from linking an account. */
     error: string;
+    /** Whether the user is an admin: only then the Control Panel shows. */
+    isAdmin: boolean;
+    /** Whether the user is an artist: only then the Artist Profile and Metrics show. */
+    isArtist: boolean;
 }
 
 /**
  * First page of the settings: a link to each section, and logging out.
  */
-export function SettingsHome({ error }: SettingsHomeProps) {
+export function SettingsHome({ error, isAdmin, isArtist }: SettingsHomeProps) {
     const router = useRouter();
 
     const [loggingOut, setLoggingOut] = useState(false);
@@ -46,9 +50,9 @@ export function SettingsHome({ error }: SettingsHomeProps) {
             <NavigationLink to="privacy" icon={Shield01Icon} chevron={false}>Privacy and Security</NavigationLink>
             <NavigationLink to="accessibility" icon={UniversalAccessCircleIcon} chevron={false}>Accessibility</NavigationLink>
             <NavigationLink to="appearance" icon={PaintBrush01Icon} chevron={false}>Appearance</NavigationLink>
-            <NavigationLink to="control-panel" icon={UserSettings01Icon} chevron={false}>Control Panel</NavigationLink>
-            <NavigationLink to="artist-profile" icon={MicVocalIcon} chevron={false}>Artist Profile</NavigationLink>
-            <NavigationLink to="metrics" icon={ChartLineData01Icon} chevron={false}>Metrics</NavigationLink>
+            {isAdmin && <NavigationLink to="control-panel" icon={UserSettings01Icon} chevron={false}>Control Panel</NavigationLink>}
+            {isArtist && <NavigationLink to="artist-profile" icon={MicVocalIcon} chevron={false}>Artist Profile</NavigationLink>}
+            {isArtist && <NavigationLink to="metrics" icon={ChartLineData01Icon} chevron={false}>Metrics</NavigationLink>}
             <NavigationLink to="help" icon={InformationCircleIcon} chevron={false}>Help</NavigationLink>
             <NavigationLink to="test" icon={TestTube01Icon} chevron={false}>Test</NavigationLink>
             <ListItem icon={Logout01Icon} destructive onClick={() => setLoggingOut(true)}>Log Out</ListItem>

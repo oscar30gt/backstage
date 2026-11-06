@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import "./typography.css";
 
@@ -47,6 +47,9 @@ export interface TypographyProps {
     /** Extra classes for the element. */
     className?: string;
 
+    /** Inline styles for the element, e.g. a color only one text uses. */
+    style?: CSSProperties;
+
     /** Text to show. */
     children: string;
 
@@ -69,6 +72,7 @@ const TAGS = {
  * @example
  * <Typography variant="title" id="following-heading">Following</Typography>
  * <Typography variant="caption" bold>@oscargt</Typography>
+ * <Typography variant="subtitle" style={{ color: "var(--backstage-color-error)" }}>Danger Zone</Typography>
  * <Typography as="h1" bold>Settings</Typography>
  * <Typography markdown>Read the **rules** [here](/rules).</Typography>
  */
@@ -80,6 +84,7 @@ export function Typography({
     markdown = false,
     id,
     className = "",
+    style,
     children,
 }: TypographyProps) {
 
@@ -88,6 +93,7 @@ export function Typography({
     return <Tag
         id={id}
         className={`backstage-typography ${className}`.trim()}
+        style={style}
         data-variant={variant}
         data-align={align}
         data-bold={bold || undefined}

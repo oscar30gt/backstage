@@ -3,12 +3,16 @@
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../../lib/database.ts";
+import { ArtistDAO } from "../../../../tables/artists.ts";
 import { findUser, toArtistRequest } from "../../helpers.ts";
 
 /**
  * Current state of the user's request to become an artist.
  */
 export const GET: RequestHandler<{ username: string }> = async (req, res) => {
-    const user = await Database.transaction(db => findUser(db, req.params.username));
-    res.json({ artistRequest: toArtistRequest(user) });
+    const artistRequest = await Database.transaction(async db => {
+        const user = await findUser(db, req.params.username);
+        return toArtistRequest(user, await ArtistDAO.exists(db, user.username));
+    });
+    res.json({ artistRequest });
 };
