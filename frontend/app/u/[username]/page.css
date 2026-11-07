@@ -7,10 +7,11 @@ main#user-profile {
     }
 
     .identity {
-        align-items: center;
         display: flex;
+        align-items: center;
         flex-direction: column;
-        gap: 0.25rem;
+        gap: -10px;
+        background: red;
         margin-top: 0.5rem;
         width: 100%;
     }
@@ -137,6 +138,7 @@ main#user-profile {
         border-bottom: 2px solid transparent;
         color: #fff9;
         cursor: pointer;
+        font: inherit;
         padding: 0.75rem 0.25rem;
     }
 
@@ -427,32 +429,9 @@ main#user-profile {
     }
 
     .artist-profile {
-        isolation: isolate;
         margin: 0 auto;
         max-width: 38rem;
         padding: 0 1rem 3rem;
-        position: relative;
-    }
-
-    &.artist-page {
-        background: #2b1d17;
-        min-height: 100vh;
-    }
-
-    &.artist-page::before {
-        background:
-            linear-gradient(145deg, color-mix(in srgb, var(--artist-theme, #2b1d17) 82%, #000) 0%, var(--artist-theme, #2b1d17) 48%, color-mix(in srgb, var(--artist-theme, #2b1d17) 70%, #000) 100%);
-        content: "";
-        inset: 0;
-        pointer-events: none;
-        position: fixed;
-        z-index: 0;
-    }
-
-    &.artist-page > .backstage-header,
-    &.artist-page > .artist-profile {
-        position: relative;
-        z-index: 1;
     }
 }
 

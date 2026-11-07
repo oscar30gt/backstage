@@ -101,7 +101,7 @@ export default function ProfilePage() {
         <Typography className="status">User not found</Typography>
     </main>;
 
-    if (artist) return <main id="user-profile" className="artist-page">
+    if (artist) return <main id="user-profile">
         <ArtistProfile
             artist={artist}
             profile={profile}

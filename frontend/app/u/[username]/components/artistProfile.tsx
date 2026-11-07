@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../../../../components/avatar";
@@ -16,7 +16,7 @@ import type { ArtistRes, DateRes, PostRes, UserRes, VenueRes } from "../../../..
 import { FollowingSection } from "./followingSection";
 import { LikedPostsSection } from "./likedPostsSection";
 import { errorMessage } from "../../../login/flow";
-import { themeColor } from "../../../../lib/themeColor";
+import { useScrollTint } from "../hooks/useScrollTint";
 
 type ArtistProfileProps = {
     artist: ArtistRes;
@@ -40,28 +40,13 @@ export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfile
     const [followBusy, setFollowBusy] = useState(false);
     const [followers, setFollowers] = useState(artist.followers);
     const [followError, setFollowError] = useState("");
-    const [artistTheme, setArtistTheme] = useState<string>();
 
     const [tourModalPost, setTourModalPost] = useState<PostRes | null>(null);
     const [tourModalDates, setTourModalDates] = useState<TourConcertDate[]>([]);
 
-    useEffect(() => {
-        if (!profile.avatarUrl) {
-            setArtistTheme(undefined);
-            return;
-        }
-        let current = true;
-        themeColor(profile.avatarUrl).then(color => {
-            if (current) {
-                setArtistTheme(color ?? undefined);
-                document.querySelector<HTMLElement>("#user-profile")?.style.setProperty("--artist-theme", color ?? "#2b1d17");
-            }
-        });
-        return () => {
-            current = false;
-            document.querySelector<HTMLElement>("#user-profile")?.style.removeProperty("--artist-theme");
-        };
-    }, [profile.avatarUrl]);
+    // Only the public profile takes the avatar's color, the own one stays black.
+    // While the session loads it's unknown whose it is, so nothing until then
+    useScrollTint(me !== undefined && !isOwn ? profile.avatarUrl : null);
 
     useEffect(() => {
         let current = true;
@@ -189,10 +174,7 @@ export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfile
             />}
             {headerMenu}
         </Header>
-        <section
-            className="artist-profile"
-            style={{ "--artist-theme": artistTheme ?? "#2b1d17" } as CSSProperties}
-        >
+        <section className="artist-profile">
             <div className="artist-identity">
                 <Avatar user={profile} size="xlarge" />
                 <Typography variant="headline" align="center">{profile.name}</Typography>
@@ -203,10 +185,10 @@ export function ArtistProfile({ artist, profile, me, headerMenu }: ArtistProfile
 
             {isOwn ? <nav className="profile-tabs" aria-label="Artist profile sections">
                 <button type="button" className={tab === "announcements" ? "selected" : ""} onClick={() => setTab("announcements")}>
-                    Announcements
+                    <Typography variant="label">Announcements</Typography>
                 </button>
                 <button type="button" className={tab === "activity" ? "selected" : ""} onClick={() => setTab("activity")}>
-                    Activity
+                    <Typography variant="label">Activity</Typography>
                 </button>
             </nav> : <PublicArtistContent
                 artist={artist}
