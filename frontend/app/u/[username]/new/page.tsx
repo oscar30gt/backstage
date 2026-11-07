@@ -10,8 +10,8 @@ import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
 import { API, ApiError } from "../../../../lib/api/endpoints";
 import { errorMessage } from "../../../login/flow";
-import { CreatePostForm } from "../components/createPostForm";
-import "../page.css";
+import { CreatePostForm } from "./components/createPostForm";
+import "./page.css";
 
 export default function NewPostPage() {
     const { username } = useParams<{ username: string }>();

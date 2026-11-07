@@ -1,18 +1,19 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Button } from "../../../../components/buttons/button";
-import { FormError } from "../../../../components/forms/formError";
-import { ImagePicker } from "../../../../components/forms/imagePicker";
-import { Textfield } from "../../../../components/forms/textfield";
-import { TicketPost } from "../../../../components/post/ticketPost";
-import { Typography } from "../../../../components/typography";
-import { API, ApiError } from "../../../../lib/api/endpoints";
-import type { CreatePostDateBody, PostRes, VenueRes } from "../../../../lib/api/types";
-import { errorMessage } from "../../../login/flow";
-import { ImageStorage } from "../../../../lib/supabase/images";
-import { toWebp } from "../../../../lib/webp";
-import { themeColor as getThemeColor } from "../../../../lib/themeColor";
+import { Button } from "../../../../../components/buttons/button";
+import { FormError } from "../../../../../components/forms/formError";
+import { ImagePicker } from "../../../../../components/forms/imagePicker";
+import { Textfield } from "../../../../../components/forms/textfield";
+import { TicketPost } from "../../../../../components/post/ticketPost";
+import { TabView } from "../../../../../components/tabView";
+import { Typography } from "../../../../../components/typography";
+import { API, ApiError } from "../../../../../lib/api/endpoints";
+import type { CreatePostDateBody, PostRes, VenueRes } from "../../../../../lib/api/types";
+import { errorMessage } from "../../../../login/flow";
+import { ImageStorage } from "../../../../../lib/supabase/images";
+import { toWebp } from "../../../../../lib/webp";
+import { themeColor as getThemeColor } from "../../../../../lib/themeColor";
 
 type CreatePostFormProps = {
     onCreated: (post: PostRes) => void;
@@ -256,21 +257,17 @@ export function CreatePostForm({ onCreated, onCancel }: CreatePostFormProps) {
         <Button label="Next" type="submit" />
     </form>;
 
-    if (step === "dates") return <form className="post-creation-screen" onSubmit={nextFromDates}>
-        <div className="new-post-tabs" role="tablist" aria-label="Post type">
-            <button type="button" role="tab" aria-selected={mode === "single"} className={mode === "single" ? "selected" : ""} onClick={() => selectMode("single")}>
-                Single Date
-            </button>
-            <button type="button" role="tab" aria-selected={mode === "tour"} className={mode === "tour" ? "selected" : ""} onClick={() => selectMode("tour")}>
-                Tour
-            </button>
-        </div>
+    /**
+     * Date editors of one of the tabs: just the first date, or all the tour's. Each tab
+     * draws its own, so the one fading out keeps its look while switching.
+     */
+    const dateEditors = (tabMode: "single" | "tour") => <div className="post-creation-dates">
         <div className="post-creation-heading">
-            <Typography variant="title">{mode === "tour" ? "Tour dates" : "Date"}</Typography>
-            {mode === "tour" && <Button label="Add date" size="small" style="secondary" onClick={() => setDates(current => [...current, newDate(Date.now())])} />}
+            <Typography variant="title">{tabMode === "tour" ? "Tour dates" : "Date"}</Typography>
+            {tabMode === "tour" && <Button label="Add date" size="small" style="secondary" onClick={() => setDates(current => [...current, newDate(Date.now())])} />}
         </div>
-        {dates.map(date => <fieldset className="post-date-editor" key={date.key}>
-            <legend>{mode === "tour" ? `Date ${dates.indexOf(date) + 1}` : "Date"}</legend>
+        {(tabMode === "tour" ? dates : dates.slice(0, 1)).map((date, index) => <fieldset className="post-date-editor" key={date.key}>
+            <legend>{tabMode === "tour" ? `Date ${index + 1}` : "Date"}</legend>
             <label>Date
                 <input type="date" value={date.date} onChange={event => updateDate(date.key, { date: event.target.value })} />
             </label>
@@ -305,8 +302,20 @@ export function CreatePostForm({ onCreated, onCancel }: CreatePostFormProps) {
                 <Textfield placeholder="Max price" type="number" value={date.maxPrice?.toString() ?? ""} onChange={value => updateDate(date.key, { maxPrice: value ? Number(value) : null })} />
             </div>
             <Textfield placeholder="Tickets URL" value={date.ticketsUrl ?? ""} onChange={value => updateDate(date.key, { ticketsUrl: value || null })} />
-            {mode === "tour" && dates.length > 1 && <Button label="Remove date" destructive style="secondary" size="small" onClick={() => setDates(current => current.filter(item => item.key !== date.key))} />}
+            {tabMode === "tour" && dates.length > 1 && <Button label="Remove date" destructive style="secondary" size="small" onClick={() => setDates(current => current.filter(item => item.key !== date.key))} />}
         </fieldset>)}
+    </div>;
+
+    if (step === "dates") return <form className="post-creation-screen" onSubmit={nextFromDates}>
+        <TabView
+            label="Post type"
+            defaultSelected={mode === "tour" ? 1 : 0}
+            onSelect={index => selectMode(index === 1 ? "tour" : "single")}
+            tabs={[
+                { label: "Single Date", content: dateEditors("single") },
+                { label: "Tour", content: dateEditors("tour") },
+            ]}
+        />
         <FormError message={error} />
         <div className="post-creation-actions">
             <Button label="Back" style="secondary" onClick={() => setStep("details")} />
