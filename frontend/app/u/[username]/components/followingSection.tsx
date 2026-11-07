@@ -34,12 +34,12 @@ export function FollowingSection({ isOwn, username }: FollowingSectionProps) {
                                 key={artist.username}
                                 aria-label={`View ${artist.name}'s profile`}
                             >
-                                <Avatar user={artist} size="large" />
-                                <span>{artist.name}</span>
+                                <Avatar user={artist} />
+                                <Typography variant="label">{artist.name}</Typography>
                             </Link>;
                         })}
-                        {loadingMore && <span className="section-status">Loading...</span>}
-                        {!nextCursor && <span className="sr-only">End of following list</span>}
+                        {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
+                        {!nextCursor && <Typography variant="label" className="sr-only">End of following list</Typography>}
                     </div>}
     </section>;
 }

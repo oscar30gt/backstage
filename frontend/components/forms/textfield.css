@@ -177,3 +177,45 @@
         transition: opacity 400ms ease;
     }
 }
+/* Numbers: no arrows, it's typed */
+.backstage-textfield[data-type="number"] input {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+        appearance: none;
+        margin: 0;
+    }
+}
+
+/*
+ * Dates and times always show their own mask (dd/mm/yyyy), so they never match
+ * :placeholder-shown. While empty and not focused, the mask is hidden and the label rests
+ * as a placeholder, like on any other field.
+ */
+.backstage-textfield:is([data-type="date"], [data-type="time"]) {
+    input {
+        /* Dark calendar and clock pickers */
+        color-scheme: dark;
+    }
+
+    &:not([data-filled]):not(:focus-within) {
+        input {
+            color: transparent;
+        }
+
+        input + label {
+            opacity: 1;
+            top: 0;
+            transform: none;
+
+            span.label {
+                display: none;
+            }
+
+            span.placeholder {
+                display: initial;
+            }
+        }
+    }
+}

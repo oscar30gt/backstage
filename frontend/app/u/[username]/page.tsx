@@ -1,158 +1,148 @@
 'use client';
 
-import { useParams, useRouter } from "next/navigation";
-import { Add01Icon, AlertCircleIcon, CheckmarkCircle02Icon, SentIcon, Settings02Icon, UserWarning01Icon } from "@hugeicons/core-free-icons";
-import { Avatar } from "../../../components/avatar";
+import { useParams } from "next/navigation";
+import { Add01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
+import { FormError } from "../../../components/forms/formError";
 import { Header } from "../../../components/layout/header/header";
 import { HeaderButton } from "../../../components/layout/header/headerButton";
-import { useProfile } from "../../../hooks/useProfile";
-import { HeaderMenu } from "../../../components/layout/header/headerMenu";
-import { Menu } from "../../../components/menu/menu";
-import { shareLink } from "../../../lib/share";
-import { useState } from "react";
-import { Notification } from "../../../components/notification/notification";
+import { HeaderLogo } from "../../../components/layout/header/headerLogo";
+import { HeaderSpacer } from "../../../components/layout/header/headerSpacer";
+import { TabView } from "../../../components/tabView";
 import { Typography } from "../../../components/typography";
-import { API, ApiError } from "../../../lib/api/endpoints";
-import { errorMessage } from "../../login/flow";
-import "./page.css";
+import { useProfile } from "../../../hooks/useProfile";
+import type { ArtistRes, UserRes } from "../../../lib/api/types";
+import { AboutArtist } from "./components/aboutArtist";
+import { ArtistPosts } from "./components/artistPosts";
+import { FollowButton } from "./components/followButton";
 import { FollowingSection } from "./components/followingSection";
 import { LikedPostsSection } from "./components/likedPostsSection";
+import { CloseToYou, NextDates } from "./components/nextDates";
+import { ProfileIdentity } from "./components/profileIdentity";
+import { ProfileMenu } from "./components/profileMenu";
+import { useArtistPosts } from "./hooks/useArtistPosts";
 import { useArtistProfile } from "./hooks/useArtistProfile";
-import { ArtistProfile } from "./components/artistProfile";
-
-/** Reasons offered when reporting a user, sent as the report's reason. */
-const REPORT_REASONS = [
-    "Offensive Content",
-    "Spam or Scam",
-    "Fake Account or Impersonation",
-    "Harassment or Bullying",
-    "Other",
-];
-
-/** Clear message for the errors a report can run into, the rest keep the backend's message. */
-function reportError(e: unknown): string {
-    if (e instanceof ApiError) {
-        if (e.status === 401) return "Log in to report users";
-        if (e.status === 404) return "This user no longer exists";
-        if (e.status === 409) return "You already reported this user";
-    }
-    return errorMessage(e);
-}
+import { useFollowArtist } from "./hooks/useFollowArtist";
+import { useScrollTint } from "./hooks/useScrollTint";
+import { useUpcomingDates } from "./hooks/useUpcomingDates";
+import "./page.css";
 
 /**
- * Public profile of a non-artist user, `/u/:username`. On your own profile the header
- * has a gear that leads to the settings (`/u/:username/settings`).
+ * Profile of a user, `/u/:username`. There are four of them, depending on whether the user
+ * is an artist and whether it's the logged in user's own profile.
  *
- * Mobile first. Following and Liked Posts come in later phases.
+ * Mobile first.
  */
 export default function ProfilePage() {
     const { username } = useParams<{ username: string }>();
-    const router = useRouter();
-    // undefined while loading, null when there's no such user
+    // undefined while loading, null when there's no such user (or no session, for `me`)
     const [profile] = useProfile(username);
-    // The logged in user, to know whether this profile is theirs
     const [me] = useProfile();
     const artist = useArtistProfile(username);
-    // `null` means logged out, while `undefined` means the session is still loading.
-    // Public following must remain visible when there is no logged-in user.
-    const isOwn = profile && me !== undefined ? (me ? me.username === profile.username : false) : undefined;
-    // Whether the report reasons are shown, and how the report went once sent.
-    // Hooks must come before the early returns below
-    const [reporting, setReporting] = useState(false);
-    const [reportResult, setReportResult] = useState<{ label: string; failed: boolean } | null>(null);
 
-    /** Shares the link to this profile. */
-    async function shareProfile() {
-        if (!profile) return;
-        try {
-            const result = await shareLink(`${window.location.origin}/u/${profile.username}`, profile.name);
-            // With the share sheet the device already gives feedback, a copy needs ours
-            // if (result === "copied") toast("Link copied", { level: "success", icon: CheckmarkCircle02Icon });
-        } catch (e) {
-            console.error("Couldn't share the profile:", e);
-            // toast("Couldn't share the profile", { level: "error", icon: AlertCircleIcon });
-        }
-    }
-
-    /** Shows the report reasons. Reporting needs a session, so without one it goes to the login. */
-    function openReport() {
-        if (me === null) router.push("/login");
-        else setReporting(true);
-    }
-
-    /** Sends the report with the picked reason, then says how it went. */
-    async function report(reason: string) {
-        if (!profile) return;
-        try {
-            await API.reportUser(profile.username, { reason });
-            setReportResult({ label: `@${profile.username} has been reported`, failed: false });
-        } catch (e) {
-            setReportResult({ label: reportError(e), failed: true });
-        }
-    }
-
-    if (profile === undefined) return <main id="user-profile">
-        <Header />
+    // Everything is waited for, so the page doesn't change from one profile to another
+    if (profile === undefined || me === undefined || (profile && artist === undefined)) return <main id="user-profile">
+        <Header><HeaderLogo /></Header>
         <Typography className="status">Loading...</Typography>
     </main>;
 
     if (profile === null) return <main id="user-profile">
-        <Header />
+        <Header><HeaderLogo /></Header>
         <Typography className="status">User not found</Typography>
     </main>;
 
-    if (artist) return <main id="user-profile" className="artist-page">
-        <ArtistProfile
-            artist={artist}
-            profile={profile}
-            me={me}
-            headerMenu={me === undefined ? null : isOwn
-            ? <>
-                {artist && <HeaderButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />}
-                <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
-            </>
-                : <HeaderMenu label="More options">
-                    <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
-                    <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>
-                </HeaderMenu>}
-        />
+    const isOwn = me?.username === profile.username;
+    if (artist) return isOwn
+        ? <OwnArtistProfile profile={profile} artist={artist} />
+        : <ArtistProfile profile={profile} artist={artist} loggedIn={me !== null} />;
+    return isOwn
+        ? <OwnUserProfile profile={profile} />
+        : <UserProfile profile={profile} loggedIn={me !== null} />;
+}
+
+
+// ---- Regular users ----
+
+/** Your own profile: what you follow and like, and the way to the settings. */
+function OwnUserProfile({ profile }: { profile: UserRes }) {
+    return <main id="user-profile">
+        <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
+            <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
+        </Header>
+        <ProfileIdentity user={profile} />
+        <FollowingSection isOwn username={profile.username} />
+        <LikedPostsSection isOwn username={profile.username} />
     </main>;
+}
+
+/** Someone else's profile: what they follow and like, if they show it. */
+function UserProfile({ profile, loggedIn }: { profile: UserRes; loggedIn: boolean }) {
+    return <main id="user-profile">
+        <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
+            <ProfileMenu profile={profile} loggedIn={loggedIn} />
+        </Header>
+        <ProfileIdentity user={profile} />
+        <FollowingSection isOwn={false} username={profile.username} />
+        <LikedPostsSection isOwn={false} username={profile.username} />
+    </main>;
+}
+
+
+// ---- Artists ----
+
+/** Your own artist profile: your activity and your announcements, in tabs. */
+function OwnArtistProfile({ profile, artist }: { profile: UserRes; artist: ArtistRes }) {
+    const posts = useArtistPosts(profile.username);
 
     return <main id="user-profile">
         <Header>
-            {/* While we don't know who is looking, nothing: otherwise the "..." would flash before the gear */}
-            {me === undefined ? null : isOwn
-                ? <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
-                : <HeaderMenu label="More options">
-                    <Menu.Item icon={SentIcon} onSelect={shareProfile}>Share Profile</Menu.Item>
-                    <Menu.Item icon={UserWarning01Icon} onSelect={openReport}>Report User</Menu.Item>
-                </HeaderMenu>}
+            <HeaderLogo />
+            <HeaderSpacer />
+            <HeaderButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />
+            <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
+        <ProfileIdentity user={profile} followers={artist.followers} />
+        <TabView label="Profile sections" className="profile-tabs" defaultSelected={1} tabs={[
+            {
+                label: "Activity",
+                content: <>
+                    <FollowingSection isOwn username={profile.username} />
+                    <LikedPostsSection isOwn username={profile.username} />
+                </>,
+            },
+            {
+                label: "My announcements",
+                content: <ArtistPosts posts={posts} artistName={profile.name} />,
+            },
+        ]} />
+    </main>;
+}
 
-        <section className="identity">
-            <Avatar user={profile} size="large" />
-            <Typography variant="headline" align="center">{profile.name}</Typography>
-            <Typography variant="caption" bold align="center" className="username">{`@${profile.username}`}</Typography>
+/** An artist's public profile, tinted with the color of their picture. */
+function ArtistProfile({ profile, artist, loggedIn }: { profile: UserRes; artist: ArtistRes; loggedIn: boolean }) {
+    const follow = useFollowArtist(profile.username, loggedIn, artist.followers);
+    const posts = useArtistPosts(profile.username);
+    const { dates, venues } = useUpcomingDates(posts);
+    useScrollTint(profile.avatarUrl);
+
+    return <main id="user-profile">
+        <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
+            <FollowButton follow={follow} />
+            <ProfileMenu profile={profile} loggedIn={loggedIn} />
+        </Header>
+        <ProfileIdentity user={profile} followers={follow.followers} />
+        <FormError message={follow.error} className="artist-follow-error" />
+        <CloseToYou dates={dates} venues={venues} city={artist.city} />
+        <NextDates dates={dates} venues={venues} city={artist.city} />
+        <AboutArtist name={profile.name} biography={artist.biography} />
+        <section className="artist-section" aria-labelledby="latest-posts-heading">
+            <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
+            <ArtistPosts posts={posts} artistName={profile.name} venues={venues} />
         </section>
-
-        <FollowingSection isOwn={isOwn} username={profile.username} />
-        <LikedPostsSection isOwn={isOwn} username={profile.username} />
-
-        {reporting && <Notification
-            label={`Why are you reporting @${profile.username}?`}
-            modal
-            buttons={[
-                ...REPORT_REASONS.map((reason) => ({ label: reason, onClick: () => report(reason) })),
-                { label: "Cancel", hierarchy: "secondary" as const },
-            ]}
-            onClose={() => setReporting(false)}
-        />}
-
-        {reportResult && <Notification
-            label={reportResult.label}
-            icon={reportResult.failed ? AlertCircleIcon : CheckmarkCircle02Icon}
-            destructive={reportResult.failed}
-            onClose={() => setReportResult(null)}
-        />}
     </main>;
 }

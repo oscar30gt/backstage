@@ -1,27 +1,29 @@
 import "./header.css";
-import { HeaderLogo } from "./headerLogo";
 
 /**
  * Props of `Header`.
  */
 export interface HeaderProps {
 
-    /** Buttons on the right, left to right: `HeaderButton`, `HeaderToggle` or `HeaderMenu`. */
+    /**
+     * What it shows, left to right: `HeaderLogo`, `HeaderButton`, `HeaderToggle`, `HeaderMenu`...
+     * A `HeaderSpacer` pushes whatever comes after it to the right.
+     */
     children?: React.ReactNode;
 }
 
 /**
- * Top bar of the page: the logo on the left and the page's buttons on the right.
+ * Top bar of the page, with whatever the page puts in it. It's empty by default: pages that
+ * show the logo place a `HeaderLogo` in it.
  *
  * @example
  * <Header>
+ *     <HeaderLogo />
+ *     <HeaderSpacer />
  *     <HeaderButton icon={Add01Icon} label="New post" onClick={openComposer} />
- *     <HeaderMenu label="More options" actions={actions} />
+ *     <HeaderMenu label="More options">...</HeaderMenu>
  * </Header>
  */
 export function Header({ children }: HeaderProps) {
-    return <header className="backstage-header">
-        <HeaderLogo />
-        {children && <div className="backstage-header-actions">{children}</div>}
-    </header>;
+    return <header className="backstage-header">{children}</header>;
 }

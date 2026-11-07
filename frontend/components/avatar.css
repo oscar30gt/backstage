@@ -1,22 +1,26 @@
-.backstage-avatar {
-    --avatar-size: 3rem;
+/* Size only, without specificity: any rule that sets the width of `.backstage-avatar` wins */
+:where(.backstage-avatar) {
+    width: 3rem;
+}
 
+.backstage-avatar {
     align-items: center;
+    aspect-ratio: 1;
     border-radius: 50%;
+    box-sizing: border-box;
+    /* The initial is sized from the avatar's width */
+    container-type: inline-size;
     display: inline-flex;
     flex-shrink: 0;
-    font-size: calc(var(--avatar-size) * 0.42);
     font-weight: 700;
-    height: var(--avatar-size);
     justify-content: center;
     overflow: hidden; /* Keeps the picture round */
     position: relative;
     user-select: none;
-    width: var(--avatar-size);
 
-    &[data-size="small"] { --avatar-size: 2rem; }
-    &[data-size="large"] { --avatar-size: 6rem; }
-    &[data-size="xlarge"] { --avatar-size: 9rem; }
+    > span {
+        font-size: 42cqi;
+    }
 
     > img {
         height: 100%;

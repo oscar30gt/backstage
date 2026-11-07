@@ -1,69 +1,95 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
-import { FormError } from "../../../../components/forms/formError";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Header } from "../../../../components/layout/header/header";
-import { HeaderButton } from "../../../../components/layout/header/headerButton";
+import { HeaderLogo } from "../../../../components/layout/header/headerLogo";
+import { NavigationView } from "../../../../components/navigation/navigationView";
 import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
-import { API, ApiError } from "../../../../lib/api/endpoints";
-import { errorMessage } from "../../../login/flow";
-import { CreatePostForm } from "../components/createPostForm";
-import "../page.css";
+import { API } from "../../../../lib/api/endpoints";
+import type { PostRes } from "../../../../lib/api/types";
+import { DatesStep } from "./components/datesStep";
+import { DetailsStep } from "./components/detailsStep";
+import { PreviewStep } from "./components/previewStep";
+import { RequireStep } from "./components/requireStep";
+import { datesError, detailsError } from "./draft";
+import { usePostDraft } from "./hooks/usePostDraft";
+import "./page.css";
 
+/**
+ * New post of the logged in artist, `/u/:username/new`. A `NavigationView` with a page for each
+ * step, kept in the URL: details (the root), `?page=dates` and `?page=dates/preview`.
+ *
+ * Only for artists, on their own username: anybody else is sent where they belong.
+ */
 export default function NewPostPage() {
     const { username } = useParams<{ username: string }>();
     const router = useRouter();
     const [me] = useProfile();
-    const [artist, setArtist] = useState<boolean>();
-    const [error, setError] = useState("");
+    const draft = usePostDraft();
+    const allowed = !!me?.isArtist && me.username === username;
 
     useEffect(() => {
         if (me === undefined) return;
-        if (me === null) {
-            router.replace("/login");
-            return;
-        }
-        if (me.username !== username) {
-            router.replace(`/u/${me.username}/new`);
-            return;
-        }
-        API.getMyArtistProfile()
-            .then(() => setArtist(true))
-            .catch(error => {
-                if (!(error instanceof ApiError && error.status === 404)) setError(errorMessage(error));
-                setArtist(false);
-            });
+        if (me === null) router.replace("/login");
+        else if (!me.isArtist) router.replace(`/u/${me.username}`);
+        else if (me.username !== username) router.replace(`/u/${me.username}/new`);
     }, [me, router, username]);
 
-    if (artist !== true) return <main id="new-post-page">
-        <Header />
-        <FormError message={error} />
-        {!error && <Typography>Loading...</Typography>}
+    /** Posts it, then opens its concert, or the profile for a tour. */
+    async function publish() {
+        const post = await draft.publish();
+        if (post) router.push(await placeOf(post, username));
+    }
+
+    if (!me || !allowed) return <main id="new-post-page">
+        <Header><HeaderLogo /></Header>
+        <Typography className="status">Loading...</Typography>
     </main>;
 
     return <main id="new-post-page">
-        <Header>
-            <HeaderButton icon={ArrowLeft01Icon} label="Back to profile" onClick={() => router.push(`/u/${username}`)} />
-        </Header>
-        <div className="new-post-content">
-            <Typography variant="headline">New Post</Typography>
-            <CreatePostForm
-                onCancel={() => router.push(`/u/${username}`)}
-                onCreated={async (createdPost) => {
-                    try {
-                        const { dates } = await API.listPostDates(createdPost.id, { limit: 10 });
-                        if (dates.length === 1 && dates[0]?.id) {
-                            router.push(`/concert/${dates[0].id}?postId=${createdPost.id}`);
-                            return;
-                        }
-                    } catch {
-                    }
-                    router.push(`/u/${username}`);
-                }}
-            />
-        </div>
+        <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
+            details: {
+                title: "New Post",
+                content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={changes => draft.setDetails(current => ({ ...current, ...changes }))} />,
+            },
+            dates: {
+                title: "New Post",
+                content: <RequireStep ready={!detailsError(draft.details)}>
+                    <DatesStep dates={draft.dates} setDates={draft.setDates} />
+                </RequireStep>,
+            },
+            preview: {
+                title: "New Post",
+                content: <RequireStep ready={!detailsError(draft.details) && !datesError(draft.dates)}>
+                    <PreviewStep
+                        me={me}
+                        details={draft.details}
+                        dates={draft.dates}
+                        themeColor={draft.themeColor}
+                        commentsEnabled={draft.commentsEnabled}
+                        onCommentsChange={draft.setCommentsEnabled}
+                        onPublish={publish}
+                        publishing={draft.publishing}
+                        error={draft.error}
+                    />
+                </RequireStep>,
+            },
+        }} />
     </main>;
+}
+
+/** Where a new post is seen: its concert if it's a single date, the artist's profile otherwise. */
+async function placeOf(post: PostRes, username: string) {
+    if (post.dates === 1) {
+        try {
+            const { dates } = await API.listPostDates(post.id, { limit: 1 });
+            if (dates[0]) return `/concert/${dates[0].id}?postId=${post.id}`;
+        } catch {
+            // The profile shows it too
+        }
+    }
+    return `/u/${username}`;
 }

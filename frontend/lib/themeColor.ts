@@ -5,14 +5,20 @@
 /** Side of the thumbnail that's read. Small, so it takes well under a millisecond. */
 const SAMPLE_SIZE = 32;
 
-/** Brightest the strongest channel of a theme color gets (0-255), so white text reads well over it. */
+/** Brightest the strongest channel of a dark theme color gets (0-255), so white text reads well over it. */
 const MAX_CHANNEL = 72;
 
-/** Theme colors already read, by picture URL. Each picture is read once per page load. */
-const cache = new Map<string, Promise<string | null>>();
+/** Strongest channel of a light theme color (0-255): bright, but dark text still reads well over it. */
+const LIGHT_CHANNEL = 210;
 
-/** Works out `themeColor`, without the cache. */
-async function readThemeColor(url: string): Promise<string | null> {
+/** Average colors already read, by picture URL. Each picture is read once per page load. */
+const cache = new Map<string, Promise<[number, number, number] | null>>();
+
+/**
+ * Average color of a picture as `[red, green, blue]`, counting colorful pixels more than greys,
+ * or `null` if it can't be read.
+ */
+async function readAverageColor(url: string): Promise<[number, number, number] | null> {
     const image = new Image();
     // Without it the canvas can't be read back. Usually served from the browser's cache,
     // as the page already loaded it
@@ -50,13 +56,7 @@ async function readThemeColor(url: string): Promise<string | null> {
         total += weight;
     }
     if (!total) return null;
-
-    // Scaling all channels alike darkens it without changing its hue
-    red /= total;
-    green /= total;
-    blue /= total;
-    const scale = Math.min(1, MAX_CHANNEL / Math.max(red, green, blue, 1));
-    return `rgb(${Math.round(red * scale)} ${Math.round(green * scale)} ${Math.round(blue * scale)})`;
+    return [red / total, green / total, blue / total];
 }
 
 // ---- Theme color ----
@@ -67,17 +67,27 @@ async function readThemeColor(url: string): Promise<string | null> {
  * more than greys so a white or black background doesn't wash it out. Then it darkens it,
  * keeping its hue.
  *
- * Its result is cached by URL, so asking again doesn't read the picture again.
+ * With `light`, it's a bright color for dark text instead: brightened or darkened to the same
+ * lightness whatever the picture, keeping its hue, e.g. the background of a post's ticket.
+ *
+ * The picture is read once per URL, so asking again (in either version) doesn't read it again.
  *
  * Browser only.
  * @returns `null` if the picture can't be read: it doesn't load, or its server doesn't allow
  * other sites to read it (CORS).
  */
-export function themeColor(url: string): Promise<string | null> {
-    let color = cache.get(url);
-    if (!color) {
-        color = readThemeColor(url);
-        cache.set(url, color);
+export async function themeColor(url: string, { light = false } = {}): Promise<string | null> {
+    let average = cache.get(url);
+    if (!average) {
+        average = readAverageColor(url);
+        cache.set(url, average);
     }
-    return color;
+    const color = await average;
+    if (!color) return null;
+
+    // Scaling all channels alike changes its lightness without changing its hue
+    const strongest = Math.max(...color, 1);
+    const scale = light ? LIGHT_CHANNEL / strongest : Math.min(1, MAX_CHANNEL / strongest);
+    const [red, green, blue] = color.map(channel => Math.round(Math.min(255, channel * scale)));
+    return `rgb(${red} ${green} ${blue})`;
 }

@@ -43,7 +43,7 @@ export function LikedPostsSection({ isOwn, username }: LikedPostsSectionProps) {
                             />)}
                             {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
                             {error && posts.length > 0 && <Typography variant="caption" className="section-status">Couldn't load more liked posts.</Typography>}
-                            {!nextCursor && <span className="sr-only">End of liked posts</span>}
+                            {!nextCursor && <Typography variant="label" className="sr-only">End of liked posts</Typography>}
                         </div>}
     </section>;
 }
