@@ -10,7 +10,7 @@
     --ticket-subtle: #777777;
 
     position: relative;
-    width: 280px;
+    width: 100%;
     background-color: var(--ticket-theme);
     color: var(--ticket-fg);
     display: flex;

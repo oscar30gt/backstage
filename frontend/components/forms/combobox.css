@@ -18,7 +18,7 @@
     align-items: center;
     background: none;
     border: none;
-    color: var(--backstage-textfield-label);
+    color: var(--backstage-textfield-placeholder);
     cursor: pointer;
     display: flex;
     height: 100%;

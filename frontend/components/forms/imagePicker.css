@@ -88,7 +88,7 @@
     }
 
     .text {
-        color: var(--backstage-textfield-label);
+        color: var(--backstage-textfield-placeholder);
         font-size: 1rem;
         transition: color 200ms ease;
     }
@@ -134,7 +134,7 @@
         background: none;
         border: none;
         border-radius: 50%;
-        color: var(--backstage-textfield-label);
+        color: var(--backstage-textfield-placeholder);
         cursor: pointer;
         display: flex;
         font-size: 1.15rem;

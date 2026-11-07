@@ -3,14 +3,18 @@
 import { useState, CSSProperties } from "react";
 import type { UserRes } from "../lib/api/types";
 import "./avatar.css";
+import { BackstageSkeleton } from "./skeleton";
 
 /**
  * Props of `Avatar`.
  */
 export interface AvatarProps {
 
-    /** User whose picture is shown, or `null` for no user (e.g. logged out, or still loading). */
-    user: UserRes | null;
+    /** 
+     * User whose picture is shown, or `null` for no user (e.g. logged out, or still loading). 
+     * Use `undefined` to show a loading state
+     */
+    user: UserRes | null | undefined;
 }
 
 /**
@@ -55,14 +59,20 @@ export function Avatar({ user }: AvatarProps) {
     const [loadedSrc, setLoadedSrc] = useState<string>();
     const [brokenSrc, setBrokenSrc] = useState<string>();
 
-    if (!user) return <div className="backstage-avatar" data-state="empty" aria-hidden="true" />;
+    if (user === undefined) return <BackstageSkeleton radius="full" className="backstage-avatar" />;
+    if (user === null) return <div className="backstage-avatar" data-state="empty" aria-hidden="true" />;
 
     const picture = user.avatarUrl && user.avatarUrl !== brokenSrc ? user.avatarUrl : null;
     const loaded = picture !== null && picture === loadedSrc;
     const initial = (user.name?.trim() || user.username || "?").charAt(0).toUpperCase();
 
-    return <div className="backstage-avatar" data-state={loaded ? "picture" : "initial"} role="img" aria-label={user.name}
-        style={loaded ? undefined : gradientOf(user.username)}>
+    return <div
+        className="backstage-avatar"
+        data-state={loaded ? "picture" : "initial"}
+        role="img"
+        aria-label={user.name}
+        style={loaded ? undefined : gradientOf(user.username)}
+    >
         {!loaded && <span aria-hidden="true">{initial}</span>}
         {/* Decorative: the circle itself carries the name. Hidden until it loads, over the initial */}
         {picture && <img

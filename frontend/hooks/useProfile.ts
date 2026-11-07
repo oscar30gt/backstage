@@ -11,6 +11,7 @@ type UpdateProfile<P extends UserRes> = (action: SetStateAction<P>) => Promise<P
 
 /** The account of the logged in user (with its roles and settings), see below. */
 export function useProfile(): readonly [AccountRes | null | undefined, UpdateProfile<AccountRes>];
+
 /** Someone's public profile, see below. */
 export function useProfile(username: string): readonly [UserRes | null | undefined, UpdateProfile<UserRes>];
 

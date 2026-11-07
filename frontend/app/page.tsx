@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ListFilterIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../components/avatar";
+import { Icon } from "../components/icon";
+import { Header } from "../components/layout/header/header";
+import { HeaderSpacer } from "../components/layout/header/headerSpacer";
+import { TicketPost, TicketPostProps } from "../components/post/ticketPost";
+import { TourPreviewModal, TourConcertDate } from "../components/post/tourPreviewModal";
+import { Typography } from "../components/typography";
 import { useProfile } from "../hooks/useProfile";
 import type { UserRes } from "../lib/api/types";
 import "./page.css";
-
-import { TicketPost, TicketPostProps } from "../components/post/ticketPost";
-import { TourPreviewModal, TourConcertDate } from "../components/post/tourPreviewModal";
 
 /**
  * Avatar placed on top of the home page, which is a link to the user's profile,
  * or to the login page when not logged in.
  */
-function HomeAvatar({ profile }: { profile: UserRes | null | undefined; }) {
+function UserProfileAvatar({ profile }: { profile: UserRes | null | undefined; }) {
     // While loading it isn't a link yet, so nobody lands on login by mistake
-    if (profile === undefined) return <Avatar user={null} />;
+    if (profile === undefined) return <Avatar user={undefined} />;
 
     // Not logged in
     if (profile === null) return (
@@ -33,7 +37,24 @@ function HomeAvatar({ profile }: { profile: UserRes | null | undefined; }) {
     );
 }
 
-// --- DATOS SIMULADOS PARA PROBAR LA INTERFAZ ---
+/**
+ * Search field and filters button, which stay on top while scrolling the feed.
+ * They don't do anything yet.
+ */
+function FeedSearch() {
+    return <div className="feed-search" role="search">
+        <label className="search-field backstage-glass">
+            <Icon icon={Search01Icon} />
+            <input type="search" enterKeyHint="search" placeholder="Shows in Spain, Pop..." aria-label="Search shows" />
+        </label>
+        <button type="button" className="filter-button backstage-glass" aria-label="Filters" title="Filters">
+            <Icon icon={ListFilterIcon} />
+        </button>
+    </div>;
+}
+
+// ---- Mock data to try the UI ----
+
 const MOCK_POSTS: TicketPostProps[] = [
     {
         id: 1,
@@ -68,57 +89,38 @@ const MOCK_DATES: TourConcertDate[] = Array.from({ length: 12 }, (_, i) => ({
     venueName: "SoFi Stadium",
     ticketsUrl: "https://ticketmaster.com",
 }));
-// -------------------------------------------------
 
-export default function FeedPage() {
+// ---- Page ----
+
+export default function Page() {
+
     const [profile] = useProfile();
-    
-    // Estado para controlar qué post de tipo "Tour" está abierto en el modal
-    const [selectedTour, setSelectedTour] = useState<TicketPostProps | null>(null);
 
-    const handlePostClick = (post: TicketPostProps) => {
-        if (post.datesCount && post.datesCount > 1) {
-            setSelectedTour(post);
-        } else {
-            // Si es un concierto único, la memoria dice que redirige directamente a la página de concierto
-            window.location.href = `/concert/${post.id}`;
-        }
-    };
+    return <main id="feed-page">
 
-    return (
-        <div className="feed-layout">
-            {/* Barra de navegación superior con buscador y avatar */}
-            <header className="feed-topbar">
-                <input 
-                    type="search" 
-                    className="feed-search-input" 
-                    placeholder="Search concerts, artists, cities..." 
+        <header>
+            <div className="top">
+                <Typography variant="headline" bold>For You</Typography>
+                <UserProfileAvatar profile={profile} />
+            </div>
+            <div className="bottom">
+                <label className="search-field">
+                    <input type="search" enterKeyHint="search" placeholder="Shows in Spain, Pop..." aria-label="Search shows" />
+                    <Icon icon={Search01Icon} />
+                </label>
+                <button type="button" className="filter-button" aria-label="Filters" title="Filters">
+                    <Icon icon={ListFilterIcon} />
+                </button>
+            </div>
+        </header>
+
+        <section id="posts">
+            {MOCK_POSTS.map((post) => (
+                <TicketPost
+                    key={post.id}
+                    {...post}
                 />
-                <HomeAvatar profile={profile} />
-            </header>
-
-            {/* Lista de posts (Scroll infinito) */}
-            <main className="feed-scroll-container">
-                {MOCK_POSTS.map((post) => (
-                    <TicketPost
-                        key={post.id}
-                        {...post}
-                        onSelect={() => handlePostClick(post)}
-                    />
-                ))}
-            </main>
-
-            {/* Modal de Tour (se abre al hacer clic en un post de varias fechas) */}
-            {selectedTour && (
-                <TourPreviewModal
-                    post={selectedTour}
-                    dates={MOCK_DATES}
-                    onClose={() => setSelectedTour(null)}
-                    onSelectConcert={(concertId) => {
-                        window.location.href = `/concert/${concertId}`;
-                    }}
-                />
-            )}
-        </div>
-    );
+            ))}
+        </section>
+    </main>;
 }

@@ -6,6 +6,7 @@
 .backstage-avatar {
     align-items: center;
     aspect-ratio: 1;
+    width: 3rem; /* Default size, can be overridden by a more specific rule */
     border-radius: 50%;
     box-sizing: border-box;
     /* The initial is sized from the avatar's width */

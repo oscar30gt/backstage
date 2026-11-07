@@ -84,7 +84,7 @@ function ArtistProfileForm() {
     return <form onSubmit={save}>
         <Textfield label="City" placeholder="City" value={city} onChange={setCity} />
         <Textfield label="Genres" placeholder="Genres, separated by commas" value={genres} onChange={setGenres} />
-        <label htmlFor={biographyId} style={{ color: "var(--backstage-textfield-label)", fontSize: "0.8125rem" }}>
+        <label htmlFor={biographyId} style={{ color: "var(--backstage-textfield-placeholder)", fontSize: "0.8125rem" }}>
             Biography
         </label>
         <textarea

@@ -14,7 +14,7 @@
     --backstage-button-secondary-destructive-fg: #d53327;
     
     --backstage-textfield-border: #fff4;
-    --backstage-textfield-label: #fff7;
+    --backstage-textfield-placeholder: #fff7;
     --backstage-textfield-color: var(--backstage-primary);
 
     --backstage-toggle-off-bg: #5557;
@@ -28,7 +28,7 @@
     --backstage-color-success: #2ecc71;
 
     /* Text sizes of each `Typography` variant */
-    --backstage-font-size-headline: 2.25rem;
+    --backstage-font-size-headline: 2.45rem;
     --backstage-font-size-title: 1.5rem;
     --backstage-font-size-subtitle: 1.15rem;
     --backstage-font-size-body: 1rem;
@@ -36,6 +36,10 @@
     --backstage-font-size-label: 1rem;
 
     --backstage-menu-hover: #ffffff14;
+
+    --backstage-skeleton-bg: #ffffff18;
+    --backstage-skeleton-border: #ffffff08;
+    --backstage-skeleton-gradient: linear-gradient(to right, #0000, #fff1, #0000);
 }
 
 /*
@@ -91,4 +95,11 @@ body {
     margin: 0;
     background-color: var(--backstage-background);
     color: var(--backstage-primary);
+}
+
+main {
+    padding: 0 1.25rem;
+    width: 100%;
+    /* max-width: 1200px; */
+    margin: 0 auto;
 }

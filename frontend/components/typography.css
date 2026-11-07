@@ -44,7 +44,7 @@
 }
 
 :where(.backstage-typography[data-bold]) {
-    font-weight: 700;
+    font-weight: 900;
 }
 
 :where(.backstage-typography[data-align="left"]) { text-align: left; }
