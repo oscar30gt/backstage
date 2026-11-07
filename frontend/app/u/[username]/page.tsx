@@ -5,6 +5,8 @@ import { Add01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { FormError } from "../../../components/forms/formError";
 import { Header } from "../../../components/layout/header/header";
 import { HeaderButton } from "../../../components/layout/header/headerButton";
+import { HeaderLogo } from "../../../components/layout/header/headerLogo";
+import { HeaderSpacer } from "../../../components/layout/header/headerSpacer";
 import { TabView } from "../../../components/tabView";
 import { Typography } from "../../../components/typography";
 import { useProfile } from "../../../hooks/useProfile";
@@ -39,12 +41,12 @@ export default function ProfilePage() {
 
     // Everything is waited for, so the page doesn't change from one profile to another
     if (profile === undefined || me === undefined || (profile && artist === undefined)) return <main id="user-profile">
-        <Header />
+        <Header><HeaderLogo /></Header>
         <Typography className="status">Loading...</Typography>
     </main>;
 
     if (profile === null) return <main id="user-profile">
-        <Header />
+        <Header><HeaderLogo /></Header>
         <Typography className="status">User not found</Typography>
     </main>;
 
@@ -64,6 +66,8 @@ export default function ProfilePage() {
 function OwnUserProfile({ profile }: { profile: UserRes }) {
     return <main id="user-profile">
         <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
             <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
         <ProfileIdentity user={profile} />
@@ -76,6 +80,8 @@ function OwnUserProfile({ profile }: { profile: UserRes }) {
 function UserProfile({ profile, loggedIn }: { profile: UserRes; loggedIn: boolean }) {
     return <main id="user-profile">
         <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
             <ProfileMenu profile={profile} loggedIn={loggedIn} />
         </Header>
         <ProfileIdentity user={profile} />
@@ -93,6 +99,8 @@ function OwnArtistProfile({ profile, artist }: { profile: UserRes; artist: Artis
 
     return <main id="user-profile">
         <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
             <HeaderButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />
             <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
@@ -122,6 +130,8 @@ function ArtistProfile({ profile, artist, loggedIn }: { profile: UserRes; artist
 
     return <main id="user-profile">
         <Header>
+            <HeaderLogo />
+            <HeaderSpacer />
             <FollowButton follow={follow} />
             <ProfileMenu profile={profile} loggedIn={loggedIn} />
         </Header>

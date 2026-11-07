@@ -1,130 +1,185 @@
 main#new-post-page {
-    min-height: 100vh;
-    padding: 0 1rem 3rem;
+    min-height: 100dvh;
 
-    .new-post-content {
-        margin: 0 auto;
-        max-width: 30rem;
-        padding: 1rem 0 3rem;
+    .status {
+        margin-top: 3rem;
+        text-align: center;
     }
 
-    .new-post-content > h1 {
-        margin: 0 0 1.25rem;
+    /* The steps reach the bottom edge, where their button sits */
+    .backstage-navigation-view-page {
+        padding-bottom: 0;
     }
 
-    .post-creation-screen,
-    .post-creation-dates {
+    /*
+     * A step: its fields stacked, filling the screen under the header so the button at the
+     * end stays at the bottom (see `BottomActions`).
+     */
+    .new-post-step {
         display: flex;
         flex-direction: column;
-        gap: 1.5rem;
+        gap: 0.75rem;
+        min-height: calc(100dvh - 64px);
+        padding: 0.5rem 0.5rem 0;
     }
 
-    .post-creation-screen textarea,
-    .post-date-editor select,
-    .post-date-editor input[type="date"],
-    .post-date-editor input[type="time"] {
-        background: #111;
-        border: 1px solid #ffffff30;
-        border-radius: 0.6rem;
-        color: var(--backstage-primary);
-        font: inherit;
-        padding: 0.75rem;
-    }
-
-    .post-creation-screen textarea {
-        min-height: 8rem;
-        resize: vertical;
-    }
-
-    .post-creation-label,
-    .post-date-editor label {
-        color: #ffffff99;
-        display: flex;
-        flex-direction: column;
-        font-size: 0.8125rem;
-        gap: 0.4rem;
-    }
-
-    .post-creation-actions,
-    .post-creation-heading {
-        align-items: center;
+    /* Fields side by side, sharing the width */
+    .new-post-row {
         display: flex;
         gap: 1rem;
-        justify-content: space-between;
+
+        > * {
+            flex: 1;
+            min-width: 0;
+        }
     }
 
-    .venue-search {
-        align-items: flex-end;
+    .date-fields,
+    .date-form {
         display: flex;
+        flex-direction: column;
         gap: 0.75rem;
     }
 
-    .venue-search .backstage-textfield {
-        flex: 1;
+    .date-form > .backstage-button {
+        margin-top: 0.75rem;
     }
 
-    .post-date-prices {
-        display: flex;
-        gap: 1rem;
-    }
-
-    .post-date-prices > * {
-        flex: 1;
-    }
-
-    .venue-results {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .venue-result {
-        align-items: center;
-        background: #ffffff0d;
-        border: 1px solid #ffffff24;
-        border-radius: 0.6rem;
-        display: flex;
-        gap: 0.75rem;
-        justify-content: space-between;
-        padding: 0.5rem 0.75rem;
-    }
-
-    .venue-result span {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .post-date-editor {
-        border: 0;
-        border-bottom: 1px solid #ffffff30;
-        border-top: 1px solid #ffffff30;
-        border-radius: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        margin: 0;
-        padding: 1rem 0;
-    }
-
-    .post-date-editor legend {
-        color: #ffffff99;
-        padding: 0 0.35rem;
-    }
-
-    .post-creation-screen > .backstage-ticket-post {
+    .backstage-ticket-post {
         align-self: center;
-        width: min(100%, 28rem);
+        width: min(100%, 18rem);
+    }
+}
+
+/* ---- Horizontal ticket ---- */
+
+/*
+ * A wide ticket tinted with the picture's color, with the square picture in the middle at its
+ * full height. The notches are cut out with a mask: each half of the ticket is a gradient,
+ * transparent within a circle centered on its outer edge.
+ */
+main#new-post-page .horizontal-ticket {
+    --notch: 1.1rem;
+
+    align-self: center;
+    /* Set from the picture once it's read (see `HorizontalTicket`) */
+    background-color: var(--ticket-tint, #2c2c2e);
+    margin-bottom: 1rem;
+    mask:
+        radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+    max-width: 700px;
+    transition: background-color 300ms ease;
+    width: 100%;
+    padding: 0 2.5rem;
+
+    /* Down to the preview, everything takes the ticket's height */
+    .backstage-image-picker,
+    .backstage-image-picker > label {
+        height: 100%;
     }
 
-    .post-creation-toggle {
-        align-items: center;
-        display: flex;
-        justify-content: space-between;
+    .backstage-image-picker > label {
+        justify-content: center;
     }
 
-    .post-creation-toggle input {
-        accent-color: var(--backstage-color-info);
-        height: 1.2rem;
-        width: 1.2rem;
+    .preview {
+        background-color: #3a3a3c;
+        border-radius: 0;
+        width: 100%;
+        aspect-ratio: 1;
+        height: 100%;
     }
+
+    /* The bubble at the center is a bit bigger than the picker's own */
+    .preview i {
+        font-size: 1.25rem;
+        height: 2.5rem;
+        width: 2.5rem;
+    }
+
+    /* Read by assistive tech as the picker's name, not shown */
+    .text {
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    /* The mask would cut a ring around the preview: it goes around the ticket instead */
+    &:has(input:focus-visible) {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 4px;
+
+        .preview {
+            outline: none;
+        }
+    }
+}
+
+/* ---- Tour dates ---- */
+
+main#new-post-page .tour-dates {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+main#new-post-page .tour-date {
+    align-items: center;
+    align-self: stretch;
+    background-color: #1c1c1e;
+    border-radius: 1.25rem;
+    corner-shape: var(--backstage-corner-shape);
+    display: flex;
+    gap: 0.5rem;
+    padding-right: 0.5rem;
+}
+
+main#new-post-page .tour-date-open {
+    align-items: center;
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    flex: 1;
+    gap: 0.85rem;
+    min-width: 0;
+    padding: 0.6rem 0 0.6rem 0.9rem;
+    text-align: left;
+}
+
+main#new-post-page .tour-date-day {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    min-width: 2.25rem;
+
+    > [data-variant="title"] {
+        line-height: 1;
+    }
+
+    > [data-variant="caption"] {
+        color: var(--backstage-primary);
+        line-height: 1;
+    }
+}
+
+main#new-post-page .tour-date-place {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+main#new-post-page .tour-date-remove {
+    color: var(--backstage-destructive);
 }

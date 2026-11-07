@@ -23,10 +23,11 @@ export interface TypographyProps {
 
     /**
      * Element to render instead of the variant's own, to keep the page's heading order
-     * while choosing the look apart, e.g. a `body` text that is the page's `h1`.
+     * while choosing the look apart, e.g. a `body` text that is the page's `h1`, or a `title`
+     * inside a button (`span`, as a button can't hold blocks).
      * Defaults to the variant's element (see `variant`).
      */
-    as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p";
+    as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "span";
 
     /** Text alignment. Defaults to the one around it. */
     align?: "left" | "center" | "right" | "justify";

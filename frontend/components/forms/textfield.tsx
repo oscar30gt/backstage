@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { MouseEvent, FocusEvent, useId, useRef } from "react";
 import "./textfield.css";
 
 /**
@@ -51,8 +51,79 @@ export interface TextfieldProps {
 
     // Native input
 
-    /** Native input type. */
-    type?: "text" | "password" | "email" | "number";
+    /**
+     * Native input type. The value is always a string:
+     * - `"number"`: digits only, with the numeric keyboard on phones and no arrows. See `min`, `max` and `step`.
+     * - `"date"`: `YYYY-MM-DD`, picked from the device's calendar.
+     * - `"time"`: `HH:MM`, picked from the device's clock.
+     */
+    type?: "text" | "password" | "email" | "url" | "number" | "date" | "time";
+
+    /** Lowest number accepted, for `"number"`. */
+    min?: number;
+
+    /** Highest number accepted, for `"number"`. */
+    max?: number;
+
+    /** Step between accepted numbers, for `"number"`, e.g. `1` for whole ones. Defaults to `"any"`. */
+    step?: number;
+}
+
+/**
+ * Handlers that select the whole text of an input when it's focused, so it can be replaced
+ * right away. Shared by every field.
+ *
+ * A click that focuses the input would put the caret where it was clicked, undoing the
+ * selection: its mouseup is cancelled. Later clicks move the caret as usual.
+ *
+ * @example
+ * const selectOnFocus = useSelectOnFocus();
+ * <input {...selectOnFocus} />
+ */
+export function useSelectOnFocus() {
+    const focusingClick = useRef(false);
+
+    return {
+        onFocus: (e: FocusEvent<HTMLInputElement>) => e.currentTarget.select(),
+        onMouseDown: (e: MouseEvent<HTMLInputElement>) => { focusingClick.current = document.activeElement !== e.currentTarget; },
+        onMouseUp: (e: MouseEvent<HTMLInputElement>) => {
+            if (focusingClick.current) e.preventDefault();
+            focusingClick.current = false;
+        },
+    };
+}
+
+/**
+ * Props of `TextfieldLabel`.
+ */
+export interface TextfieldLabelProps {
+
+    /** Id of the input it names. */
+    htmlFor: string;
+
+    /** See `TextfieldProps`. */
+    label?: string;
+
+    /** See `TextfieldProps`. */
+    placeholder: string;
+}
+
+/**
+ * Floating label of a field: it draws the placeholder, so it can animate into the label. With
+ * both, CSS shows one or the other depending on whether the input is empty. It goes right after
+ * the input, inside `.backstage-textfield`. Shared by every field that looks like a `Textfield`.
+ */
+export function TextfieldLabel({ htmlFor, label, placeholder }: TextfieldLabelProps) {
+    return <label htmlFor={htmlFor}>
+        {label === ""
+            ? <span className="placeholder">{placeholder}</span>
+            : label && placeholder
+                ? <>
+                    <span className="placeholder">{placeholder}</span>
+                    <span className="label">{label}</span>
+                </>
+                : <span>{label ?? placeholder}</span>}
+    </label>;
 }
 
 /**
@@ -66,6 +137,8 @@ export interface TextfieldProps {
  * <Textfield type="email" label="Email" placeholder="mail@example.com" value={email} onChange={setEmail} />
  * <Textfield label="Username" hint={{ icon: "ti-circle-check", level: "success", text: "Available" }} />
  * <Textfield label="" placeholder="Type your full name" value={name} onChange={setName} />
+ * <Textfield type="number" placeholder="Min price" min={0} step={1} value={price} onChange={setPrice} />
+ * <Textfield type="date" placeholder="Date" value={date} onChange={setDate} />
  */
 export function Textfield({
     label,
@@ -76,26 +149,22 @@ export function Textfield({
     value,
     onChange,
     type = "text",
+    min,
+    max,
+    step,
 }: TextfieldProps) {
-
-    const classes = `backstage-textfield ${className}`.trim();
 
     // Links the label to its input, unique even with several textfields on screen
     const id = useId();
     const hintId = `${id}-hint`;
-
-    // An explicit empty label: just the placeholder, read by screen readers as the field's name
-    const placeholderOnly = label === "";
-
-    // A click that focuses the input would put the caret where it was clicked, undoing the
-    // selection made on focus: its mouseup is cancelled. Later clicks move the caret as usual
-    const focusingClick = useRef(false);
+    const selectOnFocus = useSelectOnFocus();
 
     return <div
-        className={classes}
+        className={`backstage-textfield ${className}`.trim()}
+        data-type={type}
         data-filled={value ? "" : undefined}
         data-hint={hint?.level}
-        data-placeholder-only={placeholderOnly ? "" : undefined}
+        data-placeholder-only={label === "" ? "" : undefined}
     >
         <input
             id={id}
@@ -104,27 +173,19 @@ export function Textfield({
             disabled={disabled}
             value={value}
             onChange={(e) => onChange?.(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            onMouseDown={(e) => { focusingClick.current = document.activeElement !== e.currentTarget; }}
-            onMouseUp={(e) => {
-                if (focusingClick.current) e.preventDefault();
-                focusingClick.current = false;
+            {...type === "number" && {
+                inputMode: step === undefined || step % 1 ? "decimal" : "numeric",
+                min,
+                max,
+                step: step ?? "any",
+                // The wheel would change the number while scrolling the page
+                onWheel: (e) => e.currentTarget.blur(),
             }}
+            {...selectOnFocus}
             aria-describedby={hint ? hintId : undefined}
         />
 
-        {/* The visible placeholder is drawn by the label, so it can animate into the label.
-            With both, CSS shows one or the other, depending on whether the input is empty */}
-        <label htmlFor={id}>
-            {placeholderOnly
-                ? <span className="placeholder">{placeholder}</span>
-                : label && placeholder
-                    ? <>
-                        <span className="placeholder">{placeholder}</span>
-                        <span className="label">{label}</span>
-                    </>
-                    : <span>{label ?? placeholder}</span>}
-        </label>
+        <TextfieldLabel htmlFor={id} label={label} placeholder={placeholder} />
 
         {/* Focusable, so keyboard users can open the message too */}
         {hint && <span className="hint" data-level={hint.level} tabIndex={0}>

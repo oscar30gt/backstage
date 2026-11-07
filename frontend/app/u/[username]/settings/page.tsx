@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { FormError } from "../../../../components/forms/formError";
 import { Header } from "../../../../components/layout/header/header";
+import { HeaderLogo } from "../../../../components/layout/header/headerLogo";
 import { NavigationView } from "../../../../components/navigation/navigationView";
 import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
@@ -77,7 +78,7 @@ export default function SettingsPage() {
     const { store: settings, error: settingsError } = useSettingsStore(isOwn);
 
     if (!isOwn || !me || !account || !settings) return <main id="user-settings">
-        <Header />
+        <Header><HeaderLogo /></Header>
         <FormError message={error || settingsError} />
         {!error && !settingsError && <Typography>Loading...</Typography>}
     </main>;

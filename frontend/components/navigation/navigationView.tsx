@@ -2,6 +2,7 @@
 
 import { AnimationEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { IconShape } from "../icon";
 import { Navigation, NavigationContext } from "./navigationContext";
 import { NavigationHeader } from "./navigationHeader";
 import "./navigationView.css";
@@ -35,6 +36,9 @@ export interface NavigationViewProps {
     /** Where the back arrow leads from the root page. */
     exitHref: string;
 
+    /** Icon of the button that leaves the view from the root page, e.g. `Cancel01Icon` for a form. Defaults to the back arrow. */
+    exitIcon?: IconShape;
+
     /** Query parameter that keeps the path, e.g. `?page=account/password`. Defaults to `"page"`. */
     param?: string;
 }
@@ -67,7 +71,7 @@ const isDeeper = (path: string[], prefix: string[]) =>
  *     account: { title: "Account", content: <AccountPage /> },
  * }} />
  */
-export function NavigationView({ pages, root, exitHref, param = "page" }: NavigationViewProps) {
+export function NavigationView({ pages, root, exitHref, exitIcon, param = "page" }: NavigationViewProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -135,6 +139,7 @@ export function NavigationView({ pages, root, exitHref, param = "page" }: Naviga
         <NavigationHeader
             titles={layers.map((layer) => ({ key: keyOf(layer.path), title: pageOf(layer.path).title, leaving: layer.leaving }))}
             exitHref={path.length ? undefined : exitHref}
+            exitIcon={exitIcon}
             onBack={navigationOf(path).back}
         />
 
