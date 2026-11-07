@@ -1,4 +1,4 @@
-main#new-post-page {
+#new-post-page {
     min-height: 100dvh;
 
     .status {
@@ -45,7 +45,7 @@ main#new-post-page {
         margin-top: 0.75rem;
     }
 
-    .backstage-ticket-post {
+    .backstage-post {
         align-self: center;
         width: min(100%, 18rem);
     }
@@ -58,7 +58,7 @@ main#new-post-page {
  * full height. The notches are cut out with a mask: each half of the ticket is a gradient,
  * transparent within a circle centered on its outer edge.
  */
-main#new-post-page .horizontal-ticket {
+#new-post-page .horizontal-ticket {
     --notch: 1.1rem;
 
     align-self: center;
@@ -120,14 +120,14 @@ main#new-post-page .horizontal-ticket {
 
 /* ---- Tour dates ---- */
 
-main#new-post-page .tour-dates {
+#new-post-page .tour-dates {
     align-items: flex-start;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
 }
 
-main#new-post-page .tour-date {
+#new-post-page .tour-date {
     align-items: center;
     align-self: stretch;
     background-color: #1c1c1e;
@@ -138,7 +138,7 @@ main#new-post-page .tour-date {
     padding-right: 0.5rem;
 }
 
-main#new-post-page .tour-date-open {
+#new-post-page .tour-date-open {
     align-items: center;
     background: none;
     border: none;
@@ -152,7 +152,7 @@ main#new-post-page .tour-date-open {
     text-align: left;
 }
 
-main#new-post-page .tour-date-day {
+#new-post-page .tour-date-day {
     align-items: center;
     display: flex;
     flex-direction: column;
@@ -168,7 +168,7 @@ main#new-post-page .tour-date-day {
     }
 }
 
-main#new-post-page .tour-date-place {
+#new-post-page .tour-date-place {
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -180,6 +180,6 @@ main#new-post-page .tour-date-place {
     }
 }
 
-main#new-post-page .tour-date-remove {
+#new-post-page .tour-date-remove {
     color: var(--backstage-destructive);
 }

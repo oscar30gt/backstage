@@ -1,5 +1,5 @@
+import { Post } from "../../../../components/post/post";
 import { Typography } from "../../../../components/typography";
-import { TicketPost } from "../../../../components/post/ticketPost";
 import { useLikedPosts } from "../hooks/useLikedPosts";
 
 interface LikedPostsSectionProps {
@@ -26,20 +26,19 @@ export function LikedPostsSection({ isOwn, username }: LikedPostsSectionProps) {
                                 if (element.scrollTop + element.clientHeight >= element.scrollHeight - 120) loadMore();
                             }}
                         >
-                            {posts.map(post => <TicketPost
+                            {posts.map(post => <Post
                                 key={post.id}
-                                id={post.id}
+                                postId={post.id}
+                                imageUrl={post.bannerUrl ?? ""}
+                                theme={post.themeColor}
                                 title={post.title}
-                                owner={post.owner}
-                                bannerPic={post.bannerUrl ?? undefined}
-                                themeColor={post.themeColor}
-                                genre={post.genre ?? undefined}
-                                ageRating={post.ageRating ?? undefined}
-                                commentsEnabled={post.commentsEnabled}
+                                author={post.owner}
                                 datesCount={post.dates}
+                                commentsEnabled={post.commentsEnabled}
                                 commentsCount={post.comments}
+                                liked={post.liked}
                                 likesCount={post.likes}
-                                initialLiked={post.liked}
+                                sharesCount={0}
                             />)}
                             {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
                             {error && posts.length > 0 && <Typography variant="caption" className="section-status">Couldn't load more liked posts.</Typography>}

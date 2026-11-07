@@ -7,12 +7,11 @@ import { Avatar } from "../components/avatar";
 import { Icon } from "../components/icon";
 import { Header } from "../components/layout/header/header";
 import { HeaderSpacer } from "../components/layout/header/headerSpacer";
-import { TicketPost, TicketPostProps } from "../components/post/ticketPost";
-import { TourPreviewModal, TourConcertDate } from "../components/post/tourPreviewModal";
 import { Typography } from "../components/typography";
 import { useProfile } from "../hooks/useProfile";
 import type { UserRes } from "../lib/api/types";
 import "./page.css";
+import { Post, PostProps } from "../components/post/post";
 
 /**
  * Avatar placed on top of the home page, which is a link to the user's profile,
@@ -55,40 +54,20 @@ function FeedSearch() {
 
 // ---- Mock data to try the UI ----
 
-const MOCK_POSTS: TicketPostProps[] = [
-    {
-        id: 1,
-        title: "$ome $pecial $hows\nfor EU",
-        owner: "drake",
-        artistName: "Drake",
-        themeColor: "#e2e2e2",
-        datesCount: 24,
-        commentsCount: "2.4K",
-        likesCount: "4M",
-        sharesCount: "267K",
-        initialLiked: true,
-    },
-    {
-        id: 2,
-        title: "Motomami\nWorld Tour",
-        owner: "rosalia",
-        artistName: "Rosalía",
-        themeColor: "#ef233c",
-        datesCount: 1,
-        singleDateLabel: "Palau Sant Jordi",
-        commentsCount: "12K",
-        likesCount: "1.2M",
-        sharesCount: "50K",
-        initialLiked: false,
-    }
-];
-
-const MOCK_DATES: TourConcertDate[] = Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1,
-    dateLabel: "June 01",
-    venueName: "SoFi Stadium",
-    ticketsUrl: "https://ticketmaster.com",
+const MOCK_POSTS: PostProps[] = Array.from({ length: 20 }, (_, i) => ({
+    postId: i,
+    imageUrl: "https://i.redd.it/9oqn0t5lbpe41.jpg",
+    theme: "#a85d2a",
+    title: "Saint Pablo Tour",
+    author: "Kanye West",
+    datesCount: 16,
+    commentsEnabled: true,
+    commentsCount: 100,
+    liked: false,
+    likesCount: 4012,
+    sharesCount: 222,
 }));
+
 
 // ---- Page ----
 
@@ -96,7 +75,7 @@ export default function Page() {
 
     const [profile] = useProfile();
 
-    return <main id="feed-page">
+    return <div id="feed-page">
 
         <header>
             <div className="top">
@@ -114,13 +93,15 @@ export default function Page() {
             </div>
         </header>
 
-        <section id="posts">
-            {MOCK_POSTS.map((post) => (
-                <TicketPost
-                    key={post.id}
-                    {...post}
-                />
-            ))}
-        </section>
-    </main>;
+        <main>
+            <section id="posts">
+                {MOCK_POSTS.map((post) => (
+                    <Post
+                        key={post.postId}
+                        {...post}
+                    />
+                ))}
+            </section>
+        </main>
+    </div>;
 }

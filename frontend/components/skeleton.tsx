@@ -1,5 +1,8 @@
 import "./skeleton.css";
 
+/**
+ * Props of `BackstageSkeleton`.
+ */
 export interface SkeletonProps {
 
     /**

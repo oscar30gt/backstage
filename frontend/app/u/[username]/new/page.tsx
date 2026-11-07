@@ -44,12 +44,14 @@ export default function NewPostPage() {
         if (post) router.push(await placeOf(post, username));
     }
 
-    if (!me || !allowed) return <main id="new-post-page">
+    if (!me || !allowed) return <div id="new-post-page">
         <Header><HeaderLogo /></Header>
-        <Typography className="status">Loading...</Typography>
-    </main>;
+        <main>
+            <Typography className="status">Loading...</Typography>
+        </main>
+    </div>;
 
-    return <main id="new-post-page">
+    return <div id="new-post-page">
         <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
             details: {
                 title: "New Post",
@@ -78,7 +80,7 @@ export default function NewPostPage() {
                 </RequireStep>,
             },
         }} />
-    </main>;
+    </div>;
 }
 
 /** Where a new post is seen: its concert if it's a single date, the artist's profile otherwise. */

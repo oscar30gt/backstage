@@ -12,6 +12,8 @@
 .backstage-navigation-view-pages {
     display: grid;
     overflow-x: clip;
+    /* It's the page's `main`: the pages have their own gutter, so not the one of every `main` */
+    padding: 0;
 }
 
 .backstage-navigation-view-page {

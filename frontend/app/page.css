@@ -1,7 +1,7 @@
-main#feed-page {
+#feed-page {
     header {
         position: sticky;
-        padding-top: 0.5rem;
+        padding: 0.5rem var(--backstage-page-gutter) 0;
         top: 0;
         margin-top: 1.25rem;
         z-index: 1;
@@ -30,7 +30,6 @@ main#feed-page {
 
         .search-field {
             flex: 1;
-            max-width: 400px;
             position: relative;
 
             .backstage-icon {
@@ -81,5 +80,10 @@ main#feed-page {
         }
     }
 
-    #posts {}
+    #posts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+        gap: 2rem 1rem;
+        padding: 0.5rem 0;
+    }
 }

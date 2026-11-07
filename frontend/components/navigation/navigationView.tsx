@@ -65,6 +65,8 @@ const isDeeper = (path: string[], prefix: string[]) =>
  *
  * Inside a page, `useNavigation` gives its path, links to other pages and `back`.
  *
+ * Everything under the header is the page's `<main>`, so use it once, as the page's body.
+ *
  * @example
  * <NavigationView root="settings" exitHref="/u/oscar" pages={{
  *     settings: { title: "Settings", content: <NavigationLink to="account">Account</NavigationLink> },
@@ -143,7 +145,7 @@ export function NavigationView({ pages, root, exitHref, exitIcon, param = "page"
             onBack={navigationOf(path).back}
         />
 
-        <div className="backstage-navigation-view-pages">
+        <main className="backstage-navigation-view-pages">
             {layers.map((layer) => <NavigationContext.Provider key={`page:${keyOf(layer.path)}`} value={navigationOf(layer.path)}>
                 <section
                     className="backstage-navigation-view-page"
@@ -155,6 +157,6 @@ export function NavigationView({ pages, root, exitHref, exitIcon, param = "page"
                     {pageOf(layer.path).content}
                 </section>
             </NavigationContext.Provider>)}
-        </div>
+        </main>
     </div>;
 }

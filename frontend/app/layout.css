@@ -3,6 +3,8 @@
     --backstage-primary: #fff;
     --backstage-background: #000;
     --backstage-destructive: #d53327;
+    /* Space at the sides of the pages (see `main`) */
+    --backstage-page-gutter: 1.25rem;
 
     --backstage-button-primary-bg: #fff;
     --backstage-button-primary-fg: #000;
@@ -97,8 +99,12 @@ body {
     color: var(--backstage-primary);
 }
 
+/*
+ * The page's content, under its header (which stays outside it). A page can change the
+ * gutter by setting `--backstage-page-gutter`, so its header follows.
+ */
 main {
-    padding: 0 1.25rem;
+    padding: 0 var(--backstage-page-gutter);
     width: 100%;
     /* max-width: 1200px; */
     margin: 0 auto;

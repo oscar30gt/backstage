@@ -40,15 +40,19 @@ export default function ProfilePage() {
     const artist = useArtistProfile(username);
 
     // Everything is waited for, so the page doesn't change from one profile to another
-    if (profile === undefined || me === undefined || (profile && artist === undefined)) return <main id="user-profile">
+    if (profile === undefined || me === undefined || (profile && artist === undefined)) return <div id="user-profile">
         <Header><HeaderLogo /></Header>
-        <Typography className="status">Loading...</Typography>
-    </main>;
+        <main>
+            <Typography className="status">Loading...</Typography>
+        </main>
+    </div>;
 
-    if (profile === null) return <main id="user-profile">
+    if (profile === null) return <div id="user-profile">
         <Header><HeaderLogo /></Header>
-        <Typography className="status">User not found</Typography>
-    </main>;
+        <main>
+            <Typography className="status">User not found</Typography>
+        </main>
+    </div>;
 
     const isOwn = me?.username === profile.username;
     if (artist) return isOwn
@@ -64,30 +68,34 @@ export default function ProfilePage() {
 
 /** Your own profile: what you follow and like, and the way to the settings. */
 function OwnUserProfile({ profile }: { profile: UserRes }) {
-    return <main id="user-profile">
+    return <div id="user-profile">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
             <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
-        <ProfileIdentity user={profile} />
-        <FollowingSection isOwn username={profile.username} />
-        <LikedPostsSection isOwn username={profile.username} />
-    </main>;
+        <main>
+            <ProfileIdentity user={profile} />
+            <FollowingSection isOwn username={profile.username} />
+            <LikedPostsSection isOwn username={profile.username} />
+        </main>
+    </div>;
 }
 
 /** Someone else's profile: what they follow and like, if they show it. */
 function UserProfile({ profile, loggedIn }: { profile: UserRes; loggedIn: boolean }) {
-    return <main id="user-profile">
+    return <div id="user-profile">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
             <ProfileMenu profile={profile} loggedIn={loggedIn} />
         </Header>
-        <ProfileIdentity user={profile} />
-        <FollowingSection isOwn={false} username={profile.username} />
-        <LikedPostsSection isOwn={false} username={profile.username} />
-    </main>;
+        <main>
+            <ProfileIdentity user={profile} />
+            <FollowingSection isOwn={false} username={profile.username} />
+            <LikedPostsSection isOwn={false} username={profile.username} />
+        </main>
+    </div>;
 }
 
 
@@ -97,28 +105,30 @@ function UserProfile({ profile, loggedIn }: { profile: UserRes; loggedIn: boolea
 function OwnArtistProfile({ profile, artist }: { profile: UserRes; artist: ArtistRes }) {
     const posts = useArtistPosts(profile.username);
 
-    return <main id="user-profile">
+    return <div id="user-profile">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
             <HeaderButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />
             <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
-        <ProfileIdentity user={profile} followers={artist.followers} />
-        <TabView label="Profile sections" className="profile-tabs" defaultSelected={1} tabs={[
-            {
-                label: "Activity",
-                content: <>
-                    <FollowingSection isOwn username={profile.username} />
-                    <LikedPostsSection isOwn username={profile.username} />
-                </>,
-            },
-            {
-                label: "My announcements",
-                content: <ArtistPosts posts={posts} artistName={profile.name} />,
-            },
-        ]} />
-    </main>;
+        <main>
+            <ProfileIdentity user={profile} followers={artist.followers} />
+            <TabView label="Profile sections" className="profile-tabs" defaultSelected={1} tabs={[
+                {
+                    label: "Activity",
+                    content: <>
+                        <FollowingSection isOwn username={profile.username} />
+                        <LikedPostsSection isOwn username={profile.username} />
+                    </>,
+                },
+                {
+                    label: "My announcements",
+                    content: <ArtistPosts posts={posts} artistName={profile.name} />,
+                },
+            ]} />
+        </main>
+    </div>;
 }
 
 /** An artist's public profile, tinted with the color of their picture. */
@@ -128,21 +138,23 @@ function ArtistProfile({ profile, artist, loggedIn }: { profile: UserRes; artist
     const { dates, venues } = useUpcomingDates(posts);
     useScrollTint(profile.avatarUrl);
 
-    return <main id="user-profile">
+    return <div id="user-profile">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
             <FollowButton follow={follow} />
             <ProfileMenu profile={profile} loggedIn={loggedIn} />
         </Header>
-        <ProfileIdentity user={profile} followers={follow.followers} />
-        <FormError message={follow.error} className="artist-follow-error" />
-        <CloseToYou dates={dates} venues={venues} city={artist.city} />
-        <NextDates dates={dates} venues={venues} city={artist.city} />
-        <AboutArtist name={profile.name} biography={artist.biography} />
-        <section className="artist-section" aria-labelledby="latest-posts-heading">
-            <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
-            <ArtistPosts posts={posts} artistName={profile.name} venues={venues} />
-        </section>
-    </main>;
+        <main>
+            <ProfileIdentity user={profile} followers={follow.followers} />
+            <FormError message={follow.error} className="artist-follow-error" />
+            <CloseToYou dates={dates} venues={venues} city={artist.city} />
+            <NextDates dates={dates} venues={venues} city={artist.city} />
+            <AboutArtist name={profile.name} biography={artist.biography} />
+            <section className="artist-section" aria-labelledby="latest-posts-heading">
+                <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
+                <ArtistPosts posts={posts} artistName={profile.name} />
+            </section>
+        </main>
+    </div>;
 }

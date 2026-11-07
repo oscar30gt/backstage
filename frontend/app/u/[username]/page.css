@@ -1,5 +1,9 @@
-main#user-profile {
-    padding: 0 1rem 2rem;
+#user-profile {
+    --backstage-page-gutter: 1rem;
+
+    > main {
+        padding-bottom: 2rem;
+    }
 
     .status {
         margin-top: 3rem;
@@ -114,7 +118,7 @@ main#user-profile {
         padding: 0.25rem 0.25rem 1rem;
     }
 
-    .liked-posts-list > .backstage-ticket-post {
+    .liked-posts-list > .backstage-post {
         align-self: center;
         width: min(100%, 28rem);
     }
@@ -205,7 +209,7 @@ main#user-profile {
         gap: 1.5rem;
     }
 
-    .artist-posts > .backstage-ticket-post {
+    .artist-posts > .backstage-post {
         align-self: center;
         width: min(100%, 36rem);
     }

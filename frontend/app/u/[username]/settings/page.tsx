@@ -77,13 +77,15 @@ export default function SettingsPage() {
 
     const { store: settings, error: settingsError } = useSettingsStore(isOwn);
 
-    if (!isOwn || !me || !account || !settings) return <main id="user-settings">
+    if (!isOwn || !me || !account || !settings) return <div id="user-settings">
         <Header><HeaderLogo /></Header>
-        <FormError message={error || settingsError} />
-        {!error && !settingsError && <Typography>Loading...</Typography>}
-    </main>;
+        <main>
+            <FormError message={error || settingsError} />
+            {!error && !settingsError && <Typography>Loading...</Typography>}
+        </main>
+    </div>;
 
-    return <main id="user-settings"><SettingsContext.Provider value={settings}>
+    return <div id="user-settings"><SettingsContext.Provider value={settings}>
         <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
             settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={me.isAdmin} isArtist={me.isArtist} /> },
             account: {
@@ -105,5 +107,5 @@ export default function SettingsPage() {
             help: { title: "Help", content: <HelpPage /> },
             test: { title: "Test", content: <TestPage account={account} /> },
         }} />
-    </SettingsContext.Provider></main>;
+    </SettingsContext.Provider></div>;
 }
