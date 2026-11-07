@@ -17,6 +17,14 @@ main#user-profile {
         width: 100%;
     }
 
+    .identity .backstage-avatar {
+        width: 6rem;
+    }
+
+    .identity[data-artist] .backstage-avatar {
+        width: 9rem;
+    }
+
     h1 {
         margin: 1rem 0 0;
         max-width: 100%;
@@ -80,7 +88,11 @@ main#user-profile {
         text-align: center;
         text-decoration: none;
 
-        span {
+        .backstage-avatar {
+            width: 6rem;
+        }
+
+        > .backstage-typography {
             font-size: 0.8rem;
             max-width: 100%;
             overflow: hidden;

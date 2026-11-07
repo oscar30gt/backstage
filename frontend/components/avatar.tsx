@@ -11,9 +11,6 @@ export interface AvatarProps {
 
     /** User whose picture is shown, or `null` for no user (e.g. logged out, or still loading). */
     user: UserRes | null;
-
-    /** Diameter: 2rem, 3rem (the default) or 6rem. */
-    size?: "xlarge" | "large" | "medium" | "small";
 }
 
 /**
@@ -41,27 +38,30 @@ function gradientOf(username?: string | null) {
  *   picked from the username.
  * - An empty dashed circle when there's no user (`null`).
  *
+ * It's a square, 3rem wide by default: its size comes from CSS, setting the `width` of
+ * `.backstage-avatar` (the height follows, and so does the initial).
+ *
  * It's not a link: wrap it in one when it should lead somewhere.
  *
  * @example
- * <Avatar user={profile} size="large" />
+ * <Avatar user={profile} />
  * <Link href="/login" aria-label="Log in"><Avatar user={null} /></Link>
+ * // In the page's CSS
+ * .identity .backstage-avatar { width: 6rem; }
  */
-export function Avatar({ user, size = "medium" }: AvatarProps) {
+export function Avatar({ user }: AvatarProps) {
 
     // Photos already shown, and those that couldn't be (broken link): the initial stays then
     const [loadedSrc, setLoadedSrc] = useState<string>();
     const [brokenSrc, setBrokenSrc] = useState<string>();
 
-    const common = { className: "backstage-avatar", "data-size": size };
-
-    if (!user) return <div {...common} data-state="empty" aria-hidden="true" />;
+    if (!user) return <div className="backstage-avatar" data-state="empty" aria-hidden="true" />;
 
     const picture = user.avatarUrl && user.avatarUrl !== brokenSrc ? user.avatarUrl : null;
     const loaded = picture !== null && picture === loadedSrc;
     const initial = (user.name?.trim() || user.username || "?").charAt(0).toUpperCase();
 
-    return <div {...common} data-state={loaded ? "picture" : "initial"} role="img" aria-label={user.name}
+    return <div className="backstage-avatar" data-state={loaded ? "picture" : "initial"} role="img" aria-label={user.name}
         style={loaded ? undefined : gradientOf(user.username)}>
         {!loaded && <span aria-hidden="true">{initial}</span>}
         {/* Decorative: the circle itself carries the name. Hidden until it loads, over the initial */}

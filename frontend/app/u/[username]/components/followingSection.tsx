@@ -34,7 +34,7 @@ export function FollowingSection({ isOwn, username }: FollowingSectionProps) {
                                 key={artist.username}
                                 aria-label={`View ${artist.name}'s profile`}
                             >
-                                <Avatar user={artist} size="large" />
+                                <Avatar user={artist} />
                                 <Typography variant="label">{artist.name}</Typography>
                             </Link>;
                         })}

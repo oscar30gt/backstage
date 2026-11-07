@@ -28,9 +28,9 @@ export function ProfileIdentity({ user, followers }: ProfileIdentityProps) {
     const artist = followers !== undefined;
 
     return <section className="identity" data-artist={artist || undefined}>
-        <Avatar user={user} size={artist ? "xlarge" : "large"} />
+        <Avatar user={user} />
         <Typography variant="headline" align="center">{user.name}</Typography>
         <Typography variant="caption" bold align="center" className="username">{`@${user.username}`}</Typography>
-        {artist && <Typography variant="caption" bold align="center">{`${COUNT.format(followers)} followers`}</Typography>}
+        {artist && <Typography variant="caption" bold align="center">{`${COUNT.format(followers)} ${followers === 1 ? "follower" : "followers"}`}</Typography>}
     </section>;
 }
