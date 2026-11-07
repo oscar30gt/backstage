@@ -137,8 +137,7 @@ main#user-profile {
         box-shadow: inset 0 1px #ffffff08;
         display: flex;
         justify-content: space-between;
-        margin: 2rem auto 0;
-        max-width: 36rem;
+        margin-top: 2rem;
         padding: 0.85rem 1rem 0.85rem 1.25rem;
     }
 
@@ -170,8 +169,7 @@ main#user-profile {
     }
 
     .artist-section {
-        margin: 2.5rem auto 0;
-        max-width: 36rem;
+        margin-top: 2.5rem;
     }
 
     .artist-section h2 {

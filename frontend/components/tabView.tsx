@@ -39,8 +39,7 @@ export interface TabViewProps {
 
 /**
  * Centered tabs with the content of the selected one under them. Switching tabs, the old
- * content fades out moving a bit to one side while the new one fades in from the other,
- * both blurred on the way.
+ * content fades out moving a bit to one side while the new one fades in from the other.
  *
  * Each tab's content is mounted the first time it's selected and kept (hidden) after,
  * so whatever it loads isn't loaded again every time it's shown.
