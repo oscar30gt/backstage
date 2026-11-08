@@ -60,16 +60,16 @@ export type PostVO = {
 export type NewPost = Omit<PostVO, "id" | "creationDate">;
 
 /**
- * A post with its mentions, the number of its concerts, likes and comments, and whether the viewer
- * likes it, read in the same query.
+ * A post with its mentions, the ids of its concerts, the number of its likes and comments, and whether
+ * the viewer likes it, read in the same query.
  */
 export type PostDetails = PostVO & {
 
     /** Usernames of the artists mentioned in the post, sorted. Banned artists are left out */
     mentions: string[];
 
-    /** Number of concerts of the post */
-    concertCount: number;
+    /** Ids of the concerts of the post, by start time (then id) */
+    concerts: number[];
 
     /** Number of likes of the post. Those of banned users are not counted */
     likeCount: number;
@@ -142,11 +142,11 @@ export interface PostDAO {
 
     // ---- Reads ----
 
-    /** Finds a post given its id, with its mentions and number of concerts, or null if there is none */
+    /** Finds a post given its id, with its mentions and concerts, or null if there is none */
     findById(db: Database, id: number, includeBanned?: boolean, viewer?: string | null): Promise<PostDetails | null>;
 
     /**
-     * Lists the posts that match the search, with their mentions and number of concerts, one page at a time.
+     * Lists the posts that match the search, with their mentions and concerts, one page at a time.
      * @returns the list of posts
      */
     search(db: Database, search: PostSearch, viewer?: string | null): Promise<PostDetails[]>;

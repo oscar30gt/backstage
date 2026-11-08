@@ -8,11 +8,14 @@ const COLS = `posts.id, posts.title, posts.description, posts.banner_url AS "ban
               posts.theme_color AS "themeColor", posts.genre, posts.age_rating AS "ageRating",
               posts.comments_enabled AS "commentsEnabled", posts.owner, posts.creation_date AS "creationDate"`;
 
-/** Columns of the "posts" table, plus its mentions and the number of its concerts, likes and comments */
+/**
+ * Columns of the "posts" table, plus its mentions, the ids of its concerts and the number of its likes and comments.
+ * The ids are read as JSON, which pg parses to numbers (a bigint[] would be parsed to strings).
+ */
 const DETAILS = `${COLS},
     ARRAY(SELECT m.artist FROM mentions m
           WHERE m.post = posts.id AND ${userNotBanned("m.artist")} ORDER BY m.artist) AS mentions,
-    (SELECT count(*) FROM concerts c WHERE c.post = posts.id) AS "concertCount",
+    to_json(ARRAY(SELECT c.id FROM concerts c WHERE c.post = posts.id ORDER BY c.start_time, c.id)) AS concerts,
     (SELECT count(*) FROM likes l WHERE l.post = posts.id AND ${userNotBanned("l.username")}) AS "likeCount",
     (SELECT count(*) FROM comments c WHERE c.post = posts.id AND c.parent IS NULL AND ${userNotBanned("c.author")}) AS "commentCount",
     viewer_like.username IS NOT NULL AS liked`;

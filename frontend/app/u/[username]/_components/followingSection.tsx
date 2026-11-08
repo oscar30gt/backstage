@@ -2,12 +2,27 @@
 
 import Link from "next/link";
 import { Avatar } from "../../../../components/avatar/avatar";
+import { Skeleton } from "../../../../components/skeleton/skeleton";
 import { Typography } from "../../../../components/typography/typography";
 import { useFollowing } from "../_hooks/useFollowing";
 import "./followingSection.css";
 
 /** Distance from the end of the list, in pixels, at which the next page loads. */
 const LOAD_MORE_DISTANCE = 80;
+
+/** Artists that stand in for the list while it loads, enough to fill a row. */
+export const FOLLOWING_SKELETONS = 4;
+
+/**
+ * Placeholder of an artist of the list while it loads: their avatar and name.
+ */
+export function FollowingArtistSkeleton() {
+
+    return <div className="following-artist">
+        <Skeleton radius="full" className="backstage-avatar" />
+        <Skeleton text="label" width="4.5rem" />
+    </div>;
+}
 
 /**
  * Props of `FollowingSection`.
@@ -39,7 +54,9 @@ export function FollowingSection({ isOwn, username }: FollowingSectionProps) {
 
     /** What's shown under the title. */
     function content() {
-        if (loading) return <Typography variant="caption" className="section-status">Loading...</Typography>;
+        if (loading) return <div className="following-list" aria-busy="true" aria-label="Loading following">
+            {Array.from({ length: FOLLOWING_SKELETONS }, (_, i) => <FollowingArtistSkeleton key={i} />)}
+        </div>;
         if (error && artists.length === 0) return <Typography variant="caption" className="section-status">Couldn't load following.</Typography>;
         if (artists.length === 0) return <Typography variant="caption" className="section-status">Not following any artists yet.</Typography>;
 
@@ -59,7 +76,7 @@ export function FollowingSection({ isOwn, username }: FollowingSectionProps) {
                 <Avatar user={artist} />
                 <Typography variant="label">{artist.name}</Typography>
             </Link>)}
-            {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
+            {loadingMore && <FollowingArtistSkeleton />}
             {!nextCursor && <Typography variant="label" className="backstage-sr-only">End of following list</Typography>}
         </div>;
     }

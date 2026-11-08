@@ -2,15 +2,14 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { PageStatus } from "../../../../components/layout/pageStatus";
 import { NavigationView } from "../../../../components/navigation/navigationView";
 import { useProfile } from "../../../../hooks/useProfile";
-import { API } from "../../../../lib/api/endpoints";
 import type { PostRes } from "../../../../lib/api/types";
 import { concertHref } from "../../../../lib/routes";
 import { useOwnerOnly } from "../_hooks/useOwnerOnly";
 import { DatesStep } from "./_components/datesStep";
 import { DetailsStep } from "./_components/detailsStep";
+import { NewPostSkeleton } from "./_components/newPostSkeleton";
 import { PreviewStep } from "./_components/previewStep";
 import { RequireStep } from "./_components/requireStep";
 import { usePostDraft } from "./_hooks/usePostDraft";
@@ -20,17 +19,8 @@ import "./page.css";
 /**
  * Where a new post is seen: its concert if it's a single date, the artist's profile otherwise.
  */
-async function placeOf(post: PostRes, username: string) {
-
-    if (post.dates === 1) {
-        try {
-            const { dates } = await API.listPostDates(post.id, { limit: 1 });
-            if (dates[0]) return concertHref(dates[0].id, post.id);
-        } catch {
-            // The profile shows it too
-        }
-    }
-    return `/u/${username}`;
+function placeOf(post: PostRes, username: string) {
+    return post.dates.length === 1 ? concertHref(post.dates[0], post.id) : `/u/${username}`;
 }
 
 // ---- Page ----
@@ -52,11 +42,11 @@ export default function Page() {
     /** Posts it, then opens its concert, or the profile for a tour. */
     async function publish() {
         const post = await draft.publish();
-        if (post) router.push(await placeOf(post, username));
+        if (post) router.push(placeOf(post, username));
     }
 
     if (!me || !allowed) return <div id="new-post-page">
-        <PageStatus message="Loading..." />
+        <NewPostSkeleton />
     </div>;
 
     return <div id="new-post-page">

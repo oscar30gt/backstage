@@ -64,12 +64,16 @@ export class PgConcertDAO implements ConcertDAO {
 
     // ---- Writes ----
 
-    async insertAll(db: Database, concerts: NewConcert[]): Promise<number> {
-        // One array per column, unnested back into rows
-        return db.exec(
-            `INSERT INTO concerts (post, venue, start_time, end_time, min_price, max_price, tickets_url)
-             SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::timestamp[], $4::timestamp[],
-                                  $5::smallint[], $6::smallint[], $7::text[])`,
+    async insertAll(db: Database, concerts: NewConcert[]): Promise<number[]> {
+        // One array per column, unnested back into rows. The ids are sorted as the posts list them
+        const rows = await db.query<{ id: number }>(
+            `WITH inserted AS (
+                 INSERT INTO concerts (post, venue, start_time, end_time, min_price, max_price, tickets_url)
+                 SELECT * FROM unnest($1::bigint[], $2::bigint[], $3::timestamp[], $4::timestamp[],
+                                      $5::smallint[], $6::smallint[], $7::text[])
+                 RETURNING id, start_time
+             )
+             SELECT id FROM inserted ORDER BY start_time, id`,
             [
                 concerts.map(c => c.post),
                 concerts.map(c => c.venue),
@@ -80,5 +84,6 @@ export class PgConcertDAO implements ConcertDAO {
                 concerts.map(c => c.ticketsUrl),
             ]
         );
+        return rows.map(row => row.id);
     }
 }

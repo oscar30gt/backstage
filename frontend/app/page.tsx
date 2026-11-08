@@ -1,14 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ListFilterIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../components/avatar/avatar";
 import { Icon } from "../components/icon/icon";
-import type { PostProps } from "../components/post/post";
+import { toPostProps } from "../components/post/postProps";
+import { PostSkeletons } from "../components/post/postSkeleton";
 import { PostWithMenu } from "../components/post/postWithMenu";
 import { Typography } from "../components/typography/typography";
 import { useProfile } from "../hooks/useProfile";
 import type { UserRes } from "../lib/api/types";
+import { useFeedPosts } from "./_hooks/useFeedPosts";
 import "./page.css";
 
 // ---- User avatar ----
@@ -44,27 +47,38 @@ function UserProfileAvatar({ profile }: UserProfileAvatarProps) {
     </Link>;
 }
 
-// ---- Mock data to try the UI ----
-
-const MOCK_POSTS: Omit<PostProps, "menuItems">[] = Array.from({ length: 20 }, (_, i) => ({
-    postId: i,
-    imageUrl: "https://i.redd.it/9oqn0t5lbpe41.jpg",
-    theme: "#a85d2a",
-    title: "Saint Pablo Tour",
-    author: "Kanye West",
-    datesCount: 16,
-    commentsEnabled: true,
-    commentsCount: 100,
-    liked: false,
-    likesCount: 4012,
-    sharesCount: 222,
-}));
-
 // ---- Page ----
+
+/** Posts that stand in for the feed while it loads, enough to fill the screen. */
+const FEED_SKELETONS = 6;
 
 export default function Page() {
 
     const [profile] = useProfile();
+    const posts = useFeedPosts();
+    // Posts deleted from here, hidden without loading the feed again
+    const [deleted, setDeleted] = useState<number[]>([]);
+    const shown = posts?.filter((post) => !deleted.includes(post.id));
+
+    /** What's shown under the header. */
+    function content() {
+        if (shown === undefined) return <section id="posts" aria-busy="true" aria-label="Loading posts">
+            <PostSkeletons count={FEED_SKELETONS} />
+        </section>;
+        if (shown === null) return <Typography variant="caption" align="center" className="feed-status">Couldn't load the posts.</Typography>;
+        if (shown.length === 0) return <Typography variant="caption" align="center" className="feed-status">No posts yet.</Typography>;
+
+        return <section id="posts">
+            {shown.map((post) => <PostWithMenu
+                key={post.id}
+                post={toPostProps(post, post.owner)}
+                owner={post.owner}
+                viewer={profile?.username === post.owner ? "owner" : profile ? "user" : "guest"}
+                linkToArtist
+                onDeleted={() => setDeleted((ids) => [...ids, post.id])}
+            />)}
+        </section>;
+    }
 
     return <div id="feed-page">
 
@@ -85,17 +99,7 @@ export default function Page() {
         </header>
 
         <main>
-            <section id="posts">
-                {MOCK_POSTS.map((post) => (
-                    <PostWithMenu
-                        key={post.postId}
-                        post={post}
-                        owner="kanyewest"
-                        viewer={profile ? "user" : "guest"}
-                        linkToArtist
-                    />
-                ))}
-            </section>
+            {content()}
         </main>
     </div>;
 }

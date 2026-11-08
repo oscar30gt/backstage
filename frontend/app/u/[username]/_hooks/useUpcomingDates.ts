@@ -12,13 +12,13 @@ const DATES_SHOWN = 3;
  * Next dates of an artist, taken from their latest posts, and the venues they're at.
  *
  * @param posts the artist's posts, from `useArtistPosts`. Nothing is loaded until they are.
- * @returns `dates`: the soonest upcoming ones, empty while loading; `venues`: their venues by id.
+ * @returns `dates`: the soonest upcoming ones, `undefined` while loading; `venues`: their venues by id.
  *
  * @example
  * const { dates, venues } = useUpcomingDates(posts);
  */
 export function useUpcomingDates(posts: PostRes[] | undefined) {
-    const [dates, setDates] = useState<DateRes[]>([]);
+    const [dates, setDates] = useState<DateRes[]>();
     const [venues, setVenues] = useState<Record<number, VenueRes>>({});
 
     useEffect(() => {

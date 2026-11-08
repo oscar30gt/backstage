@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { toPostProps } from "../../../../components/post/postProps";
+import { PostSkeletons } from "../../../../components/post/postSkeleton";
 import { PostViewer, PostWithMenu } from "../../../../components/post/postWithMenu";
 import { Typography } from "../../../../components/typography/typography";
 import type { PostRes } from "../../../../lib/api/types";
-import { toPostProps } from "../_utils/posts";
 import "./artistPosts.css";
 
 /**
@@ -38,7 +39,9 @@ export function ArtistPosts({ posts, artistName, viewer }: ArtistPostsProps) {
     const [deleted, setDeleted] = useState<number[]>([]);
     const shown = posts?.filter((post) => !deleted.includes(post.id));
 
-    if (!shown) return <Typography variant="caption" className="section-status">Loading announcements...</Typography>;
+    if (!shown) return <div className="artist-posts" aria-busy="true" aria-label="Loading announcements">
+        <PostSkeletons count={2} />
+    </div>;
     if (shown.length === 0) return <Typography variant="caption" className="section-status">No announcements yet.</Typography>;
 
     return <div className="artist-posts">

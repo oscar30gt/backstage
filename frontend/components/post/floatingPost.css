@@ -1,0 +1,178 @@
+/*
+ * The dialog fills the screen and is transparent, over the blurred page: presses anywhere but on
+ * the dates close it, the post's own included. The post and its dates are centered in a column as wide as
+ * the post was on the page, and the dialog scrolls when they don't fit.
+ */
+.backstage-floating-post {
+    background: none;
+    border: none;
+    color: var(--backstage-primary);
+    /* Undoes the centering and size limits of a modal `<dialog>` */
+    height: 100%;
+    inset: 0;
+    margin: 0;
+    max-height: none;
+    max-width: none;
+    overflow-y: auto;
+    /* Scrolling past its ends doesn't reach the page */
+    overscroll-behavior: contain;
+    padding:
+        calc(env(safe-area-inset-top, 0) + 2rem)
+        var(--backstage-page-gutter)
+        calc(env(safe-area-inset-bottom, 0) + 2rem);
+    width: 100%;
+
+    &:not([open]) {
+        display: none;
+    }
+
+    /* It takes the focus itself when it opens (see `FloatingPost`), with no ring around it */
+    &:focus {
+        outline: none;
+    }
+
+    &[data-closing] {
+        pointer-events: none;
+    }
+}
+
+/* The page behind is blurred and dimmed */
+.backstage-floating-post::backdrop {
+    animation: backstage-floating-post-blur-in 500ms ease-out;
+    backdrop-filter: blur(14px);
+    background-color: #0008;
+}
+
+.backstage-floating-post[data-closing]::backdrop {
+    animation: backstage-floating-post-blur-out 350ms ease-in forwards;
+}
+
+.backstage-floating-post .floating-post-column {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: safe center;
+    margin: 0 auto;
+    min-height: 100%;
+    width: min(var(--floating-post-width), 100%);
+}
+
+/* Moved by `FloatingPost` from the page and back. Pressing it closes it too */
+.backstage-floating-post .floating-post-ticket {
+    cursor: pointer;
+    width: 100%;
+    will-change: transform;
+}
+
+/* "All Dates", and a row for each one under it, split by thin lines */
+.backstage-floating-post .floating-post-dates {
+    animation: backstage-floating-post-dates-in 400ms 150ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+
+    > h2 {
+        margin: 1rem 0;
+    }
+
+    > p {
+        margin: 0;
+    }
+}
+
+.backstage-floating-post[data-closing] .floating-post-dates {
+    animation: backstage-floating-post-dates-out 200ms ease-in forwards;
+}
+
+/* A date: its day and venue, leading to its concert, and a button to buy tickets */
+.backstage-floating-post .floating-post-date {
+    align-items: center;
+    border-top: 1px solid #fff3;
+    display: flex;
+    gap: 1rem;
+    min-height: 4.75rem;
+    padding: 0.8rem 0;
+
+    &[data-past] {
+        opacity: 0.5;
+    }
+
+    /* The day and venue, or their lines while they load */
+    > :first-child {
+        color: inherit;
+        flex: 1;
+        min-width: 0;
+
+        &:focus-visible {
+            border-radius: 4px;
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: 2px;
+        }
+    }
+
+    p {
+        margin: 0.1rem 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* The venue, grey. It keeps its line while its name loads */
+    p:last-child {
+        color: #fff9;
+        min-height: 1lh;
+    }
+
+    .backstage-button {
+        --backstage-button-primary-bg: #2350e0;
+        --backstage-button-primary-fg: #fff;
+
+        flex: 0 0 auto;
+    }
+}
+
+@keyframes backstage-floating-post-blur-in {
+    from {
+        backdrop-filter: blur(0);
+        background-color: #0000;
+    }
+}
+
+@keyframes backstage-floating-post-blur-out {
+    to {
+        backdrop-filter: blur(0);
+        background-color: #0000;
+    }
+}
+
+@keyframes backstage-floating-post-dates-in {
+    from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+    }
+}
+
+@keyframes backstage-floating-post-dates-out {
+    to {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backstage-floating-post .floating-post-dates,
+    .backstage-floating-post[data-closing] .floating-post-dates {
+        animation-name: backstage-floating-post-fade;
+    }
+
+    .backstage-floating-post[data-closing] .floating-post-dates {
+        animation-direction: reverse;
+    }
+
+    @keyframes backstage-floating-post-fade {
+        from {
+            opacity: 0;
+        }
+    }
+}

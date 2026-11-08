@@ -1287,7 +1287,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 			"owner": "travisscott",
 			"creationDate": "2024-05-14T10:00:00.000Z",
 			"mentions": [], // usernames of the mentioned artists, may be empty
-			"dates": 2,
+			"dates": [3, 4],
 			"likes": 312,
 			"comments": 27,
 			"liked": false // always false without a token
@@ -1298,7 +1298,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 }
 ```
 
-`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
+`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time; they are listed by `GET /api/posts/:id/dates`, and each one is found by `GET /api/dates/:id`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
 
 `total` is the number of posts that match, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page.
 
@@ -1383,7 +1383,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 		"owner": "travisscott",
 		"creationDate": "2024-05-14T10:00:00.000Z",
 		"mentions": [], // usernames of the mentioned artists, may be empty
-		"dates": 2,
+		"dates": [3, 4],
 		"likes": 0,
 		"comments": 0,
 		"liked": false
@@ -1391,7 +1391,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 }
 ```
 
-`owner` is the user making the request, and `creationDate` is now. `mentions` are the usernames of the mentioned artists, sorted. `dates` is the number of dates created, `likes` and `comments` are `0`, and `liked` is `false`.
+`owner` is the user making the request, and `creationDate` is now. `mentions` are the usernames of the mentioned artists, sorted. `dates` are the ids of the dates created, by start time, `likes` and `comments` are `0`, and `liked` is `false`.
 
 ##### Response codes
 
@@ -1432,7 +1432,7 @@ The post with the given id, the same for everyone except for `liked`. The posts 
 		"owner": "travisscott",
 		"creationDate": "2024-05-14T10:00:00.000Z",
 		"mentions": [], // usernames of the mentioned artists, may be empty
-		"dates": 2,
+		"dates": [3, 4],
 		"likes": 312,
 		"comments": 27,
 		"liked": false // always false without a token
@@ -1440,7 +1440,7 @@ The post with the given id, the same for everyone except for `liked`. The posts 
 }
 ```
 
-`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post; they are listed by `GET /api/posts/:id/dates`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
+`bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time; they are listed by `GET /api/posts/:id/dates`, and each one is found by `GET /api/dates/:id`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
 
 ##### Response codes
 
@@ -1797,7 +1797,7 @@ Lists the posts liked by the user that owns the token, the latest liked first, o
 			"owner": "travisscott",
 			"creationDate": "2024-05-14T10:00:00.000Z",
 			"mentions": [], // usernames of the mentioned artists, may be empty
-			"dates": 2,
+			"dates": [3, 4],
 			"likes": 312,
 			"comments": 27,
 			"liked": true // always true here
@@ -1808,7 +1808,7 @@ Lists the posts liked by the user that owns the token, the latest liked first, o
 }
 ```
 
-Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is always `true`, as the user likes every post listed.
+Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is always `true`, as the user likes every post listed.
 
 `total` is the number of posts the user likes, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page. The next page starts after the like of that post: if the user unlikes it (or it is deleted) before then, the next page comes back empty.
 
@@ -1854,7 +1854,7 @@ Lists the posts liked by the user with the given username, the latest liked firs
 			"owner": "travisscott",
 			"creationDate": "2024-05-14T10:00:00.000Z",
 			"mentions": [], // usernames of the mentioned artists, may be empty
-			"dates": 2,
+			"dates": [3, 4],
 			"likes": 312,
 			"comments": 27,
 			"liked": false // whether the user making the request likes it, always false without a token
@@ -1865,7 +1865,7 @@ Lists the posts liked by the user with the given username, the latest liked firs
 }
 ```
 
-Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` is the number of dates (concerts) of the post. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is `true` if the user making the request (not the one in the path) likes the post: it is always `false` without a token, or for banned users.
+Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is `true` if the user making the request (not the one in the path) likes the post: it is always `false` without a token, or for banned users.
 
 `total` is the number of posts the user likes, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page. The next page starts after the like of that post: if the user unlikes it (or it is deleted) before then, the next page comes back empty.
 

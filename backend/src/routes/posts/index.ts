@@ -70,10 +70,10 @@ export const POST: RequestHandler = async (req, res) => {
         if (mentions.includes(me.username)) throw new HttpError(BAD_REQUEST_400, "You cannot mention yourself");
 
         const vo = await PostDAO.insert(db, { ...post, owner: me.username });
-        const concertCount = await ConcertDAO.insertAll(db, dates.map(date => ({ ...date, post: vo.id })));
+        const concerts = await ConcertDAO.insertAll(db, dates.map(date => ({ ...date, post: vo.id })));
         const mentioned = mentions.length === 0 ? [] : await MentionDAO.insertAll(db, vo.id, mentions);
         if (mentioned.length < mentions.length) throw new HttpError(NOT_FOUND_404, "Mentioned artist not found");
-        return { ...vo, mentions: mentioned, concertCount, likeCount: 0, commentCount: 0, liked: false };
+        return { ...vo, mentions: mentioned, concerts, likeCount: 0, commentCount: 0, liked: false };
     });
     res.status(CREATED_201).json({ post: toPostRes(created) });
 };

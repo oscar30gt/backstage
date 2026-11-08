@@ -20,3 +20,15 @@
         color: var(--backstage-color-success);
     }
 }
+
+/* The form while it loads, stacked like a form of the settings (see the settings' page.css) */
+.artist-profile-form-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--settings-item-gap);
+
+    /* As tall as the biography's box */
+    .artist-profile-biography-skeleton {
+        height: 10rem;
+    }
+}

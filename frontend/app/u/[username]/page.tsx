@@ -21,6 +21,7 @@ import { LikedPostsSection } from "./_components/likedPostsSection";
 import { NextDates } from "./_components/nextDates";
 import { ProfileIdentity } from "./_components/profileIdentity";
 import { ProfileMenu } from "./_components/profileMenu";
+import { ProfileSkeleton } from "./_components/profileSkeleton";
 import { useArtistPosts } from "./_hooks/useArtistPosts";
 import { useArtistProfile } from "./_hooks/useArtistProfile";
 import { useFollowArtist } from "./_hooks/useFollowArtist";
@@ -220,7 +221,7 @@ export default function Page() {
 
     // Everything is waited for, so the page doesn't change from one profile to another
     if (profile === undefined || me === undefined || (profile && artist === undefined)) return <div id="profile-page">
-        <PageStatus message="Loading..." />
+        <ProfileSkeleton />
     </div>;
 
     if (profile === null) return <div id="profile-page">

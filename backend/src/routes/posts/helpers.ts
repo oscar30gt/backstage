@@ -29,14 +29,14 @@ export type PostRes = {
     owner: string;
     creationDate: Date;
     mentions: string[];
-    dates: number;
+    dates: number[];
     likes: number;
     comments: number;
     liked: boolean;
 };
 
 /**
- * Converts a post with its mentions, number of concerts, likes and comments, and whether the viewer
+ * Converts a post with its mentions, concerts, number of likes and comments, and whether the viewer
  * likes it, to what the API shows of a post.
  */
 export function toPostRes(post: PostDetails): PostRes {
@@ -44,7 +44,7 @@ export function toPostRes(post: PostDetails): PostRes {
         id: post.id, title: post.title, description: post.description, bannerUrl: post.bannerUrl, themeColor: post.themeColor,
         genre: post.genre, ageRating: post.ageRating, commentsEnabled: post.commentsEnabled, owner: post.owner,
         creationDate: post.creationDate, mentions: post.mentions,
-        dates: post.concertCount, likes: post.likeCount, comments: post.commentCount, liked: post.liked,
+        dates: post.concerts, likes: post.likeCount, comments: post.commentCount, liked: post.liked,
     };
 }
 

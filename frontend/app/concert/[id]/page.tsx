@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Button } from "../../../components/buttons/button";
-import { PageStatus } from "../../../components/layout/pageStatus";
 import { Format } from "../../../lib/format";
 import { ConcertActions } from "./_components/concertActions";
 import { ConcertDetails } from "./_components/concertDetails";
 import { ConcertHero } from "./_components/concertHero";
 import { ConcertMap } from "./_components/concertMap";
+import { ConcertSkeleton } from "./_components/concertSkeleton";
 import { RatingModal } from "./_components/ratingModal";
 import { useConcert } from "./_hooks/useConcert";
 import "./page.css";
@@ -30,7 +30,7 @@ export default function Page() {
     const [ratingOpen, setRatingOpen] = useState(false);
 
     if (!concert) return <div id="concert-page">
-        <PageStatus message="Loading..." />
+        <ConcertSkeleton />
     </div>;
 
     const past = new Date(concert.startTime).getTime() < Date.now();

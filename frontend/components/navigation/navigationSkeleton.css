@@ -1,0 +1,23 @@
+/* Laid out like `NavigationView` and `NavigationHeader` (see navigationView.css and navigationHeader.css) */
+.backstage-navigation-skeleton {
+    --backstage-navigation-gutter: 0.5rem;
+
+    /* Back button, title, and an empty column as wide as the button so the title stays centered */
+    .navigation-skeleton-header {
+        align-items: center;
+        display: grid;
+        gap: 0.5rem;
+        grid-template-columns: 2.5rem 1fr 2.5rem;
+        height: 64px;
+        padding: 0.75rem var(--backstage-navigation-gutter);
+    }
+
+    .navigation-skeleton-back {
+        height: 2.5rem;
+        width: 2.5rem;
+    }
+
+    .navigation-skeleton-page {
+        padding: 0 var(--backstage-navigation-gutter) 4rem;
+    }
+}

@@ -17,6 +17,8 @@ export class Format {
     private static readonly DAY = new Intl.DateTimeFormat(Format.LOCALE, { month: "long", day: "numeric" });
 
     /** Month, day and year, e.g. `August 21, 2026`. */
+    private static readonly MONTH_AND_DAY = new Intl.DateTimeFormat(Format.LOCALE, { month: "long", day: "2-digit" });
+
     private static readonly FULL_DATE = new Intl.DateTimeFormat(Format.LOCALE, { month: "long", day: "numeric", year: "numeric" });
 
     /** Hour and minutes, e.g. `8:00 PM`. */
@@ -39,6 +41,13 @@ export class Format {
      */
     static day(date: string | Date) {
         return Format.DAY.format(new Date(date));
+    }
+
+    /**
+     * Month and two-digit day of a date, e.g. `"June 01"`.
+     */
+    static monthAndDay(date: string | Date) {
+        return Format.MONTH_AND_DAY.format(new Date(date));
     }
 
     /**

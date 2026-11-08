@@ -119,10 +119,10 @@ export interface ConcertDAO {
 
     /**
      * Inserts the concerts, in a single query. Their posts must exist.
-     * @returns the number of concerts created
+     * @returns the ids of the concerts created, by start time (then id)
      * @throws the foreign key violation of the database (concerts_venue_fkey) if a venue does not exist
      */
-    insertAll(db: Database, concerts: NewConcert[]): Promise<number>;
+    insertAll(db: Database, concerts: NewConcert[]): Promise<number[]>;
 }
 
 /**

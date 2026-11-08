@@ -94,10 +94,10 @@ describe("reads", () => {
 
 describe("writes", () => {
 
-    it("inserts the concerts, and returns how many", async () => {
+    it("inserts the concerts, and returns their ids", async () => {
         await givenArtistsAndVenues();
         const post = (await tx(db => PostDAO.insert(db, hugoPost))).id;
-        expect(await tx(db => ConcertDAO.insertAll(db, [{ ...ebroConcert, post }, { ...ebroConcert, post }]))).toBe(2);
+        expect(await tx(db => ConcertDAO.insertAll(db, [{ ...ebroConcert, post }, { ...ebroConcert, post }]))).toEqual([1, 2]);
         expect(await search({ post })).toEqual([1, 2]);
     });
 

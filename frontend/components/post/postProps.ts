@@ -1,5 +1,5 @@
-import type { PostProps } from "../../../../components/post/post";
-import type { PostRes } from "../../../../lib/api/types";
+import type { PostRes } from "../../lib/api/types";
+import type { PostProps } from "./post";
 
 /**
  * Props of the `Post` that shows a post from the backend.
@@ -14,7 +14,8 @@ export function toPostProps(post: PostRes, author: string): Omit<PostProps, "men
         theme: post.themeColor,
         title: post.title,
         author,
-        datesCount: post.dates,
+        datesCount: post.dates.length,
+        dateIds: post.dates,
         commentsEnabled: post.commentsEnabled,
         commentsCount: post.comments,
         liked: post.liked,

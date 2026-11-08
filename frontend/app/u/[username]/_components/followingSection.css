@@ -28,8 +28,12 @@
             width: 6rem;
         }
 
-        > .backstage-typography {
+        /* The name, and its line while it loads */
+        > :is(.backstage-typography, .backstage-skeleton[data-text]) {
             font-size: 0.8rem;
+        }
+
+        > .backstage-typography {
             max-width: 100%;
             overflow: hidden;
             text-overflow: ellipsis;

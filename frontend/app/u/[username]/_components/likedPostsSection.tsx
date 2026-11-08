@@ -1,7 +1,8 @@
+import { toPostProps } from "../../../../components/post/postProps";
+import { PostSkeleton, PostSkeletons } from "../../../../components/post/postSkeleton";
 import { PostWithMenu } from "../../../../components/post/postWithMenu";
 import { Typography } from "../../../../components/typography/typography";
 import { useLikedPosts } from "../_hooks/useLikedPosts";
-import { toPostProps } from "../_utils/posts";
 import "./likedPostsSection.css";
 
 /** Distance from the end of the list, in pixels, at which the next page loads. */
@@ -41,7 +42,9 @@ export function LikedPostsSection({ isOwn, username, loggedIn }: LikedPostsSecti
     /** What's shown under the title. */
     function content() {
         if (isOwn === undefined) return null;
-        if (loading) return <Typography variant="caption" className="section-status">Loading...</Typography>;
+        if (loading) return <div className="liked-posts-list" aria-busy="true" aria-label="Loading liked posts">
+            <PostSkeletons count={2} />
+        </div>;
         if (error && posts.length === 0) return <Typography variant="caption" className="section-status">Couldn't load liked posts.</Typography>;
         if (posts.length === 0) return <Typography variant="caption" className="section-status">No liked posts yet.</Typography>;
 
@@ -60,7 +63,7 @@ export function LikedPostsSection({ isOwn, username, loggedIn }: LikedPostsSecti
                 viewer={isOwn && post.owner === username ? "owner" : loggedIn ? "user" : "guest"}
                 linkToArtist
             />)}
-            {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
+            {loadingMore && <PostSkeleton />}
             {error && posts.length > 0 && <Typography variant="caption" className="section-status">Couldn't load more liked posts.</Typography>}
             {!nextCursor && <Typography variant="label" className="backstage-sr-only">End of liked posts</Typography>}
         </div>;

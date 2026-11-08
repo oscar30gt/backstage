@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "../../../../components/buttons/button";
+import { Skeleton } from "../../../../components/skeleton/skeleton";
 import { Typography } from "../../../../components/typography/typography";
 import { Format } from "../../../../lib/format";
 import { concertHref } from "../../../../lib/routes";
@@ -10,12 +11,21 @@ import type { NextDatesProps } from "./nextDates";
 import "./closeToYou.css";
 
 /**
- * The soonest date of an artist, highlighted. Nothing while there are none.
+ * The soonest date of an artist, highlighted. Nothing if there are none.
  *
  * @example
  * <CloseToYou dates={dates} venues={venues} city={artist.city} />
  */
 export function CloseToYou({ dates, venues, city }: NextDatesProps) {
+
+    if (dates === undefined) return <section className="close-to-you" aria-busy="true" aria-label="Loading the closest date">
+        <div>
+            <Skeleton text="caption" width="6rem" />
+            <Skeleton text="subtitle" width="8rem" />
+            <Skeleton text="caption" width="11rem" />
+        </div>
+        <Skeleton button="small" width="6.5rem" />
+    </section>;
 
     const date = dates[0];
     if (!date) return null;

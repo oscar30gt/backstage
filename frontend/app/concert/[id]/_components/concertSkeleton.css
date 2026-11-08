@@ -1,0 +1,43 @@
+/* Placeholders sized like the parts of the concert they stand for (see the other files here and page.css) */
+
+/* Fills the hero under its gradient, like its picture */
+.concert-hero .concert-hero-skeleton {
+    border: none;
+    inset: 0;
+    position: absolute;
+    z-index: 1;
+}
+
+.concert-actions {
+
+    .concert-actions-main-skeleton,
+    .concert-actions-share-skeleton {
+        height: 40px;
+    }
+
+    .concert-actions-main-skeleton {
+        flex: 1;
+    }
+
+    .concert-actions-share-skeleton {
+        width: 40px;
+    }
+}
+
+.concert-details .concert-details-icon-skeleton {
+    flex-shrink: 0;
+    height: 1rem;
+    width: 1rem;
+}
+
+/* Lines of the description or the biography, as tall as theirs */
+.concert-paragraph-skeleton > .backstage-skeleton[data-text] {
+    --skeleton-line-height: 1.48;
+
+    font-size: 0.82rem;
+}
+
+.concert-map-skeleton {
+    height: 230px;
+    width: 100%;
+}
