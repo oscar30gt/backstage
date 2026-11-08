@@ -1,6 +1,8 @@
 .backstage-post {
     width: 100%;
+    position: relative;
     background-color: var(--post-theme);
+    transition: scale 200ms ease;
     --notch: 1.6rem;
     --post-toolbar-hover-bg: #fff2;
     --post-toolbar-hover-color: var(--post-accent);
@@ -8,7 +10,42 @@
         radial-gradient(circle var(--notch) at 50% -5px, #0000 98%, #000) top / 100% 51% no-repeat,
         radial-gradient(circle var(--notch) at 50% calc(100% + 5px), #0000 98%, #000) bottom / 100% 51% no-repeat;
 
+    /* Lifted out of the page (see `FloatingPost`): its place stays empty */
+    &[data-floating] {
+        visibility: hidden;
+    }
+
+    /* Sinks a little while pressed */
+    &:has(> .post-open:active) {
+        scale: 0.98;
+    }
+
+    /* Covers the whole ticket, so pressing anywhere opens it. The menu stays above it */
+    .post-open {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+
+        /* Inside the edges, which the notches' mask would cut */
+        &:focus-visible {
+            outline: 2px solid var(--post-accent);
+            outline-offset: -6px;
+        }
+    }
+
     .post-toolbar {
+        position: relative;
+        z-index: 1;
+        /* Only its menu is pressed, the rest opens the post */
+        pointer-events: none;
+
+        > * {
+            pointer-events: auto;
+        }
         display: flex;
         justify-content: right;
         height: 2rem;

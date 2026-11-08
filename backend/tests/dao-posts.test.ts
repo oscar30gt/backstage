@@ -33,12 +33,12 @@ const search = (filter: Partial<PostSearch>): Promise<number[]> =>
 
 describe("reads", () => {
 
-    it("finds a post, with every column mapped, its mentions and its number of concerts", async () => {
+    it("finds a post, with every column mapped, its mentions and its concerts by start time", async () => {
         await givenArtistsAndVenue();
         const later = { ...ebroConcert, startTime: "2027-02-01T20:00:00" };
         const id = await givenPost(hugoPost, [later, ebroConcert], ["marco"]);
         const post = await tx(db => PostDAO.findById(db, id));
-        expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concertCount: 2, likeCount: 0, commentCount: 0, liked: false });
+        expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concerts: [2, 1], likeCount: 0, commentCount: 0, liked: false });
         expect(await tx(db => PostDAO.findById(db, id + 1))).toBeNull();
     });
 

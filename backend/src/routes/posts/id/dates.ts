@@ -20,7 +20,7 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const [dates, total] = await Database.transaction(async db => {
         const post = await findPost(db, req.params.id);
         const filter = { post: post.id, venue: null, near: null, startsFrom: null, startsUntil: null };
-        return [await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }), post.concertCount] as const;
+        return [await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }), post.concerts.length] as const;
     });
 
     const page = toPage(dates, pageSize, "id");

@@ -22,8 +22,8 @@ async function givenWorld(): Promise<void> {
     await givenVenues(ebro);
 }
 
-/** What the API should answer about hugoPost, with the given id and number of dates */
-const hugoPostRes = (id: number, dates = 1) => ({
+/** What the API should answer about hugoPost, with the given id and date ids (by default, one date with the id of the post) */
+const hugoPostRes = (id: number, dates = [id]) => ({
     id, title: "Hugo en directo", description: null, bannerUrl: null, themeColor: "#000000", genre: null, ageRating: null,
     commentsEnabled: true, owner: "hugo", creationDate: expect.any(String), mentions: [], dates, likes: 0, comments: 0, liked: false,
 });
@@ -116,7 +116,7 @@ describe("POST /posts", () => {
         const post = {
             id: 1, title: body.title, description: body.description, bannerUrl: body.bannerUrl, themeColor: body.themeColor,
             genre: "indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
-            mentions: ["marco"], dates: 2, likes: 0, comments: 0, liked: false,
+            mentions: ["marco"], dates: [2, 1], likes: 0, comments: 0, liked: false,
         };
         expect(res).toEqual({ status: 201, body: { post } });
         expect((await request("GET", "/posts/1")).body).toEqual({ post });

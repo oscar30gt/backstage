@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { toPostProps } from "../../../../components/post/postProps";
 import { PostViewer, PostWithMenu } from "../../../../components/post/postWithMenu";
 import { Typography } from "../../../../components/typography/typography";
 import type { PostRes } from "../../../../lib/api/types";
-import { toPostProps } from "../_utils/posts";
 import "./artistPosts.css";
 
 /**

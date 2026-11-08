@@ -194,9 +194,9 @@ export type PostRes = {
     mentions: string[];
 
     /**
-     * Number of dates, listed by `API.listPostDates`.
+     * Ids of its dates, by start time. Each one is read by `API.getDate`, all of them by `API.listPostDates`.
      */
-    dates: number;
+    dates: number[];
 
     /**
      * Number of likes, listed by `API.getLikes`.

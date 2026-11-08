@@ -1,7 +1,7 @@
+import { toPostProps } from "../../../../components/post/postProps";
 import { PostWithMenu } from "../../../../components/post/postWithMenu";
 import { Typography } from "../../../../components/typography/typography";
 import { useLikedPosts } from "../_hooks/useLikedPosts";
-import { toPostProps } from "../_utils/posts";
 import "./likedPostsSection.css";
 
 /** Distance from the end of the list, in pixels, at which the next page loads. */
