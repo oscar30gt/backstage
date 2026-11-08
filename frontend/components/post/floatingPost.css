@@ -98,7 +98,8 @@
         opacity: 0.5;
     }
 
-    > a {
+    /* The day and venue, or their lines while they load */
+    > :first-child {
         color: inherit;
         flex: 1;
         min-width: 0;
@@ -129,12 +130,6 @@
 
         flex: 0 0 auto;
     }
-}
-
-/* Stands for a date while they load, just as tall */
-.backstage-floating-post .floating-post-date-skeleton {
-    height: 4rem;
-    margin: 0.375rem 0;
 }
 
 @keyframes backstage-floating-post-blur-in {

@@ -2,6 +2,7 @@ import { SubmitEvent, useEffect, useId, useState } from "react";
 import { Button } from "../../../../../components/buttons/button";
 import { FormError } from "../../../../../components/forms/formError";
 import { Textfield } from "../../../../../components/forms/textfield";
+import { Skeleton } from "../../../../../components/skeleton/skeleton";
 import { Typography } from "../../../../../components/typography/typography";
 import { API } from "../../../../../lib/api/endpoints";
 import type { ArtistRes } from "../../../../../lib/api/types";
@@ -66,7 +67,13 @@ function ArtistProfileForm() {
         }
     }
 
-    if (loading) return <Typography>Loading artist profile...</Typography>;
+    if (loading) return <div className="artist-profile-form-skeleton" aria-busy="true" aria-label="Loading artist profile">
+        <Skeleton textfield />
+        <Skeleton textfield />
+        <Skeleton text="caption" width="4.5rem" />
+        <Skeleton className="artist-profile-biography-skeleton" />
+        <Skeleton button="small" width="7rem" />
+    </div>;
     if (!artist) return <FormError message={error || "Artist profile unavailable."} />;
 
     return <form className="artist-profile-form" onSubmit={save}>

@@ -104,6 +104,20 @@ function FloatingPostDate({ date, venue }: FloatingPostDateProps) {
     </div>;
 }
 
+/**
+ * Placeholder of a date while they load: its day, venue and button.
+ */
+function FloatingPostDateSkeleton() {
+
+    return <div className="floating-post-date">
+        <div>
+            <Skeleton text="subtitle" width="5.5rem" />
+            <Skeleton text="body" width="8rem" />
+        </div>
+        <Skeleton button="small" width="6.5rem" />
+    </div>;
+}
+
 // ---- Floating post ----
 
 /** How the post moves out of the page and back. */
@@ -250,12 +264,12 @@ export function FloatingPost({ postId, title, datesCount, source, width, childre
                 {children}
             </div>
 
-            <section className="floating-post-dates" aria-labelledby={headingId}>
+            <section className="floating-post-dates" aria-labelledby={headingId} aria-busy={dates === undefined || undefined}>
                 <Typography variant="title" bold id={headingId}>All Dates</Typography>
                 {dates === null
                     ? <Typography variant="caption">Couldn't load the dates.</Typography>
                     : dates === undefined
-                        ? Array.from({ length: datesCount }, (_, i) => <Skeleton key={i} className="floating-post-date-skeleton" />)
+                        ? Array.from({ length: datesCount }, (_, i) => <FloatingPostDateSkeleton key={i} />)
                         : dates.map((date) => <FloatingPostDate
                             key={date.id}
                             date={date}

@@ -1,14 +1,19 @@
+/* The ticket's shape, shared with its skeleton (see postSkeleton.css): square, with a notch at the top and bottom */
+.backstage-post,
+.backstage-post-skeleton {
+    --notch: 1.6rem;
+    mask:
+        radial-gradient(circle var(--notch) at 50% -5px, #0000 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at 50% calc(100% + 5px), #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+
 .backstage-post {
     width: 100%;
     position: relative;
     background-color: var(--post-theme);
     transition: scale 200ms ease;
-    --notch: 1.6rem;
     --post-toolbar-hover-bg: #fff2;
     --post-toolbar-hover-color: var(--post-accent);
-    mask:
-        radial-gradient(circle var(--notch) at 50% -5px, #0000 98%, #000) top / 100% 51% no-repeat,
-        radial-gradient(circle var(--notch) at 50% calc(100% + 5px), #0000 98%, #000) bottom / 100% 51% no-repeat;
 
     /* Lifted out of the page (see `FloatingPost`): its place stays empty */
     &[data-floating] {

@@ -3,20 +3,33 @@
  * full height. The notches are cut out with a mask: each half of the ticket is a gradient,
  * transparent within a circle centered on its outer edge.
  */
-.horizontal-ticket {
+.horizontal-ticket,
+.horizontal-ticket-skeleton {
     --notch: 1.1rem;
 
     align-self: center;
-    /* Set from the picture once it's read (see `HorizontalTicket`) */
-    background-color: var(--ticket-tint, #2c2c2e);
     margin-bottom: 1rem;
     mask:
         radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
         radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
     max-width: 700px;
     padding: 0 2.5rem;
-    transition: background-color 300ms ease;
     width: 100%;
+}
+
+/* The picture fills the ticket's height: a square as wide as the ticket between its sides */
+.horizontal-ticket-skeleton {
+
+    .horizontal-ticket-skeleton-picture {
+        aspect-ratio: 1;
+        width: 100%;
+    }
+}
+
+.horizontal-ticket {
+    /* Set from the picture once it's read (see `HorizontalTicket`) */
+    background-color: var(--ticket-tint, #2c2c2e);
+    transition: background-color 300ms ease;
 
     /* Down to the preview, everything takes the ticket's height */
     .backstage-image-picker,

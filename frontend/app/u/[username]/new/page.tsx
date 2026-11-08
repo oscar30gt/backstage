@@ -2,7 +2,6 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { PageStatus } from "../../../../components/layout/pageStatus";
 import { NavigationView } from "../../../../components/navigation/navigationView";
 import { useProfile } from "../../../../hooks/useProfile";
 import type { PostRes } from "../../../../lib/api/types";
@@ -10,6 +9,7 @@ import { concertHref } from "../../../../lib/routes";
 import { useOwnerOnly } from "../_hooks/useOwnerOnly";
 import { DatesStep } from "./_components/datesStep";
 import { DetailsStep } from "./_components/detailsStep";
+import { NewPostSkeleton } from "./_components/newPostSkeleton";
 import { PreviewStep } from "./_components/previewStep";
 import { RequireStep } from "./_components/requireStep";
 import { usePostDraft } from "./_hooks/usePostDraft";
@@ -46,7 +46,7 @@ export default function Page() {
     }
 
     if (!me || !allowed) return <div id="new-post-page">
-        <PageStatus message="Loading..." />
+        <NewPostSkeleton />
     </div>;
 
     return <div id="new-post-page">

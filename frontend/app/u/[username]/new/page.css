@@ -2,7 +2,7 @@
     min-height: 100dvh;
 
     /* The steps reach the bottom edge, where their button sits */
-    .navigation-view-page {
+    :is(.navigation-view-page, .navigation-skeleton-page) {
         padding-bottom: 0;
     }
 

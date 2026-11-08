@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { PageStatus } from "../../../../components/layout/pageStatus";
+import { NavigationSkeleton } from "../../../../components/navigation/navigationSkeleton";
 import { NavigationView } from "../../../../components/navigation/navigationView";
 import { useProfile } from "../../../../hooks/useProfile";
 import { errorMessage } from "../../../../lib/errors";
@@ -20,6 +21,7 @@ import { MetricsSettings } from "./_components/metricsSettings";
 import { PasswordSettings } from "./_components/passwordSettings";
 import { PrivacySettings } from "./_components/privacySettings";
 import { SettingsHome } from "./_components/settingsHome";
+import { SettingsSkeleton } from "./_components/settingsSkeleton";
 import { SettingsContext, useSettingsStore } from "./_hooks/useSettings";
 import "./page.css";
 
@@ -68,8 +70,13 @@ export default function Page() {
 
     const { store: settings, error: settingsError } = useSettingsStore(isOwn);
 
+    // Until everything is loaded, an error takes the place of the page (once loaded, the home page shows it)
     if (!isOwn || !me || !account || !settings) return <div id="settings-page">
-        <PageStatus message="Loading..." error={error || settingsError} />
+        {error || settingsError
+            ? <PageStatus message="" error={error || settingsError} />
+            : <NavigationSkeleton label="Loading settings">
+                <SettingsSkeleton />
+            </NavigationSkeleton>}
     </div>;
 
     return <div id="settings-page">

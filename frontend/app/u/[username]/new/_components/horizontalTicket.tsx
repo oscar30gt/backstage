@@ -1,5 +1,6 @@
 import { CSSProperties } from "react";
 import { ImagePicker } from "../../../../../components/forms/imagePicker";
+import { Skeleton } from "../../../../../components/skeleton/skeleton";
 import "./horizontalTicket.css";
 
 /**
@@ -35,4 +36,18 @@ export function HorizontalTicket({ image, color, onPick }: HorizontalTicketProps
     return <div className="horizontal-ticket" style={color ? { "--ticket-tint": color } as CSSProperties : undefined}>
         <ImagePicker label="Post picture" value={image} onPick={onPick} ratio={1} />
     </div>;
+}
+
+/**
+ * Placeholder of a `HorizontalTicket` while the page loads: the same ticket, with its notches,
+ * and the square picture in the middle a bit lighter.
+ *
+ * @example
+ * <HorizontalTicketSkeleton />
+ */
+export function HorizontalTicketSkeleton() {
+
+    return <Skeleton radius="none" className="horizontal-ticket-skeleton">
+        <div className="horizontal-ticket-skeleton-picture" />
+    </Skeleton>;
 }

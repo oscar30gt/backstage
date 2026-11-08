@@ -9,7 +9,8 @@
     margin-top: 2rem;
     padding: 0.85rem 1rem 0.85rem 1.25rem;
 
-    > a {
+    /* The date, or its lines while it loads */
+    > :first-child {
         color: inherit;
         flex: 1;
         min-width: 0;

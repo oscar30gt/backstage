@@ -6,6 +6,7 @@ import { ListFilterIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../components/avatar/avatar";
 import { Icon } from "../components/icon/icon";
 import { toPostProps } from "../components/post/postProps";
+import { PostSkeletons } from "../components/post/postSkeleton";
 import { PostWithMenu } from "../components/post/postWithMenu";
 import { Typography } from "../components/typography/typography";
 import { useProfile } from "../hooks/useProfile";
@@ -48,6 +49,9 @@ function UserProfileAvatar({ profile }: UserProfileAvatarProps) {
 
 // ---- Page ----
 
+/** Posts that stand in for the feed while it loads, enough to fill the screen. */
+const FEED_SKELETONS = 6;
+
 export default function Page() {
 
     const [profile] = useProfile();
@@ -58,7 +62,9 @@ export default function Page() {
 
     /** What's shown under the header. */
     function content() {
-        if (shown === undefined) return <Typography variant="caption" align="center" className="feed-status">Loading...</Typography>;
+        if (shown === undefined) return <section id="posts" aria-busy="true" aria-label="Loading posts">
+            <PostSkeletons count={FEED_SKELETONS} />
+        </section>;
         if (shown === null) return <Typography variant="caption" align="center" className="feed-status">Couldn't load the posts.</Typography>;
         if (shown.length === 0) return <Typography variant="caption" align="center" className="feed-status">No posts yet.</Typography>;
 

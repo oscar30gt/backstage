@@ -33,7 +33,12 @@
         }
     }
 
-    /* Loading, empty and error messages of the sections */
+    /* Titles of the sections while the profile loads, with the room under them that the titles have */
+    .profile-skeleton-heading {
+        margin-bottom: calc((var(--skeleton-line-height) - 0.8) * 0.5em + 0.75rem);
+    }
+
+    /* Empty and error messages of the sections */
     .section-status {
         margin: 0.5rem 0;
     }

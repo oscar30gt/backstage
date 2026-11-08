@@ -10,7 +10,7 @@ import "./pageStatus.css";
 export interface PageStatusProps {
 
     /**
-     * What's going on, e.g. `"Loading..."` or `"User not found"`. Hidden while there's an `error`.
+     * What's going on, e.g. `"User not found"`. Hidden while there's an `error`.
      */
     message: string;
 
@@ -21,12 +21,13 @@ export interface PageStatusProps {
 }
 
 /**
- * Whole page content while a page can't show its own yet: the `Header` with the logo, and a
- * centered message under it. It goes inside the page's root element, in place of its content.
+ * Whole page content when a page can't show its own: the `Header` with the logo, and a centered
+ * message under it. It goes inside the page's root element, in place of its content. Not for
+ * loading: pages show a skeleton of themselves meanwhile (see `Skeleton`).
  *
  * @example
- * if (profile === undefined) return <div id="profile-page">
- *     <PageStatus message="Loading..." />
+ * if (profile === null) return <div id="profile-page">
+ *     <PageStatus message="User not found" />
  * </div>;
  */
 export function PageStatus({ message, error = "" }: PageStatusProps) {
