@@ -1,4 +1,7 @@
-import { MouseEvent, FocusEvent, useId, useRef } from "react";
+import { useId } from "react";
+import { useSelectOnFocus } from "../../hooks/useSelectOnFocus";
+import { Icon, IconShape } from "../icon/icon";
+import { TextfieldLabel } from "./textfieldLabel";
 import "./textfield.css";
 
 /**
@@ -6,13 +9,19 @@ import "./textfield.css";
  */
 export interface TextfieldHint {
 
-    /** Tabler icon class, e.g. `"ti-circle-check"`. */
-    icon: string;
+    /**
+     * Icon to show, e.g. `CheckmarkCircle02Icon`.
+     */
+    icon: IconShape;
 
-    /** Sets the color: error is red, warn yellow, info blue and success green. */
+    /**
+     * Sets the color: error is red, warn yellow, info blue and success green.
+     */
     level: "error" | "warn" | "info" | "success";
 
-    /** Message shown when hovered. Also read by screen readers as the field's description. */
+    /**
+     * Message shown when hovered. Also read by screen readers as the field's description.
+     */
     text: string;
 }
 
@@ -27,29 +36,39 @@ export interface TextfieldProps {
      */
     label?: string;
 
-    /** Extra classes for the wrapper. */
+    /**
+     * Extra classes for the wrapper.
+     */
     className?: string;
 
-    /** Stops the user from editing it. */
+    /**
+     * Stops the user from editing it.
+     */
     disabled?: boolean;
 
-    /** Hint shown inside the input while it's empty. */
+    /**
+     * Hint shown inside the input while it's empty.
+     */
     placeholder?: string;
 
-    /** Status icon at the end of the field, e.g. whether a username is available. */
+    /**
+     * Status icon at the end of the field, e.g. whether a username is available.
+     */
     hint?: TextfieldHint;
 
+    // ---- Value ----
 
-    // Value
-
-    /** Current value. Pass it together with `onChange` to make it controlled. */
+    /**
+     * Current value. Pass it together with `onChange` to make it controlled.
+     */
     value?: string;
 
-    /** Called with the new value on every change. */
+    /**
+     * Called with the new value on every change.
+     */
     onChange?: (value: string) => void;
 
-
-    // Native input
+    // ---- Native input ----
 
     /**
      * Native input type. The value is always a string:
@@ -59,71 +78,20 @@ export interface TextfieldProps {
      */
     type?: "text" | "password" | "email" | "url" | "number" | "date" | "time";
 
-    /** Lowest number accepted, for `"number"`. */
+    /**
+     * Lowest number accepted, for `"number"`.
+     */
     min?: number;
 
-    /** Highest number accepted, for `"number"`. */
+    /**
+     * Highest number accepted, for `"number"`.
+     */
     max?: number;
 
-    /** Step between accepted numbers, for `"number"`, e.g. `1` for whole ones. Defaults to `"any"`. */
+    /**
+     * Step between accepted numbers, for `"number"`, e.g. `1` for whole ones. Defaults to `"any"`.
+     */
     step?: number;
-}
-
-/**
- * Handlers that select the whole text of an input when it's focused, so it can be replaced
- * right away. Shared by every field.
- *
- * A click that focuses the input would put the caret where it was clicked, undoing the
- * selection: its mouseup is cancelled. Later clicks move the caret as usual.
- *
- * @example
- * const selectOnFocus = useSelectOnFocus();
- * <input {...selectOnFocus} />
- */
-export function useSelectOnFocus() {
-    const focusingClick = useRef(false);
-
-    return {
-        onFocus: (e: FocusEvent<HTMLInputElement>) => e.currentTarget.select(),
-        onMouseDown: (e: MouseEvent<HTMLInputElement>) => { focusingClick.current = document.activeElement !== e.currentTarget; },
-        onMouseUp: (e: MouseEvent<HTMLInputElement>) => {
-            if (focusingClick.current) e.preventDefault();
-            focusingClick.current = false;
-        },
-    };
-}
-
-/**
- * Props of `TextfieldLabel`.
- */
-export interface TextfieldLabelProps {
-
-    /** Id of the input it names. */
-    htmlFor: string;
-
-    /** See `TextfieldProps`. */
-    label?: string;
-
-    /** See `TextfieldProps`. */
-    placeholder: string;
-}
-
-/**
- * Floating label of a field: it draws the placeholder, so it can animate into the label. With
- * both, CSS shows one or the other depending on whether the input is empty. It goes right after
- * the input, inside `.backstage-textfield`. Shared by every field that looks like a `Textfield`.
- */
-export function TextfieldLabel({ htmlFor, label, placeholder }: TextfieldLabelProps) {
-    return <label htmlFor={htmlFor}>
-        {label === ""
-            ? <span className="placeholder">{placeholder}</span>
-            : label && placeholder
-                ? <>
-                    <span className="placeholder">{placeholder}</span>
-                    <span className="label">{label}</span>
-                </>
-                : <span>{label ?? placeholder}</span>}
-    </label>;
 }
 
 /**
@@ -135,7 +103,7 @@ export function TextfieldLabel({ htmlFor, label, placeholder }: TextfieldLabelPr
  *
  * @example
  * <Textfield type="email" label="Email" placeholder="mail@example.com" value={email} onChange={setEmail} />
- * <Textfield label="Username" hint={{ icon: "ti-circle-check", level: "success", text: "Available" }} />
+ * <Textfield label="Username" hint={{ icon: CheckmarkCircle02Icon, level: "success", text: "Available" }} />
  * <Textfield label="" placeholder="Type your full name" value={name} onChange={setName} />
  * <Textfield type="number" placeholder="Min price" min={0} step={1} value={price} onChange={setPrice} />
  * <Textfield type="date" placeholder="Date" value={date} onChange={setDate} />
@@ -188,9 +156,9 @@ export function Textfield({
         <TextfieldLabel htmlFor={id} label={label} placeholder={placeholder} />
 
         {/* Focusable, so keyboard users can open the message too */}
-        {hint && <span className="hint" data-level={hint.level} tabIndex={0}>
-            <i className={`ti ${hint.icon}`} aria-hidden="true" />
-            <span className="hint-text" id={hintId} role="tooltip">{hint.text}</span>
+        {hint && <span className="textfield-hint" data-level={hint.level} tabIndex={0}>
+            <Icon icon={hint.icon} size="s" />
+            <span className="textfield-hint-text" id={hintId} role="tooltip">{hint.text}</span>
         </span>}
     </div>;
 }

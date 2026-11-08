@@ -1,10 +1,11 @@
-'use client';
+"use client";
 
 import { KeyboardEvent, useId, useRef, useState } from "react";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { Icon } from "../icon";
-import { Typography } from "../typography";
-import { TextfieldLabel, useSelectOnFocus } from "./textfield";
+import { useSelectOnFocus } from "../../hooks/useSelectOnFocus";
+import { Icon } from "../icon/icon";
+import { Typography } from "../typography/typography";
+import { TextfieldLabel } from "./textfieldLabel";
 import "./textfield.css";
 import "./combobox.css";
 
@@ -13,10 +14,14 @@ import "./combobox.css";
  */
 export interface ComboboxOption {
 
-    /** What's given to `onChange` when it's picked. Unique among the options. */
+    /**
+     * What's given to `onChange` when it's picked. Unique among the options.
+     */
     value: string;
 
-    /** Text shown, and matched against what's typed. */
+    /**
+     * Text shown, and matched against what's typed.
+     */
     label: string;
 }
 
@@ -25,20 +30,27 @@ export interface ComboboxOption {
  */
 export interface ComboboxProps {
 
-    /** See `TextfieldProps`: name of the field, floating above it once it has a value. */
+    /**
+     * See `TextfieldProps`: name of the field, floating above it once it has a value.
+     */
     label?: string;
 
-    /** See `TextfieldProps`: hint shown inside it while it's empty. */
+    /**
+     * See `TextfieldProps`: hint shown inside it while it's empty.
+     */
     placeholder?: string;
 
-    /** Extra classes for the wrapper. */
+    /**
+     * Extra classes for the wrapper.
+     */
     className?: string;
 
-    /** Stops the user from editing it. */
+    /**
+     * Stops the user from editing it.
+     */
     disabled?: boolean;
 
-
-    // Options
+    // ---- Options ----
 
     /**
      * Options offered. Without `onSearch`, they're filtered by what's typed. With it, they're
@@ -47,19 +59,29 @@ export interface ComboboxProps {
      */
     options: ComboboxOption[];
 
-    /** `value` of the picked option, or `null` for none. */
+    /**
+     * `value` of the picked option, or `null` for none.
+     */
     value: string | null;
 
-    /** Called with the picked option's `value`. */
+    /**
+     * Called with the picked option's `value`.
+     */
     onChange: (value: string) => void;
 
-    /** Called with the text on every change, for options that are looked up elsewhere (e.g. an API). */
+    /**
+     * Called with the text on every change, for options that are looked up elsewhere (e.g. an API).
+     */
     onSearch?: (text: string) => void;
 
-    /** Shows that options are being looked up, e.g. while `onSearch`'s results load. */
+    /**
+     * Shows that options are being looked up, e.g. while `onSearch`'s results load.
+     */
     loading?: boolean;
 
-    /** Shown in the list when no option matches. Defaults to `"No results"`. */
+    /**
+     * Shown in the list when no option matches. Defaults to `"No results"`.
+     */
     emptyText?: string;
 }
 
@@ -79,7 +101,7 @@ function matches(label: string, text: string) {
  *
  * @example
  * <Combobox placeholder="Genre" value={genre} onChange={setGenre}
- *     options={GENRES.map(name => ({ value: name.toLowerCase(), label: name }))} />
+ *     options={GENRES.map((name) => ({ value: name.toLowerCase(), label: name }))} />
  * <Combobox placeholder="Venue" value={venueId} onChange={pickVenue}
  *     options={results} onSearch={search} loading={searching} />
  */
@@ -101,7 +123,7 @@ export function Combobox({
     const selectOnFocus = useSelectOnFocus();
     const input = useRef<HTMLInputElement>(null);
 
-    const selected = options.find(option => option.value === value) ?? null;
+    const selected = options.find((option) => option.value === value) ?? null;
     // What's typed, while the user is editing it. `null` shows the picked option's label
     const [text, setText] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
@@ -109,7 +131,7 @@ export function Combobox({
     const [active, setActive] = useState(0);
 
     // A typed text filters the options, unless the parent already did. The chevron shows them all
-    const shown = text === null || onSearch ? options : options.filter(option => matches(option.label, text));
+    const shown = text === null || onSearch ? options : options.filter((option) => matches(option.label, text));
     const inputText = text ?? selected?.label ?? "";
     const expanded = open && !disabled;
 
@@ -128,7 +150,7 @@ export function Combobox({
 
     /** Leaving it: a text that is exactly an option picks it, any other puts the picked one back. */
     function leave() {
-        const exact = text !== null && options.find(option => option.label.toLowerCase() === text.trim().toLowerCase());
+        const exact = text !== null && options.find((option) => option.label.toLowerCase() === text.trim().toLowerCase());
         if (exact && exact.value !== value) onChange(exact.value);
         setText(null);
         setOpen(false);
@@ -138,7 +160,7 @@ export function Combobox({
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             if (!expanded) setOpen(true);
-            else if (shown.length) setActive(current => (current + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+            else if (shown.length) setActive((current) => (current + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
         } else if (e.key === "Enter" && expanded && shown[active]) {
             // Picks instead of submitting the form
             e.preventDefault();
@@ -168,7 +190,7 @@ export function Combobox({
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={expanded && shown[active] ? `${listId}-${active}` : undefined}
-            onChange={e => type(e.target.value)}
+            onChange={(e) => type(e.target.value)}
             onKeyDown={onKeyDown}
             onBlur={leave}
             {...selectOnFocus}
@@ -179,14 +201,14 @@ export function Combobox({
         {/* Not focusable: the arrows open the list from the input. It keeps the focus in the input */}
         <button
             type="button"
-            className="backstage-combobox-toggle"
+            className="combobox-toggle"
             tabIndex={-1}
             aria-label={expanded ? "Hide options" : "Show options"}
             disabled={disabled}
-            onMouseDown={e => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
                 setText(null);
-                setActive(Math.max(0, options.findIndex(option => option.value === value)));
+                setActive(Math.max(0, options.findIndex((option) => option.value === value)));
                 setOpen(!expanded);
                 input.current?.focus();
             }}
@@ -194,7 +216,7 @@ export function Combobox({
             <Icon icon={ArrowDown01Icon} size="s" />
         </button>
 
-        {expanded && <ul className="backstage-combobox-options backstage-glass" id={listId} role="listbox">
+        {expanded && <ul className="combobox-options backstage-glass" id={listId} role="listbox">
             {shown.map((option, index) => <li
                 key={option.value}
                 id={`${listId}-${index}`}
@@ -202,13 +224,13 @@ export function Combobox({
                 aria-selected={option.value === value}
                 data-active={index === active || undefined}
                 // Before the input's blur, which would close the list first
-                onMouseDown={e => e.preventDefault()}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(option)}
                 onMouseEnter={() => setActive(index)}
             >
                 <Typography variant="label">{option.label}</Typography>
             </li>)}
-            {shown.length === 0 && <li className="backstage-combobox-empty" aria-live="polite">
+            {shown.length === 0 && <li className="combobox-empty" aria-live="polite">
                 <Typography variant="caption">{loading ? "Searching..." : emptyText}</Typography>
             </li>}
         </ul>}

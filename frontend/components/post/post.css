@@ -2,6 +2,8 @@
     width: 100%;
     background-color: var(--post-theme);
     --notch: 1.6rem;
+    --post-toolbar-hover-bg: #fff2;
+    --post-toolbar-hover-color: var(--post-accent);
     mask:
         radial-gradient(circle var(--notch) at 50% 0, #0000 98%, #000) top / 100% 51% no-repeat,
         radial-gradient(circle var(--notch) at 50% 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
@@ -33,7 +35,7 @@
         }
     }
 
-    img {
+    .post-image {
         aspect-ratio: 1;
         width: 100%;
         height: auto;
@@ -79,10 +81,10 @@
             svg {
                 width: 1.75rem;
                 height: 1.75rem;
+            }
 
-                &.liked {
-                    fill: #ff2323;
-                }
+            &.liked svg {
+                color: #ff2323;
             }
         }
     }

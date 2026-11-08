@@ -1,26 +1,55 @@
-'use client';
+"use client";
 
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
-import { IconShape } from "../icon";
-import { HeaderButton } from "../layout/header/headerButton";
-import { Typography } from "../typography";
+import { IconButton } from "../buttons/iconButton";
+import { IconShape } from "../icon/icon";
+import { Typography } from "../typography/typography";
 import "./navigationHeader.css";
+
+/**
+ * A title shown by a `NavigationHeader`.
+ */
+export interface NavigationTitle {
+
+    /**
+     * Path of its page, joined with `/`. Tells the titles apart while they move.
+     */
+    key: string;
+
+    /**
+     * Title of the page.
+     */
+    title: string;
+
+    /**
+     * Whether its page is sliding out.
+     */
+    leaving: boolean;
+}
 
 /**
  * Props of `NavigationHeader`.
  */
 export interface NavigationHeaderProps {
 
-    /** Title of the open page, and of the one leaving during a transition. */
-    titles: { key: string; title: string; leaving: boolean }[];
+    /**
+     * Title of the open page, and of the one leaving during a transition.
+     */
+    titles: NavigationTitle[];
 
-    /** Where the back arrow leads, on the root page. When set, `onBack` isn't used. */
+    /**
+     * Where the back arrow leads, on the root page. When set, `onBack` isn't used.
+     */
     exitHref?: string;
 
-    /** Icon of the button while `exitHref` is set, e.g. `Cancel01Icon`. Defaults to the back arrow. */
+    /**
+     * Icon of the button while `exitHref` is set, e.g. `Cancel01Icon`. Defaults to the back arrow.
+     */
     exitIcon?: IconShape;
 
-    /** Called by the back arrow on any other page. */
+    /**
+     * Called by the back arrow on any other page.
+     */
     onBack: () => void;
 }
 
@@ -31,17 +60,17 @@ export interface NavigationHeaderProps {
 export function NavigationHeader({ titles, exitHref, exitIcon = ArrowLeft01Icon, onBack }: NavigationHeaderProps) {
 
     return <header className="backstage-navigation-header">
-        <HeaderButton
+        <IconButton
             icon={exitHref ? exitIcon : ArrowLeft01Icon}
             label={exitHref && exitIcon !== ArrowLeft01Icon ? "Close" : "Back"}
             href={exitHref}
             onClick={exitHref ? undefined : onBack}
         />
 
-        <div className="backstage-navigation-header-titles">
+        <div className="navigation-header-titles">
             {titles.map(({ key, title, leaving }) => <div
                 key={`title:${key}`}
-                className="backstage-navigation-header-title"
+                className="navigation-header-title"
                 data-leaving={leaving || undefined}
                 aria-hidden={leaving || undefined}
             >

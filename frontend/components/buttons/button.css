@@ -1,12 +1,12 @@
 /*
- * Each variant only sets --background and --color, the base rule paints with them.
+ * Each variant only sets --button-background and --button-color, the base rule paints with them.
  * That way hover and active states work for every variant at once.
  */
 .backstage-button {
     align-items: center;
-    background-color: var(--background);
+    background-color: var(--button-background);
     border: 1px solid #fff2;
-    color: var(--color);
+    color: var(--button-color);
     corner-shape: var(--backstage-corner-shape);
     cursor: pointer;
     display: inline-flex;
@@ -16,87 +16,88 @@
     text-decoration: none;
     transition: background-color 0.3s ease;
     backdrop-filter: blur(16px);
-}
 
-/* Variants */
-.backstage-button[data-style="primary"] {
-    --background: var(--backstage-button-primary-bg);
-    --color: var(--backstage-button-primary-fg);
-}
+    /* ---- Variants ---- */
 
-.backstage-button[data-style="secondary"] {
-    --background: var(--backstage-button-secondary-bg);
-    --color: var(--backstage-button-secondary-fg);
-}
+    &[data-variant="primary"] {
+        --button-background: var(--backstage-button-primary-bg);
+        --button-color: var(--backstage-button-primary-fg);
+    }
 
-/* Destructive variants */
-.backstage-button[data-style="primary"][data-destructive] {
-    --background: var(--backstage-button-primary-destructive-bg);
-    --color: var(--backstage-button-primary-destructive-fg);
-}
+    &[data-variant="secondary"] {
+        --button-background: var(--backstage-button-secondary-bg);
+        --button-color: var(--backstage-button-secondary-fg);
+    }
 
-.backstage-button[data-style="secondary"][data-destructive] {
-    --background: var(--backstage-button-secondary-destructive-bg);
-    --color: var(--backstage-button-secondary-destructive-fg);
-}
+    &[data-variant="primary"][data-destructive] {
+        --button-background: var(--backstage-button-primary-destructive-bg);
+        --button-color: var(--backstage-button-primary-destructive-fg);
+    }
 
-/* Sizes: all fit their content, `data-fill` makes any of them take the full width */
-.backstage-button[data-size="small"] {
-    padding: 0.25rem 0.5rem;
-    font-size: 0.85rem;
-    font-weight: 800;
-    border-radius: 8px;
-    width: fit-content;
-}
+    &[data-variant="secondary"][data-destructive] {
+        --button-background: var(--backstage-button-secondary-destructive-bg);
+        --button-color: var(--backstage-button-secondary-destructive-fg);
+    }
 
-.backstage-button[data-size="medium"] {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.9rem;
-    font-weight: 800;
-    border-radius: 10px;
-    width: fit-content;
-}
+    /* ---- Sizes: all fit their content, `data-fill` makes any of them take the full width ---- */
 
-.backstage-button[data-size="large"] {
-    padding: 0.7rem 0.9rem;
-    font-size: 1rem;
-    font-weight: 800;
-    border-radius: 12px;
-    width: fit-content;
-}
+    &[data-size="small"] {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 800;
+        border-radius: 8px;
+        width: fit-content;
+    }
 
-.backstage-button[data-fill] {
-    width: 100%;
-}
+    &[data-size="medium"] {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+        font-weight: 800;
+        border-radius: 10px;
+        width: fit-content;
+    }
 
-/* The text takes the size of each button size above */
-.backstage-button > .backstage-typography {
-    font-size: inherit;
-}
+    &[data-size="large"] {
+        padding: 0.7rem 0.9rem;
+        font-size: 1rem;
+        font-weight: 800;
+        border-radius: 12px;
+        width: fit-content;
+    }
 
-/* Icon, slightly bigger than the text */
-.backstage-button i {
-    font-size: 1.15em;
-    line-height: 1;
-}
+    &[data-fill] {
+        width: 100%;
+    }
 
-/* States: darken the variant's own background */
-.backstage-button:hover {
-    background-color: color-mix(in srgb, var(--background) 90%, black);
-}
+    /* The text takes the size of each button size above */
+    > .backstage-typography {
+        font-size: inherit;
+    }
 
-.backstage-button:active {
-    background-color: color-mix(in srgb, var(--background) 80%, black);
-}
+    /* Icon, slightly bigger than the text */
+    > .backstage-icon {
+        --icon-size: 1.15em;
+    }
 
-.backstage-button:focus-visible {
-    outline: 2px solid var(--border);
-    outline-offset: 2px;
-}
+    /* ---- States: darken the variant's own background ---- */
 
-.backstage-button:disabled,
-.backstage-button[aria-disabled="true"] {
-    opacity: 0.5;
-    cursor: not-allowed;
-    pointer-events: none;
+    &:hover {
+        background-color: color-mix(in srgb, var(--button-background) 90%, black);
+    }
+
+    &:active {
+        background-color: color-mix(in srgb, var(--button-background) 80%, black);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 2px;
+    }
+
+    &:disabled,
+    &[aria-disabled="true"] {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
 }

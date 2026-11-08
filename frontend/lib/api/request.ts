@@ -30,13 +30,24 @@ export type Auth = "required" | "optional" | "none";
 /** A query parameter. Lists are sent comma separated, and `undefined` or `null` ones are left out. */
 export type QueryValue = string | number | boolean | string[] | null | undefined;
 
-/** Options of `request`. */
+/**
+ * Options of `request`.
+ */
 export interface RequestOptions {
-    /** Query parameters, with the names the API uses. */
+
+    /**
+     * Query parameters, with the names the API uses.
+     */
     query?: Record<string, QueryValue>;
-    /** Sent as JSON. */
+
+    /**
+     * Sent as JSON.
+     */
     body?: unknown;
-    /** Whether to send the session token. Defaults to `"none"`. */
+
+    /**
+     * Whether to send the session token. Defaults to `"none"`.
+     */
     auth?: Auth;
 }
 

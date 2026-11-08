@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import "./slideStage.css";
 
 /**
@@ -13,14 +14,20 @@ export type SlidePhase = "enter" | "leave" | "still";
  */
 export interface SlideStageProps {
 
-    /** Which way its `SlideItem`s move. */
+    /**
+     * Which way its `SlideItem`s move.
+     */
     phase: SlidePhase;
 
-    /** Extra classes for the wrapper. */
+    /**
+     * Extra classes for the wrapper.
+     */
     className?: string;
 
-    /** Content of the stage, with `SlideItem`s anywhere inside. */
-    children?: React.ReactNode;
+    /**
+     * Content of the stage, with `SlideItem`s anywhere inside.
+     */
+    children?: ReactNode;
 }
 
 /**

@@ -13,6 +13,7 @@ import "./headerLogo.css";
  * <HeaderLogo />
  */
 export function HeaderLogo() {
+
     return <Link href="/" className="backstage-header-logo">
         <Image src={logoSmall} height={48} alt="Backstage" />
     </Link>;

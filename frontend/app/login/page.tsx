@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
@@ -6,18 +6,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import logo from "../../assets/logo/logo.png";
 import { SlideStage } from "../../components/animation/slideStage";
-import { AuthUser } from "../../lib/supabase/authentication";
 import type { UserRes } from "../../lib/api/types";
-import { Typewriter } from "./components/typewriter";
-import { useStepTransition } from "./hooks/useStepTransition";
-import { useProviderReturn } from "./hooks/useProviderReturn";
-import { displayName, EMPTY_PROFILE, firstName, ProfileForm, Step, StepUrl } from "./flow";
-import { WelcomeStep } from "./steps/welcomeStep";
-import { LogInStep } from "./steps/logInStep";
-import { SignUpCredentialsStep } from "./steps/signUpCredentialsStep";
-import { SignUpProfileStep } from "./steps/signUpProfileStep";
-import { SignUpGenresStep } from "./steps/signUpGenresStep";
-import { DoneStep } from "./steps/doneStep";
+import { AuthUser } from "../../lib/supabase/authentication";
+import { DoneStep } from "./_components/doneStep";
+import { LogInStep } from "./_components/logInStep";
+import { SignUpCredentialsStep } from "./_components/signUpCredentialsStep";
+import { SignUpGenresStep } from "./_components/signUpGenresStep";
+import { SignUpProfileStep } from "./_components/signUpProfileStep";
+import { Typewriter } from "./_components/typewriter";
+import { WelcomeStep } from "./_components/welcomeStep";
+import { useProviderReturn } from "./_hooks/useProviderReturn";
+import { useStepTransition } from "./_hooks/useStepTransition";
+import { displayName, EMPTY_PROFILE, firstName, ProfileForm, Step, StepUrl } from "./_utils/flow";
 import "./page.css";
 
 /**
@@ -45,10 +45,11 @@ import "./page.css";
  * username typed is lost).
  *
  * The page keeps the profile being filled in and decides which screen to show. Each screen
- * (see `steps/`) handles its own form, validation and requests. Moving between screens
+ * (see `_components/`) handles its own form, validation and requests. Moving between screens
  * slides the old items out and unwrites the title before the new ones come in.
  */
-export default function LoginPage() {
+export default function Page() {
+
     const router = useRouter();
     const [form, setForm] = useState<ProfileForm>(EMPTY_PROFILE);
     const update = (patch: Partial<ProfileForm>) => setForm((current) => ({ ...current, ...patch }));
@@ -202,17 +203,17 @@ export default function LoginPage() {
         }
     }
 
-    return <main id="login-form">
-        <Link href="/" className="home-link">
-            <Image src={logo} alt="Backstage home" width={388} height={75} priority />
-        </Link>
-        <Typewriter text={title} animate={phase !== "still"} />
+    return <div id="login-page">
+        <main>
+            <Link href="/" className="home-link">
+                <Image src={logo} alt="Backstage home" width={388} height={75} priority />
+            </Link>
+            <Typewriter text={title} animate={phase !== "still"} />
 
-        {/* A new key per step remounts the stage, so its items slide in again */}
-        {step && (
-            <SlideStage key={step} phase={phase}>
+            {/* A new key per step remounts the stage, so its items slide in again */}
+            {step && <SlideStage key={step} phase={phase}>
                 {renderStep()}
-            </SlideStage>
-        )}
-    </main>;
+            </SlideStage>}
+        </main>
+    </div>;
 }

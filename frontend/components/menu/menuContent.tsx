@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { KeyboardEvent, ReactNode, useEffect, useRef } from "react";
 import { useMenu } from "./menuContext";
@@ -9,13 +9,19 @@ import "./menuContent.css";
  */
 export interface MenuContentProps {
 
-    /** The `Menu.Item`s, top to bottom. */
+    /**
+     * The `Menu.Item`s, top to bottom.
+     */
     children: ReactNode;
 
-    /** Which edge of the trigger it lines up with: `"end"` (the default) opens leftwards, `"start"` rightwards. */
+    /**
+     * Which edge of the trigger it lines up with: `"end"` (the default) opens leftwards, `"start"` rightwards.
+     */
     align?: "start" | "end";
 
-    /** Extra classes for the panel. */
+    /**
+     * Extra classes for the panel.
+     */
     className?: string;
 }
 

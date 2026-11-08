@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { createContext, RefObject, useContext } from "react";
 
@@ -7,23 +7,38 @@ import { createContext, RefObject, useContext } from "react";
  */
 export interface MenuState {
 
-    /** Whether the content is shown. */
+    /**
+     * Whether the content is shown.
+     */
     open: boolean;
 
-    /** Opens or closes it, leaving the focus where it is. */
+    /**
+     * Opens or closes it, leaving the focus where it is.
+     */
     setOpen: (open: boolean) => void;
 
-    /** Closes it and gives the focus back to the trigger. */
+    /**
+     * Closes it and gives the focus back to the trigger.
+     */
     close: () => void;
 
-    /** The trigger's element, to give the focus back to it. */
+    /**
+     * The trigger's element, to give the focus back to it.
+     */
     triggerRef: RefObject<HTMLElement | null>;
 
-    /** Ids that link the trigger and the content for assistive tech. */
+    /**
+     * Id of the trigger, that names the content for assistive tech.
+     */
     triggerId: string;
+
+    /**
+     * Id of the content, that the trigger points to for assistive tech.
+     */
     contentId: string;
 }
 
+/** Shares the state of a `Menu.Root` with its parts, see `useMenu`. */
 export const MenuContext = createContext<MenuState | null>(null);
 
 /**

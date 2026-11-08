@@ -7,40 +7,40 @@
     --backstage-navigation-easing: cubic-bezier(0.32, 0.72, 0, 1);
     /* Space at the sides of the pages; they slide in from the very edge */
     --backstage-navigation-gutter: 0.5rem;
-}
 
-.backstage-navigation-view-pages {
-    display: grid;
-    overflow-x: clip;
-    /* It's the page's `main`: the pages have their own gutter, so not the one of every `main` */
-    padding: 0;
-}
-
-.backstage-navigation-view-page {
-    background-color: var(--backstage-background);
-    grid-area: 1 / 1;
-    min-width: 0;
-    padding: 0 var(--backstage-navigation-gutter) 4rem;
-}
-
-/* Forward: the new page slides over the old one, which drifts left and fades */
-.backstage-navigation-view[data-direction="forward"] .backstage-navigation-view-page {
-    animation: backstage-navigation-push-in var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
-    z-index: 1;
-
-    &[data-leaving] {
-        animation-name: backstage-navigation-push-out;
-        z-index: 0;
+    .navigation-view-pages {
+        display: grid;
+        overflow-x: clip;
+        /* It's the page's `main`: the pages have their own gutter, so not the one of every `main` */
+        padding: 0;
     }
-}
 
-/* Back: the same, reversed. The closed page stays on top while it slides away */
-.backstage-navigation-view[data-direction="back"] .backstage-navigation-view-page {
-    animation: backstage-navigation-pop-in var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
+    .navigation-view-page {
+        background-color: var(--backstage-background);
+        grid-area: 1 / 1;
+        min-width: 0;
+        padding: 0 var(--backstage-navigation-gutter) 4rem;
+    }
 
-    &[data-leaving] {
-        animation-name: backstage-navigation-pop-out;
+    /* Forward: the new page slides over the old one, which drifts left and fades */
+    &[data-direction="forward"] .navigation-view-page {
+        animation: backstage-navigation-push-in var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
         z-index: 1;
+
+        &[data-leaving] {
+            animation-name: backstage-navigation-push-out;
+            z-index: 0;
+        }
+    }
+
+    /* Back: the same, reversed. The closed page stays on top while it slides away */
+    &[data-direction="back"] .navigation-view-page {
+        animation: backstage-navigation-pop-in var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
+
+        &[data-leaving] {
+            animation-name: backstage-navigation-pop-out;
+            z-index: 1;
+        }
     }
 }
 
@@ -69,7 +69,7 @@
  * when it ends just like with the slides.
  */
 @media (prefers-reduced-motion: reduce) {
-    .backstage-navigation-view[data-direction] .backstage-navigation-view-page {
+    .backstage-navigation-view[data-direction] .navigation-view-page {
         animation: backstage-navigation-fade-in 150ms ease both;
 
         &[data-leaving] {

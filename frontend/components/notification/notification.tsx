@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
 import { AnimationEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../buttons/button";
-import { Icon, IconShape } from "../icon";
-import { Typography } from "../typography";
+import { Icon, IconShape } from "../icon/icon";
+import { Typography } from "../typography/typography";
 import "./notification.css";
 
 /**
@@ -11,13 +11,19 @@ import "./notification.css";
  */
 export interface NotificationButton {
 
-    /** Text shown inside it. */
+    /**
+     * Text shown inside it.
+     */
     label: string;
 
-    /** `"primary"` is solid, `"secondary"` is grey. Defaults to `"primary"`. */
-    hierarchy?: "primary" | "secondary";
+    /**
+     * `"primary"` is solid, `"secondary"` is grey, as in `Button`. Defaults to `"primary"`.
+     */
+    variant?: "primary" | "secondary";
 
-    /** Called when pressed, right before the notification closes. */
+    /**
+     * Called when pressed, right before the notification closes.
+     */
     onClick?: () => void;
 }
 
@@ -26,16 +32,24 @@ export interface NotificationButton {
  */
 export interface NotificationProps {
 
-    /** Message shown. */
+    /**
+     * Message shown.
+     */
     label: string;
 
-    /** Icon shown before the message, e.g. `UnavailableIcon`. */
+    /**
+     * Icon shown before the message, e.g. `UnavailableIcon`.
+     */
     icon?: IconShape;
 
-    /** Paints it red, for errors and things that can't be undone. It also stays longer. */
+    /**
+     * Paints it red, for errors and things that can't be undone. It also stays longer.
+     */
     destructive?: boolean;
 
-    /** Buttons under the message. Two go side by side, any other number one under another. */
+    /**
+     * Buttons under the message. Two go side by side, any other number one under another.
+     */
     buttons?: NotificationButton[];
 
     /**
@@ -66,7 +80,7 @@ export interface NotificationProps {
  * {confirming && <Notification
  *     label="Are you sure you want to log out?"
  *     modal
- *     buttons={[{ label: "Cancel", hierarchy: "secondary" }, { label: "Log Out", onClick: logOut }]}
+ *     buttons={[{ label: "Cancel", variant: "secondary" }, { label: "Log Out", onClick: logOut }]}
  *     onClose={() => setConfirming(false)}
  * />}
  */
@@ -103,16 +117,16 @@ export function Notification({ label, icon, destructive = false, buttons = [], m
     }
 
     const content = <>
-        <div className="label">
+        <div className="notification-label">
             {icon && <Icon icon={icon} />}
             <Typography variant="label" id={labelId}>{label}</Typography>
         </div>
-        {buttons.length > 0 && <div className="buttons" data-layout={buttons.length === 2 ? "row" : "column"}>
+        {buttons.length > 0 && <div className="notification-buttons" data-layout={buttons.length === 2 ? "row" : "column"}>
             {buttons.map((button, index) => <Button
                 key={index}
                 size="large"
                 label={button.label}
-                style={button.hierarchy ?? "primary"}
+                variant={button.variant ?? "primary"}
                 fill
                 onClick={() => press(button)}
             />)}

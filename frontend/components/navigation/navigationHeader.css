@@ -7,32 +7,32 @@
     height: 64px;
     margin: 0;
     padding: 0.75rem var(--backstage-navigation-gutter, 1rem);
-}
 
-/* Both titles share one cell during a transition */
-.backstage-navigation-header-titles {
-    display: grid;
-    min-width: 0;
-    overflow: hidden;
-}
-
-.backstage-navigation-header-title {
-    grid-area: 1 / 1;
-    min-width: 0;
-
-    > .backstage-typography {
+    /* Both titles share one cell during a transition */
+    .navigation-header-titles {
+        display: grid;
+        min-width: 0;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+    }
+
+    .navigation-header-title {
+        grid-area: 1 / 1;
+        min-width: 0;
+
+        > .backstage-typography {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
     }
 }
 
 /* The titles move like the pages (see navigationView.css), a shorter way and fading */
-.backstage-navigation-view[data-direction] .backstage-navigation-header-title {
+.backstage-navigation-view[data-direction] .navigation-header-title {
     animation: var(--backstage-navigation-duration) var(--backstage-navigation-easing) both;
 }
 
-.backstage-navigation-view[data-direction="forward"] .backstage-navigation-header-title {
+.backstage-navigation-view[data-direction="forward"] .navigation-header-title {
     animation-name: backstage-navigation-title-from-right;
 
     &[data-leaving] {
@@ -40,7 +40,7 @@
     }
 }
 
-.backstage-navigation-view[data-direction="back"] .backstage-navigation-header-title {
+.backstage-navigation-view[data-direction="back"] .navigation-header-title {
     animation-name: backstage-navigation-title-from-left;
 
     &[data-leaving] {
@@ -69,7 +69,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .backstage-navigation-view[data-direction] .backstage-navigation-header-title {
+    .backstage-navigation-view[data-direction] .navigation-header-title {
         animation: backstage-navigation-fade-in 150ms ease both;
 
         &[data-leaving] {

@@ -1,55 +1,46 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ListFilterIcon, Search01Icon } from "@hugeicons/core-free-icons";
-import { Avatar } from "../components/avatar";
-import { Icon } from "../components/icon";
-import { Header } from "../components/layout/header/header";
-import { HeaderSpacer } from "../components/layout/header/headerSpacer";
-import { Typography } from "../components/typography";
+import { Avatar } from "../components/avatar/avatar";
+import { Icon } from "../components/icon/icon";
+import { Post, PostProps } from "../components/post/post";
+import { Typography } from "../components/typography/typography";
 import { useProfile } from "../hooks/useProfile";
 import type { UserRes } from "../lib/api/types";
 import "./page.css";
-import { Post, PostProps } from "../components/post/post";
+
+// ---- User avatar ----
+
+/**
+ * Props of `UserProfileAvatar`.
+ */
+export interface UserProfileAvatarProps {
+
+    /**
+     * Profile of the logged in user, `null` when logged out, or `undefined` while loading.
+     */
+    profile: UserRes | null | undefined;
+}
 
 /**
  * Avatar placed on top of the home page, which is a link to the user's profile,
  * or to the login page when not logged in.
  */
-function UserProfileAvatar({ profile }: { profile: UserRes | null | undefined; }) {
+function UserProfileAvatar({ profile }: UserProfileAvatarProps) {
+
     // While loading it isn't a link yet, so nobody lands on login by mistake
     if (profile === undefined) return <Avatar user={undefined} />;
 
     // Not logged in
-    if (profile === null) return (
-        <Link href="/login" aria-label="Log in">
-            <Avatar user={null} />
-        </Link>
-    );
+    if (profile === null) return <Link href="/login" aria-label="Log in">
+        <Avatar user={null} />
+    </Link>;
 
     // Logged in
-    return (
-        <Link href={`/u/${profile.username}`} aria-label="Go to profile">
-            <Avatar user={profile} />
-        </Link>
-    );
-}
-
-/**
- * Search field and filters button, which stay on top while scrolling the feed.
- * They don't do anything yet.
- */
-function FeedSearch() {
-    return <div className="feed-search" role="search">
-        <label className="search-field backstage-glass">
-            <Icon icon={Search01Icon} />
-            <input type="search" enterKeyHint="search" placeholder="Shows in Spain, Pop..." aria-label="Search shows" />
-        </label>
-        <button type="button" className="filter-button backstage-glass" aria-label="Filters" title="Filters">
-            <Icon icon={ListFilterIcon} />
-        </button>
-    </div>;
+    return <Link href={`/u/${profile.username}`} aria-label="Go to profile">
+        <Avatar user={profile} />
+    </Link>;
 }
 
 // ---- Mock data to try the UI ----
@@ -67,7 +58,6 @@ const MOCK_POSTS: PostProps[] = Array.from({ length: 20 }, (_, i) => ({
     likesCount: 4012,
     sharesCount: 222,
 }));
-
 
 // ---- Page ----
 

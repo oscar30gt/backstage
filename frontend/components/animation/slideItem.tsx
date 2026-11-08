@@ -1,10 +1,10 @@
-import { CSSProperties } from "react";
+import { CSSProperties, ReactNode } from "react";
 import "./slideItem.css";
 
 /**
  * Longest time, in milliseconds, a `SlideStage` takes to slide all its items out:
  * the maximum stagger delay plus the slide out duration.
- * Keep it in sync with the leave animation in `slide.css`.
+ * Keep it in sync with the leave animation in slideItem.css.
  */
 export const SLIDE_LEAVE_TOTAL_MS = 600 + 500;
 
@@ -19,11 +19,15 @@ export interface SlideItemProps {
      */
     index: number;
 
-    /** Extra classes for the wrapper. */
+    /**
+     * Extra classes for the wrapper.
+     */
     className?: string;
 
-    /** Content that slides. */
-    children?: React.ReactNode;
+    /**
+     * Content that slides.
+     */
+    children?: ReactNode;
 }
 
 /**

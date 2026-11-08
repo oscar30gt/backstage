@@ -1,0 +1,33 @@
+.profile-identity {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.5rem;
+    width: 100%;
+
+    .backstage-avatar {
+        width: 6rem;
+    }
+
+    .identity-name {
+        margin: 1rem 0 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .identity-username {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    /* Artists get a bigger picture and name */
+    &[data-artist] {
+        .backstage-avatar {
+            width: 9rem;
+        }
+
+        .identity-name {
+            font-size: clamp(2.25rem, 10vw, 3.25rem);
+        }
+    }
+}

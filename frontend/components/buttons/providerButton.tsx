@@ -18,7 +18,7 @@ const googleSans = Google_Sans({
     fallback: ["Roboto", "Arial", "sans-serif"],
 });
 
-/** 
+/**
  * What changes between providers. Colors live in providerButton.css, under `data-provider`.
  */
 const PRESETS = {
@@ -28,28 +28,28 @@ const PRESETS = {
     google: { text: "Continue with Google", logo: googleLogo, fontClass: googleSans.className },
 };
 
-/** 
- * Props of `ProviderButton`. 
+/**
+ * Props of `ProviderButton`.
  */
 export interface ProviderButtonProps {
 
-    /** 
-     * External account it logs in with. Sets its logo, text, colors and font. 
+    /**
+     * External account it logs in with. Sets its logo, text, colors and font.
      */
     provider: keyof typeof PRESETS;
-    
+
     /**
-     *  Called when clicked.
+     * Called when clicked.
      */
     onClick?: () => void;
-    
-    /** 
+
+    /**
      * Greys it out and stops it from being clicked.
      */
     disabled?: boolean;
-    
-    /** 
-     * Extra classes for the button. 
+
+    /**
+     * Extra classes for the button.
      */
     className?: string;
 }

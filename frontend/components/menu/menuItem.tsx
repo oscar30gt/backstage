@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Icon, IconShape } from "../icon";
-import { Typography } from "../typography";
+import { Icon, IconShape } from "../icon/icon";
+import { Typography } from "../typography/typography";
 import { useMenu } from "./menuContext";
 import "./menuItem.css";
 
@@ -10,16 +10,24 @@ import "./menuItem.css";
  */
 export interface MenuItemProps {
 
-    /** Text of the item. */
+    /**
+     * Text of the item.
+     */
     children: string;
 
-    /** Icon shown before the text, e.g. `SentIcon`. */
+    /**
+     * Icon shown before the text, e.g. `SentIcon`.
+     */
     icon?: IconShape;
 
-    /** Called when picked. The menu closes first. */
+    /**
+     * Called when picked. The menu closes first.
+     */
     onSelect?: () => void;
 
-    /** Greys it out, and it can't be picked or reached with the arrows. */
+    /**
+     * Greys it out, and it can't be picked or reached with the arrows.
+     */
     disabled?: boolean;
 }
 

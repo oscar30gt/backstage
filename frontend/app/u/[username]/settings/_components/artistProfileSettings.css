@@ -1,0 +1,22 @@
+.artist-profile-form {
+
+    .artist-profile-label {
+        color: var(--backstage-textfield-placeholder);
+        font-size: 0.8125rem;
+    }
+
+    .artist-profile-biography {
+        background: transparent;
+        border: 1px solid var(--backstage-textfield-border);
+        border-radius: 0.75rem;
+        color: var(--backstage-primary);
+        font: inherit;
+        min-height: 10rem;
+        padding: 0.75rem;
+        resize: vertical;
+    }
+
+    .artist-profile-saved {
+        color: var(--backstage-color-success);
+    }
+}

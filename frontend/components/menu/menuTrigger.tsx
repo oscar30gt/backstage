@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { Children, cloneElement, HTMLAttributes, MouseEvent, ReactElement, Ref, useEffect } from "react";
 import { useMenu } from "./menuContext";
@@ -13,7 +13,7 @@ export interface MenuTriggerProps {
 
     /**
      * A single element the trigger adds its handlers and attributes to: an HTML element
-     * (e.g. `<button>`), or a component that passes its props and `ref` on to one (e.g. `HeaderButton`).
+     * (e.g. `<button>`), or a component that passes its props and `ref` on to one (e.g. `IconButton`).
      */
     children: ReactElement<TriggerChildProps>;
 }

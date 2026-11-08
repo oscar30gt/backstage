@@ -1,0 +1,24 @@
+import type { PostProps } from "../../../../components/post/post";
+import type { PostRes } from "../../../../lib/api/types";
+
+/**
+ * Props of the `Post` that shows a post from the backend.
+ *
+ * @param post the post, as the backend gives it.
+ * @param author name shown on the ticket, e.g. the artist's.
+ */
+export function toPostProps(post: PostRes, author: string): PostProps {
+    return {
+        postId: post.id,
+        imageUrl: post.bannerUrl ?? "",
+        theme: post.themeColor,
+        title: post.title,
+        author,
+        datesCount: post.dates,
+        commentsEnabled: post.commentsEnabled,
+        commentsCount: post.comments,
+        liked: post.liked,
+        likesCount: post.likes,
+        sharesCount: 0,
+    };
+}

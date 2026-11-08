@@ -6,7 +6,7 @@ import { MenuTrigger } from "./menuTrigger";
 /**
  * Dropdown menu of actions, one level deep, that any element can open. Built from parts:
  * - `Menu.Root` holds the state and wraps the rest.
- * - `Menu.Trigger` wraps the element that opens it (e.g. a `<button>`, or a `HeaderButton`).
+ * - `Menu.Trigger` wraps the element that opens it (e.g. a `<button>`, or a `IconButton`).
  * - `Menu.Content` is the panel, with a `Menu.Item` per action.
  *
  * @example

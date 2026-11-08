@@ -7,68 +7,68 @@
     min-height: 2.75rem;
     position: relative;
     width: 100%;
-}
 
-.backstage-toggle-label {
-    flex: 1;
-    min-width: 0;
-}
+    &[data-disabled] {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
 
-/* The real checkbox: invisible, but still focusable and read by screen readers */
-.backstage-toggle input {
-    margin: 0;
-    opacity: 0;
-    pointer-events: none;
-    position: absolute;
-}
+    .toggle-label {
+        flex: 1;
+        min-width: 0;
+    }
 
-/* Pill the knob slides in */
-.backstage-toggle-track {
-    background-color: var(--backstage-toggle-off-bg);
-    border-radius: 999px;
-    flex-shrink: 0;
-    height: 1.5rem;
-    position: relative;
-    transition: background-color 200ms ease;
-    width: 2.5rem;
-
-    &::before {
-        background-color: var(--backstage-toggle-off-knob);
-        border-radius: 50%;
-        content: "";
-        height: 1.125rem;
-        left: 0.1875rem;
+    /* The real checkbox: invisible, but still focusable and read by screen readers */
+    input {
+        margin: 0;
+        opacity: 0;
+        pointer-events: none;
         position: absolute;
-        top: 0.1875rem;
-        transition:
-            background-color 200ms ease,
-            transform 250ms cubic-bezier(0.4, 0, 0, 1.3);
-        width: 1.125rem;
     }
-}
 
-.backstage-toggle input:checked + .backstage-toggle-track {
-    background-color: var(--backstage-toggle-on-bg);
+    /* Pill the knob slides in */
+    .toggle-track {
+        background-color: var(--backstage-toggle-off-bg);
+        border-radius: 999px;
+        flex-shrink: 0;
+        height: 1.5rem;
+        position: relative;
+        transition: background-color 200ms ease;
+        width: 2.5rem;
 
-    &::before {
-        background-color: var(--backstage-toggle-on-knob);
-        transform: translateX(1rem);
+        &::before {
+            background-color: var(--backstage-toggle-off-knob);
+            border-radius: 50%;
+            content: "";
+            height: 1.125rem;
+            left: 0.1875rem;
+            position: absolute;
+            top: 0.1875rem;
+            transition:
+                background-color 200ms ease,
+                transform 250ms cubic-bezier(0.4, 0, 0, 1.3);
+            width: 1.125rem;
+        }
     }
-}
 
-.backstage-toggle input:focus-visible + .backstage-toggle-track {
-    outline: 2px solid var(--backstage-primary);
-    outline-offset: 2px;
-}
+    input:checked + .toggle-track {
+        background-color: var(--backstage-toggle-on-bg);
 
-.backstage-toggle[data-disabled] {
-    cursor: not-allowed;
-    opacity: 0.5;
+        &::before {
+            background-color: var(--backstage-toggle-on-knob);
+            transform: translateX(1rem);
+        }
+    }
+
+    input:focus-visible + .toggle-track {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 2px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .backstage-toggle-track,
-    .backstage-toggle-track::before {
+    .backstage-toggle .toggle-track,
+    .backstage-toggle .toggle-track::before {
         transition: none;
     }
 }

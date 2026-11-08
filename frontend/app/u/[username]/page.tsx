@@ -1,79 +1,58 @@
-'use client';
+"use client";
 
 import { useParams } from "next/navigation";
 import { Add01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
+import { IconButton } from "../../../components/buttons/iconButton";
 import { FormError } from "../../../components/forms/formError";
 import { Header } from "../../../components/layout/header/header";
-import { HeaderButton } from "../../../components/layout/header/headerButton";
 import { HeaderLogo } from "../../../components/layout/header/headerLogo";
 import { HeaderSpacer } from "../../../components/layout/header/headerSpacer";
-import { TabView } from "../../../components/tabView";
-import { Typography } from "../../../components/typography";
+import { PageStatus } from "../../../components/layout/pageStatus";
+import { TabView } from "../../../components/tabView/tabView";
+import { Typography } from "../../../components/typography/typography";
 import { useProfile } from "../../../hooks/useProfile";
 import type { ArtistRes, UserRes } from "../../../lib/api/types";
-import { AboutArtist } from "./components/aboutArtist";
-import { ArtistPosts } from "./components/artistPosts";
-import { FollowButton } from "./components/followButton";
-import { FollowingSection } from "./components/followingSection";
-import { LikedPostsSection } from "./components/likedPostsSection";
-import { CloseToYou, NextDates } from "./components/nextDates";
-import { ProfileIdentity } from "./components/profileIdentity";
-import { ProfileMenu } from "./components/profileMenu";
-import { useArtistPosts } from "./hooks/useArtistPosts";
-import { useArtistProfile } from "./hooks/useArtistProfile";
-import { useFollowArtist } from "./hooks/useFollowArtist";
-import { useScrollTint } from "./hooks/useScrollTint";
-import { useUpcomingDates } from "./hooks/useUpcomingDates";
+import { AboutArtist } from "./_components/aboutArtist";
+import { ArtistPosts } from "./_components/artistPosts";
+import { CloseToYou } from "./_components/closeToYou";
+import { FollowButton } from "./_components/followButton";
+import { FollowingSection } from "./_components/followingSection";
+import { LikedPostsSection } from "./_components/likedPostsSection";
+import { NextDates } from "./_components/nextDates";
+import { ProfileIdentity } from "./_components/profileIdentity";
+import { ProfileMenu } from "./_components/profileMenu";
+import { useArtistPosts } from "./_hooks/useArtistPosts";
+import { useArtistProfile } from "./_hooks/useArtistProfile";
+import { useFollowArtist } from "./_hooks/useFollowArtist";
+import { useScrollTint } from "./_hooks/useScrollTint";
+import { useUpcomingDates } from "./_hooks/useUpcomingDates";
 import "./page.css";
-
-/**
- * Profile of a user, `/u/:username`. There are four of them, depending on whether the user
- * is an artist and whether it's the logged in user's own profile.
- *
- * Mobile first.
- */
-export default function ProfilePage() {
-    const { username } = useParams<{ username: string }>();
-    // undefined while loading, null when there's no such user (or no session, for `me`)
-    const [profile] = useProfile(username);
-    const [me] = useProfile();
-    const artist = useArtistProfile(username);
-
-    // Everything is waited for, so the page doesn't change from one profile to another
-    if (profile === undefined || me === undefined || (profile && artist === undefined)) return <div id="user-profile">
-        <Header><HeaderLogo /></Header>
-        <main>
-            <Typography className="status">Loading...</Typography>
-        </main>
-    </div>;
-
-    if (profile === null) return <div id="user-profile">
-        <Header><HeaderLogo /></Header>
-        <main>
-            <Typography className="status">User not found</Typography>
-        </main>
-    </div>;
-
-    const isOwn = me?.username === profile.username;
-    if (artist) return isOwn
-        ? <OwnArtistProfile profile={profile} artist={artist} />
-        : <ArtistProfile profile={profile} artist={artist} loggedIn={me !== null} />;
-    return isOwn
-        ? <OwnUserProfile profile={profile} />
-        : <UserProfile profile={profile} loggedIn={me !== null} />;
-}
-
 
 // ---- Regular users ----
 
-/** Your own profile: what you follow and like, and the way to the settings. */
-function OwnUserProfile({ profile }: { profile: UserRes }) {
-    return <div id="user-profile">
+/**
+ * Props of `OwnUserProfile`.
+ */
+export interface OwnUserProfileProps {
+
+    /**
+     * The logged in user.
+     */
+    profile: UserRes;
+}
+
+/**
+ * Your own profile: what you follow and like, and the way to the settings.
+ */
+function OwnUserProfile({ profile }: OwnUserProfileProps) {
+
+    return <div id="profile-page">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
-            <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
+            <IconButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
+
         <main>
             <ProfileIdentity user={profile} />
             <FollowingSection isOwn username={profile.username} />
@@ -82,14 +61,34 @@ function OwnUserProfile({ profile }: { profile: UserRes }) {
     </div>;
 }
 
-/** Someone else's profile: what they follow and like, if they show it. */
-function UserProfile({ profile, loggedIn }: { profile: UserRes; loggedIn: boolean }) {
-    return <div id="user-profile">
+/**
+ * Props of `UserProfile`.
+ */
+export interface UserProfileProps {
+
+    /**
+     * Whose profile it is.
+     */
+    profile: UserRes;
+
+    /**
+     * Whether someone is logged in, so they can report the user.
+     */
+    loggedIn: boolean;
+}
+
+/**
+ * Someone else's profile: what they follow and like, if they show it.
+ */
+function UserProfile({ profile, loggedIn }: UserProfileProps) {
+
+    return <div id="profile-page">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
             <ProfileMenu profile={profile} loggedIn={loggedIn} />
         </Header>
+
         <main>
             <ProfileIdentity user={profile} />
             <FollowingSection isOwn={false} username={profile.username} />
@@ -98,20 +97,39 @@ function UserProfile({ profile, loggedIn }: { profile: UserRes; loggedIn: boolea
     </div>;
 }
 
-
 // ---- Artists ----
 
-/** Your own artist profile: your activity and your announcements, in tabs. */
-function OwnArtistProfile({ profile, artist }: { profile: UserRes; artist: ArtistRes }) {
+/**
+ * Props of `OwnArtistProfile`.
+ */
+export interface OwnArtistProfileProps {
+
+    /**
+     * The logged in user.
+     */
+    profile: UserRes;
+
+    /**
+     * Their artist profile.
+     */
+    artist: ArtistRes;
+}
+
+/**
+ * Your own artist profile: your activity and your announcements, in tabs.
+ */
+function OwnArtistProfile({ profile, artist }: OwnArtistProfileProps) {
+
     const posts = useArtistPosts(profile.username);
 
-    return <div id="user-profile">
+    return <div id="profile-page">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
-            <HeaderButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />
-            <HeaderButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
+            <IconButton icon={Add01Icon} label="New post" href={`/u/${profile.username}/new`} />
+            <IconButton icon={Settings02Icon} label="Settings" href={`/u/${profile.username}/settings`} />
         </Header>
+
         <main>
             <ProfileIdentity user={profile} followers={artist.followers} />
             <TabView label="Profile sections" className="profile-tabs" defaultSelected={1} tabs={[
@@ -131,20 +149,45 @@ function OwnArtistProfile({ profile, artist }: { profile: UserRes; artist: Artis
     </div>;
 }
 
-/** An artist's public profile, tinted with the color of their picture. */
-function ArtistProfile({ profile, artist, loggedIn }: { profile: UserRes; artist: ArtistRes; loggedIn: boolean }) {
+/**
+ * Props of `ArtistProfile`.
+ */
+export interface ArtistProfileProps {
+
+    /**
+     * Whose profile it is.
+     */
+    profile: UserRes;
+
+    /**
+     * Their artist profile.
+     */
+    artist: ArtistRes;
+
+    /**
+     * Whether someone is logged in, so they can follow and report the artist.
+     */
+    loggedIn: boolean;
+}
+
+/**
+ * An artist's public profile, tinted with the color of their picture.
+ */
+function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
+
     const follow = useFollowArtist(profile.username, loggedIn, artist.followers);
     const posts = useArtistPosts(profile.username);
     const { dates, venues } = useUpcomingDates(posts);
     useScrollTint(profile.avatarUrl);
 
-    return <div id="user-profile">
+    return <div id="profile-page">
         <Header>
             <HeaderLogo />
             <HeaderSpacer />
             <FollowButton follow={follow} />
             <ProfileMenu profile={profile} loggedIn={loggedIn} />
         </Header>
+
         <main>
             <ProfileIdentity user={profile} followers={follow.followers} />
             <FormError message={follow.error} className="artist-follow-error" />
@@ -157,4 +200,41 @@ function ArtistProfile({ profile, artist, loggedIn }: { profile: UserRes; artist
             </section>
         </main>
     </div>;
+}
+
+// ---- Page ----
+
+/**
+ * Profile of a user, `/u/:username`. There are four of them, depending on whether the user
+ * is an artist and whether it's the logged in user's own profile.
+ *
+ * Mobile first.
+ */
+export default function Page() {
+
+    const { username } = useParams<{ username: string }>();
+    // undefined while loading, null when there's no such user (or no session, for `me`)
+    const [profile] = useProfile(username);
+    const [me] = useProfile();
+    const artist = useArtistProfile(username);
+
+    // Everything is waited for, so the page doesn't change from one profile to another
+    if (profile === undefined || me === undefined || (profile && artist === undefined)) return <div id="profile-page">
+        <PageStatus message="Loading..." />
+    </div>;
+
+    if (profile === null) return <div id="profile-page">
+        <PageStatus message="User not found" />
+    </div>;
+
+    const isOwn = me?.username === profile.username;
+    const loggedIn = me !== null;
+
+    if (artist) return isOwn
+        ? <OwnArtistProfile profile={profile} artist={artist} />
+        : <ArtistProfile profile={profile} artist={artist} loggedIn={loggedIn} />;
+
+    return isOwn
+        ? <OwnUserProfile profile={profile} />
+        : <UserProfile profile={profile} loggedIn={loggedIn} />;
 }

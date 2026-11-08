@@ -1,4 +1,4 @@
-import { Typography } from "../typography";
+import { Typography } from "../typography/typography";
 import "./toggle.css";
 
 /**
@@ -6,19 +6,29 @@ import "./toggle.css";
  */
 export interface ToggleProps {
 
-    /** Text before the switch, e.g. `"Following list"`. */
+    /**
+     * Text before the switch, e.g. `"Following list"`.
+     */
     children: string;
 
-    /** Whether it's on. */
+    /**
+     * Whether it's on.
+     */
     checked: boolean;
 
-    /** Called when clicked, with the new value. */
+    /**
+     * Called when clicked, with the new value.
+     */
     onChange: (checked: boolean) => void;
 
-    /** Greys it out and stops it from being clicked. */
+    /**
+     * Greys it out and stops it from being clicked.
+     */
     disabled?: boolean;
 
-    /** Extra classes for the row. */
+    /**
+     * Extra classes for the row.
+     */
     className?: string;
 }
 
@@ -36,7 +46,7 @@ export interface ToggleProps {
 export function Toggle({ children, checked, onChange, disabled = false, className = "" }: ToggleProps) {
 
     return <label className={`backstage-toggle ${className}`.trim()} data-disabled={disabled || undefined}>
-        <Typography variant="label" className="backstage-toggle-label">{children}</Typography>
+        <Typography variant="label" className="toggle-label">{children}</Typography>
         <input
             type="checkbox"
             role="switch"
@@ -44,6 +54,6 @@ export function Toggle({ children, checked, onChange, disabled = false, classNam
             disabled={disabled}
             onChange={(e) => onChange(e.target.checked)}
         />
-        <span className="backstage-toggle-track" aria-hidden="true" />
+        <span className="toggle-track" aria-hidden="true" />
     </label>;
 }

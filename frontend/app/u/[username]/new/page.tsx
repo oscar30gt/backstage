@@ -1,22 +1,39 @@
 "use client";
 
-import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { Header } from "../../../../components/layout/header/header";
-import { HeaderLogo } from "../../../../components/layout/header/headerLogo";
+import { PageStatus } from "../../../../components/layout/pageStatus";
 import { NavigationView } from "../../../../components/navigation/navigationView";
-import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
 import { API } from "../../../../lib/api/endpoints";
 import type { PostRes } from "../../../../lib/api/types";
-import { DatesStep } from "./components/datesStep";
-import { DetailsStep } from "./components/detailsStep";
-import { PreviewStep } from "./components/previewStep";
-import { RequireStep } from "./components/requireStep";
-import { datesError, detailsError } from "./draft";
-import { usePostDraft } from "./hooks/usePostDraft";
+import { concertHref } from "../../../../lib/routes";
+import { useOwnerOnly } from "../_hooks/useOwnerOnly";
+import { DatesStep } from "./_components/datesStep";
+import { DetailsStep } from "./_components/detailsStep";
+import { PreviewStep } from "./_components/previewStep";
+import { RequireStep } from "./_components/requireStep";
+import { usePostDraft } from "./_hooks/usePostDraft";
+import { datesError, detailsError } from "./_utils/draft";
 import "./page.css";
+
+/**
+ * Where a new post is seen: its concert if it's a single date, the artist's profile otherwise.
+ */
+async function placeOf(post: PostRes, username: string) {
+
+    if (post.dates === 1) {
+        try {
+            const { dates } = await API.listPostDates(post.id, { limit: 1 });
+            if (dates[0]) return concertHref(dates[0].id, post.id);
+        } catch {
+            // The profile shows it too
+        }
+    }
+    return `/u/${username}`;
+}
+
+// ---- Page ----
 
 /**
  * New post of the logged in artist, `/u/:username/new`. A `NavigationView` with a page for each
@@ -24,19 +41,13 @@ import "./page.css";
  *
  * Only for artists, on their own username: anybody else is sent where they belong.
  */
-export default function NewPostPage() {
+export default function Page() {
+
     const { username } = useParams<{ username: string }>();
     const router = useRouter();
     const [me] = useProfile();
     const draft = usePostDraft();
-    const allowed = !!me?.isArtist && me.username === username;
-
-    useEffect(() => {
-        if (me === undefined) return;
-        if (me === null) router.replace("/login");
-        else if (!me.isArtist) router.replace(`/u/${me.username}`);
-        else if (me.username !== username) router.replace(`/u/${me.username}/new`);
-    }, [me, router, username]);
+    const allowed = useOwnerOnly(me, username, "new", { artistOnly: true });
 
     /** Posts it, then opens its concert, or the profile for a tour. */
     async function publish() {
@@ -45,17 +56,14 @@ export default function NewPostPage() {
     }
 
     if (!me || !allowed) return <div id="new-post-page">
-        <Header><HeaderLogo /></Header>
-        <main>
-            <Typography className="status">Loading...</Typography>
-        </main>
+        <PageStatus message="Loading..." />
     </div>;
 
     return <div id="new-post-page">
         <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
             details: {
                 title: "New Post",
-                content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={changes => draft.setDetails(current => ({ ...current, ...changes }))} />,
+                content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
             },
             dates: {
                 title: "New Post",
@@ -81,17 +89,4 @@ export default function NewPostPage() {
             },
         }} />
     </div>;
-}
-
-/** Where a new post is seen: its concert if it's a single date, the artist's profile otherwise. */
-async function placeOf(post: PostRes, username: string) {
-    if (post.dates === 1) {
-        try {
-            const { dates } = await API.listPostDates(post.id, { limit: 1 });
-            if (dates[0]) return `/concert/${dates[0].id}?postId=${post.id}`;
-        } catch {
-            // The profile shows it too
-        }
-    }
-    return `/u/${username}`;
 }

@@ -1,0 +1,39 @@
+.following-section {
+    margin-top: 2rem;
+
+    h2 {
+        margin: 0 0 0.75rem;
+    }
+
+    .following-list {
+        align-items: flex-start;
+        display: flex;
+        gap: 1rem;
+        overflow-x: auto;
+        padding: 0.25rem 0 0.75rem;
+        scrollbar-width: thin;
+    }
+
+    .following-artist {
+        align-items: center;
+        color: inherit;
+        display: flex;
+        flex: 0 0 6rem;
+        flex-direction: column;
+        gap: 0.4rem;
+        text-align: center;
+        text-decoration: none;
+
+        .backstage-avatar {
+            width: 6rem;
+        }
+
+        > .backstage-typography {
+            font-size: 0.8rem;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}

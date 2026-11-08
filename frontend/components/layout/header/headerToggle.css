@@ -1,5 +1,5 @@
-/* Builds on .backstage-header-button: round and smaller, with the icon at the same size */
-.backstage-header-button.backstage-header-toggle {
+/* Builds on .backstage-icon-button: round and smaller, with the icon at the same size */
+.backstage-icon-button.backstage-header-toggle {
     border-radius: 50%;
     corner-shape: round;
     height: 2rem;

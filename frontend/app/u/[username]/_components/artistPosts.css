@@ -1,0 +1,10 @@
+.artist-posts {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+
+    > .backstage-post {
+        align-self: center;
+        width: min(100%, 36rem);
+    }
+}

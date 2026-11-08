@@ -1,39 +1,23 @@
-'use client';
+"use client";
 
-import { AnimationEvent, createContext, MouseEvent, ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
-import { Typography } from "../typography";
+import { AnimationEvent, MouseEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Typography } from "../typography/typography";
+import { SheetContext } from "./sheetContext";
 import "./sheet.css";
-
-/** What the content of a `Sheet` can do. */
-interface SheetControls {
-
-    /** Slides the sheet away, then calls its `onClose`. */
-    close: () => void;
-}
-
-const SheetContext = createContext<SheetControls | null>(null);
-
-/**
- * Controls of the `Sheet` it's used in, e.g. to close it once a form inside is saved.
- *
- * @example
- * const { close } = useSheet();
- */
-export function useSheet(): SheetControls {
-    const sheet = useContext(SheetContext);
-    if (!sheet) throw new Error("useSheet must be used inside a Sheet");
-    return sheet;
-}
 
 /**
  * Props of `Sheet`.
  */
 export interface SheetProps {
 
-    /** Centered at its top, e.g. `"Edit Date"`. */
+    /**
+     * Centered at its top, e.g. `"Edit Date"`.
+     */
     title: string;
 
-    /** What it shows. Inside it, `useSheet` closes it. */
+    /**
+     * What it shows. Inside it, `useSheet` closes it.
+     */
     children: ReactNode;
 
     /**
@@ -56,6 +40,7 @@ export interface SheetProps {
  * </Sheet>}
  */
 export function Sheet({ title, children, onClose }: SheetProps) {
+
     const dialog = useRef<HTMLDialogElement>(null);
     const titleId = useId();
     // Sliding away: `onClose` is called once it's out of sight
@@ -84,14 +69,14 @@ export function Sheet({ title, children, onClose }: SheetProps) {
         aria-labelledby={titleId}
         data-closing={closing || undefined}
         // Escape slides it away too, instead of hiding it at once
-        onCancel={e => {
+        onCancel={(e) => {
             e.preventDefault();
             close();
         }}
         onClick={onClick}
         onAnimationEnd={onAnimationEnd}
     >
-        <div className="backstage-sheet-panel">
+        <div className="sheet-panel">
             <Typography variant="label" bold align="center" as="h2" id={titleId}>{title}</Typography>
             <SheetContext.Provider value={{ close }}>
                 {children}

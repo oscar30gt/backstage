@@ -1,5 +1,5 @@
-main#login-form {
-    padding: 3rem 1rem 0 1rem;
+#login-page > main {
+    padding: 3rem 1rem 0;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -13,13 +13,14 @@ main#login-form {
     .home-link {
         display: inline-block;
         align-self: flex-start;
+
+        img {
+            height: 28px;
+            width: auto;
+        }
     }
 
-    .home-link img {
-        height: 28px;
-        width: auto;
-    }
-
+    /* Title of the screen, see `Typewriter` */
     h1 {
         text-wrap: balance;
         font-size: 4rem;
@@ -27,9 +28,9 @@ main#login-form {
         line-height: 0.9;
         margin: 3rem 0;
         width: 90%;
-        /* background:red; */
     }
 
+    /* Form of each screen: its fields on top, its buttons pinned to the bottom */
     form {
         flex: 1;
         display: flex;
@@ -42,19 +43,10 @@ main#login-form {
         }
     }
 
+    /* Google and Spotify buttons, on the log in and sign up screens */
     .providers {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-    }
-
-    .genres {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
-    }
-
-    .counter {
-        display: inline-block;
     }
 }

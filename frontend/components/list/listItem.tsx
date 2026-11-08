@@ -1,8 +1,8 @@
 import { MouseEvent } from "react";
 import Link from "next/link";
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { Icon, IconShape } from "../icon";
-import { Typography } from "../typography";
+import { Icon, IconShape } from "../icon/icon";
+import { Typography } from "../typography/typography";
 import "./listItem.css";
 
 /**
@@ -10,28 +10,44 @@ import "./listItem.css";
  */
 export interface ListItemProps {
 
-    /** Text of the row. */
+    /**
+     * Text of the row.
+     */
     children: string;
 
-    /** Icon shown before the text, e.g. `UserIcon`. */
+    /**
+     * Icon shown before the text, e.g. `UserIcon`.
+     */
     icon?: IconShape;
 
-    /** When set, the row is a link that navigates here. */
+    /**
+     * When set, the row is a link that navigates here.
+     */
     href?: string;
 
-    /** Whether Next.js loads the link's page ahead of time. Defaults to Next.js' own default. */
+    /**
+     * Whether Next.js loads the link's page ahead of time. Defaults to Next.js' own default.
+     */
     prefetch?: boolean;
 
-    /** Called when clicked. On a link, `preventDefault` stops it from navigating. */
+    /**
+     * Called when clicked. On a link, `preventDefault` stops it from navigating.
+     */
     onClick?: (e: MouseEvent<HTMLElement>) => void;
 
-    /** Shows an arrow at the end, for rows that open something. */
+    /**
+     * Shows an arrow at the end, for rows that open something.
+     */
     chevron?: boolean;
 
-    /** Red, for actions like logging out or deleting. */
+    /**
+     * Red, for actions like logging out or deleting.
+     */
     destructive?: boolean;
 
-    /** Greys it out and stops it from being clicked. */
+    /**
+     * Greys it out and stops it from being clicked.
+     */
     disabled?: boolean;
 }
 
@@ -55,7 +71,7 @@ export function ListItem({ children, icon, href, prefetch, onClick, chevron = fa
 
     const content = <>
         {icon && <Icon icon={icon} />}
-        <Typography variant="label" className="backstage-list-item-label">{children}</Typography>
+        <Typography variant="label" className="list-item-label">{children}</Typography>
         {chevron && <Icon icon={ArrowRight01Icon} size="s" />}
     </>;
 

@@ -1,525 +1,98 @@
-/*
- * Backstage Concert Detail Page (/concert/[id])
- * Mobile-first layout with OLED #000 background, details widget, and sticky Buy Tickets button.
- */
-.backstage-concert-page {
+#concert-page {
+    --backstage-page-gutter: 1.25rem;
+
+    align-items: center;
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
-    background-color: var(--backstage-background, #000);
-    color: var(--backstage-primary, #fff);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    /* Room for the floating Buy Tickets button */
     padding-bottom: 96px;
-}
 
-/* =========================================================
-   CABECERA (HERO IMAGE + GRADIENT + TOPBAR)
-   ========================================================= */
-.backstage-concert-hero {
-    position: relative;
-    width: 100%;
-    max-width: 480px; /* En móvil se limita, en PC se expande */
-    height: 360px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.backstage-concert-hero-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    z-index: 1;
-}
-
-.backstage-concert-hero-placeholder {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 50% 35%, #b85d19 0%, #5a2709 42%, #0a0502 85%), #1a1a1a;
-    z-index: 1;
-}
-
-.backstage-concert-hero-gradient {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.85) 82%, #000000 100%);
-    z-index: 2;
-}
-
-.backstage-concert-topbar {
-    position: relative;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 20px 0;
-}
-
-.backstage-concert-logo-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: auto;
-    height: auto;
-}
-
-.backstage-concert-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.backstage-concert-demo-toggle {
-    background-color: rgba(0, 0, 0, 0.55);
-    border: 1px solid #fff3;
-    color: #fff;
-    font-size: 0.7rem;
-    padding: 4px 10px;
-    border-radius: 999px;
-    cursor: pointer;
-    backdrop-filter: blur(8px);
-}
-
-.backstage-concert-menu-wrapper {
-    position: relative;
-}
-
-.backstage-concert-dots-btn {
-    background: transparent;
-    border: none;
-    color: #ffffff;
-    font-size: 1.35rem;
-    cursor: pointer;
-    padding: 4px;
-    line-height: 1;
-}
-
-.backstage-concert-dropdown {
-    position: absolute;
-    top: 32px;
-    right: 0;
-    background-color: #18181b;
-    border: 1px solid #fff2;
-    border-radius: 10px;
-    list-style: none;
-    margin: 0;
-    padding: 6px 0;
-    min-width: 185px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-    z-index: 20;
-}
-
-.backstage-concert-dropdown li button {
-    width: 100%;
-    background: none;
-    border: none;
-    color: #fff;
-    font-size: 0.8125rem;
-    padding: 8px 14px;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.backstage-concert-dropdown li button:hover {
-    background-color: #27272a;
-}
-
-.backstage-concert-hero-titles {
-    position: relative;
-    z-index: 4;
-    text-align: center;
-    padding: 0 20px 10px;
-}
-
-.backstage-concert-location-date {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.9);
-    margin: 0 0 2px;
-}
-
-.backstage-concert-title {
-    font-size: 2.1rem;
-    font-weight: 700;
-    letter-spacing: -0.6px;
-    margin: 0;
-    line-height: 1.1;
-}
-
-/* =========================================================
-   CONTENIDO PRINCIPAL
-   ========================================================= */
-.backstage-concert-content {
-    width: 100%;
-    max-width: 480px;
-    padding: 8px 20px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-}
-
-.backstage-concert-cta-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-}
-
-.backstage-concert-cta-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    max-width: 280px;
-}
-
-.backstage-concert-main-toggle {
-    flex: 1;
-    height: 40px;
-    background-color: var(--backstage-button-primary-bg, #ffffff);
-    color: var(--backstage-button-primary-fg, #000000);
-    border: none;
-    border-radius: 11px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    transition: transform 0.12s ease, background-color 0.2s ease;
-}
-
-.backstage-concert-main-toggle[data-active="true"] {
-    background-color: #2ecc71;
-    color: #000000;
-}
-
-.backstage-concert-main-toggle:active {
-    transform: scale(0.97);
-}
-
-.backstage-concert-share-btn {
-    width: 40px;
-    height: 40px;
-    background-color: var(--backstage-button-primary-bg, #ffffff);
-    color: var(--backstage-button-primary-fg, #000000);
-    border: none;
-    border-radius: 11px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.15rem;
-    cursor: pointer;
-    transition: transform 0.12s ease;
-}
-
-.backstage-concert-share-btn:active {
-    transform: scale(0.95);
-}
-
-.backstage-concert-going-stat {
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.5);
-}
-
-.backstage-concert-details-widget {
-    background-color: #161616;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 16px;
-    padding: 16px 18px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    row-gap: 12px;
-    column-gap: 14px;
-}
-
-.backstage-concert-detail-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.75);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.backstage-concert-detail-item i {
-    font-size: 1rem;
-    color: rgba(255, 255, 255, 0.65);
-    flex-shrink: 0;
-}
-
-.backstage-concert-description {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    font-size: 0.82rem;
-    line-height: 1.48;
-    color: rgba(255, 255, 255, 0.88);
-}
-
-.backstage-concert-description p {
-    margin: 0;
-}
-
-.backstage-concert-zones-list {
-    margin: 2px 0 0;
-    padding-left: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.backstage-concert-section {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.backstage-concert-section-title {
-    font-size: 1.55rem;
-    font-weight: 700;
-    letter-spacing: -0.4px;
-    margin: 0;
-    color: #ffffff;
-}
-
-.backstage-concert-bio-text {
-    margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.48;
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.backstage-concert-map-container {
-    width: 100%;
-    height: 230px;
-    border-radius: 16px;
-    overflow: hidden;
-    background-color: #1c1c1e;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.backstage-concert-map-iframe {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    display: block;
-}
-
-.backstage-concert-floating-buy-wrapper {
-    position: fixed;
-    bottom: 22px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 40px);
-    max-width: 440px;
-    z-index: 40;
-    pointer-events: none;
-}
-
-.backstage-concert-buy-btn {
-    pointer-events: auto;
-    width: 100%;
-    height: 48px;
-    background-color: #1d4ed8;
-    color: #ffffff;
-    border-radius: 14px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    box-shadow: 0 10px 28px rgba(29, 78, 216, 0.45);
-    transition: background-color 0.2s ease, transform 0.12s ease;
-}
-
-.backstage-concert-buy-btn:hover {
-    background-color: #2563eb;
-}
-
-.backstage-concert-buy-btn:active {
-    transform: scale(0.98);
-}
-
-.backstage-rating-overlay {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(12px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    z-index: 100;
-}
-
-.backstage-rating-modal {
-    background-color: #161616;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 20px;
-    padding: 24px;
-    width: 100%;
-    max-width: 340px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.backstage-rating-title {
-    margin: 0;
-    font-size: 1.2rem;
-    font-weight: 700;
-}
-
-.backstage-rating-subtitle {
-    margin: 0;
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.6);
-}
-
-.backstage-rating-stars {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin: 8px 0;
-}
-
-.backstage-star-btn {
-    background: none;
-    border: none;
-    font-size: 2rem;
-    color: rgba(255, 255, 255, 0.2);
-    cursor: pointer;
-    transition: transform 0.12s ease, color 0.15s ease;
-}
-
-.backstage-star-btn[data-active="true"] {
-    color: var(--backstage-color-warn, #f5c518);
-}
-
-.backstage-star-btn:hover {
-    transform: scale(1.15);
-}
-
-.backstage-rating-submit-btn {
-    height: 42px;
-    background-color: #ffffff;
-    color: #000000;
-    border: none;
-    border-radius: 12px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.backstage-rating-submit-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-/* =========================================================
-   COMPORTAMIENTO RESPONSIVE (LOGOS Y PC)
-   ========================================================= */
-
-/* Por defecto en móvil, ocultamos el logo de escritorio */
-.backstage-logo-desktop {
-    display: none;
-}
-
-/* Y mostramos el logo pequeño */
-.backstage-logo-mobile {
-    display: block;
-    width: auto;
-    height: 32px;
-}
-
-/* En móvil, limitamos el ancho de las secciones internas a 480px */
-.backstage-concert-content > section,
-.backstage-concert-content > div,
-.backstage-concert-content > ul {
-    width: 100%;
-    max-width: 480px;
-}
-
-@media (min-width: 768px) {
-    /* 1. Cabecera expandida de borde a borde */
-    .backstage-concert-hero {
-        max-width: none;
-        width: 100vw;
-        height: 60vh;
-        min-height: 500px;
+    > main {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        max-width: 480px;
+        padding-top: 8px;
     }
 
-    /* 2. Mostrar logo completo en PC */
-    .backstage-logo-mobile {
-        display: none;
+    /* ---- Sections ---- */
+
+    .concert-description {
+        color: #ffffffe0;
+        display: flex;
+        flex-direction: column;
+        font-size: 0.82rem;
+        gap: 14px;
+        line-height: 1.48;
+
+        p {
+            margin: 0;
+        }
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            margin: 2px 0 0;
+            padding-left: 18px;
+        }
     }
 
-    .backstage-logo-desktop {
-        display: block;
-        width: auto;
-        height: 38px;
-    }
-    
-    .backstage-concert-topbar {
-        padding: 30px 40px 0;
+    .concert-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+
+        h2 {
+            color: #fff;
+            font-size: 1.55rem;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            margin: 0;
+        }
     }
 
-    /* 3. Títulos gigantes en PC */
-    .backstage-concert-title {
-        font-size: 4.5rem;
-        margin-bottom: 20px;
+    .concert-biography {
+        color: #ffffffd9;
+        font-size: 0.82rem;
+        line-height: 1.48;
+        margin: 0;
+        white-space: pre-line;
     }
 
-    .backstage-concert-hero-titles {
-        padding-bottom: 40px;
+    /* ---- Buy Tickets ---- */
+
+    /* Floats at the bottom, as wide as the content */
+    .concert-buy {
+        bottom: 22px;
+        left: 50%;
+        max-width: 440px;
+        pointer-events: none;
+        position: fixed;
+        transform: translateX(-50%);
+        width: calc(100% - 40px);
+        z-index: 40;
+
+        > .backstage-button {
+            --button-background: #1d4ed8;
+            --button-color: #fff;
+
+            border-radius: 14px;
+            box-shadow: 0 10px 28px #1d4ed873;
+            height: 48px;
+            pointer-events: auto;
+        }
     }
 
-    /* 4. EXPANSIÓN DEL CONTENIDO */
-    .backstage-concert-content {
-        max-width: 1000px;
-        margin: 0 auto;
-        width: 100%;
-        padding: 40px 20px 0;
-        align-items: stretch;
-    }
+    @media (min-width: 768px) {
+        > main {
+            max-width: 1000px;
+            padding-top: 40px;
+        }
 
-    /* Quitamos restricciones internas para PC */
-    .backstage-concert-content > section,
-    .backstage-concert-content > div,
-    .backstage-concert-content > ul {
-        max-width: 100%;
-        width: 100%;
-    }
-
-    /* EVITA EL ERROR DE TU IMAGEN: Mantiene el botón centrado y proporcionado */
-    .backstage-concert-cta-row {
-        max-width: 400px;
-        margin: 0 auto;
-    }
-
-    /* 5. Widget de detalles en 3 columnas anchas */
-    .backstage-concert-details-widget {
-        grid-template-columns: repeat(3, 1fr);
-        padding: 30px;
-        column-gap: 40px;
-        row-gap: 20px;
-    }
-    
-    /* 6. Alinear el botón flotante con el nuevo ancho del contenido */
-    .backstage-concert-floating-buy-wrapper {
-        max-width: 1000px;
+        .concert-buy {
+            max-width: 1000px;
+        }
     }
 }

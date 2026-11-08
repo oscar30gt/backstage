@@ -1,0 +1,73 @@
+/* Size only, without specificity: any rule that sets the width of `.backstage-avatar` wins */
+:where(.backstage-avatar) {
+    width: 3rem;
+}
+
+.backstage-avatar {
+    align-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-sizing: border-box;
+    /* The initial is sized from the avatar's width */
+    container-type: inline-size;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-weight: 700;
+    justify-content: center;
+    overflow: hidden; /* Keeps the picture round */
+    position: relative;
+    user-select: none;
+
+    > span {
+        font-size: 42cqi;
+    }
+
+    > img {
+        height: 100%;
+        inset: 0;
+        object-fit: cover;
+        position: absolute;
+        width: 100%;
+    }
+
+    /* No user: empty dashed circle */
+    &[data-state="empty"] {
+        background: transparent;
+        border: 1px dashed color-mix(in srgb, var(--backstage-primary) 50%, transparent);
+        transition: border-color 200ms ease;
+    }
+
+    /*
+     * No picture (or still loading, or broken): gradient between two hues taken from the
+     * username, with a soft light on top. OKLCH keeps the same brightness for every hue, so
+     * white text reads well on all.
+     */
+    &[data-state="initial"] {
+        background:
+            radial-gradient(circle at 30% 20%, #fff5, transparent 60%),
+            linear-gradient(var(--avatar-angle),
+                oklch(0.62 0.2 var(--avatar-hue-1)),
+                oklch(0.5 0.22 var(--avatar-hue-2)));
+        color: #fff;
+
+        /* Loading: invisible until it can replace the initial */
+        > img {
+            opacity: 0;
+        }
+    }
+}
+
+/* Inside a link: the dashed outline lights up */
+a:hover > .backstage-avatar[data-state="empty"] {
+    border-color: var(--backstage-primary);
+}
+
+a:has(> .backstage-avatar) {
+    border-radius: 50%;
+    display: inline-flex;
+}
+
+a:has(> .backstage-avatar):focus-visible {
+    outline: 2px solid var(--backstage-primary);
+    outline-offset: 2px;
+}

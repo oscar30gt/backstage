@@ -1,0 +1,43 @@
+.backstage-skeleton {
+    overflow: hidden;
+    position: relative;
+    background: var(--backstage-skeleton-bg);
+    border: 1px solid var(--backstage-skeleton-border);
+
+    &[data-radius="small"] {
+        border-radius: 6px;
+    }
+
+    &[data-radius="medium"] {
+        border-radius: 12px;
+    }
+
+    &[data-radius="large"] {
+        border-radius: 24px;
+    }
+
+    &[data-radius="full"] {
+        border-radius: 50%;
+    }
+
+    &::after {
+        content: "";
+        position: absolute;
+        height: 100%;
+        width: 200%;
+        top: 0;
+        left: -100%;
+        background: var(--backstage-skeleton-gradient);
+        animation: skeleton-shimmer 1500ms cubic-bezier(0.55, 0, 0.45, 1) infinite;
+    }
+}
+
+@keyframes skeleton-shimmer {
+    0% {
+        left: -200%;
+    }
+
+    100% {
+        left: 200%;
+    }
+}

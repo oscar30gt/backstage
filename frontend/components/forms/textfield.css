@@ -1,6 +1,7 @@
 /*
  * Underlined input with a floating label. The label sits on top of the input acting as
  * placeholder, and moves up and shrinks once the input has a value (or was autofilled).
+ * `Combobox` shares this look.
  */
 .backstage-textfield {
     /* Color of the underline and its light when focused */
@@ -76,11 +77,11 @@
         color: var(--backstage-textfield-placeholder);
         transform-origin: left top;
 
-        span.label {
+        .textfield-label {
             display: none;
         }
 
-        span.placeholder {
+        .textfield-placeholder {
             display: initial;
         }
     }
@@ -91,131 +92,131 @@
         top: -1rem;
         transform: scale(0.8);
 
-        span.label {
+        .textfield-label {
             display: initial;
         }
 
-        span.placeholder {
+        .textfield-placeholder {
             display: none;
         }
     }
-}
 
-/* No label (an explicit empty one): the placeholder stays in place and fades out once there's a value */
-.backstage-textfield[data-placeholder-only] {
-    input:not(:placeholder-shown) + label,
-    input:-webkit-autofill + label {
-        opacity: 0;
-        top: 0;
-        transform: none;
+    /* No label (an explicit empty one): the placeholder stays in place and fades out once there's a value */
+    &[data-placeholder-only] {
+        input:not(:placeholder-shown) + label,
+        input:-webkit-autofill + label {
+            opacity: 0;
+            top: 0;
+            transform: none;
 
-        span.placeholder {
-            display: initial;
+            .textfield-placeholder {
+                display: initial;
+            }
         }
     }
-}
 
-/* Room at the end of the input for the hint icon */
-.backstage-textfield[data-hint] input {
-    padding-right: 2.25rem;
-}
-
-/* Status icon at the end of the field, colored by its level */
-.backstage-textfield .hint {
-    --hint-color: var(--backstage-color-info);
-    align-items: center;
-    color: var(--hint-color);
-    cursor: help;
-    display: flex;
-    font-size: 1.15rem;
-    outline: none;
-    position: absolute;
-    right: 0.5rem;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10; /* The message floats over the fields around */
-
-    &[data-level="error"] { --hint-color: var(--backstage-color-error); }
-    &[data-level="warn"] { --hint-color: var(--backstage-color-warn); }
-    &[data-level="info"] { --hint-color: var(--backstage-color-info); }
-    &[data-level="success"] { --hint-color: var(--backstage-color-success); }
-
-    &:focus-visible {
-        outline: 2px solid var(--hint-color);
-        outline-offset: 2px;
-        border-radius: 50%;
+    /* Room at the end of the input for the hint icon */
+    &[data-hint] input {
+        padding-right: 2.25rem;
     }
-}
 
-/* Message above the icon, hidden until hovered or focused */
-.backstage-textfield .hint-text {
-    background-color: var(--backstage-background);
-    border: 1px solid var(--hint-color);
-    border-radius: 8px;
-    bottom: calc(100% + 0.5rem);
-    color: var(--backstage-textfield-color);
-    corner-shape: var(--backstage-corner-shape);
-    font-size: 0.75rem;
-    opacity: 0;
-    padding: 0.35rem 0.6rem;
-    pointer-events: none;
-    position: absolute;
-    right: -0.25rem;
-    transform: translateY(0.25rem);
-    transition: opacity 150ms ease, transform 150ms ease;
-    white-space: nowrap;
-}
+    /* Status icon at the end of the field, colored by its level */
+    .textfield-hint {
+        --hint-color: var(--backstage-color-info);
+        align-items: center;
+        color: var(--hint-color);
+        cursor: help;
+        display: flex;
+        outline: none;
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10; /* The message floats over the fields around */
 
-.backstage-textfield .hint:is(:hover, :focus-visible) .hint-text {
-    opacity: 1;
-    transform: none;
+        &[data-level="error"] { --hint-color: var(--backstage-color-error); }
+        &[data-level="warn"] { --hint-color: var(--backstage-color-warn); }
+        &[data-level="info"] { --hint-color: var(--backstage-color-info); }
+        &[data-level="success"] { --hint-color: var(--backstage-color-success); }
+
+        &:focus-visible {
+            outline: 2px solid var(--hint-color);
+            outline-offset: 2px;
+            border-radius: 50%;
+        }
+
+        &:is(:hover, :focus-visible) .textfield-hint-text {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Message above the icon, hidden until hovered or focused */
+    .textfield-hint-text {
+        background-color: var(--backstage-background);
+        border: 1px solid var(--hint-color);
+        border-radius: 8px;
+        bottom: calc(100% + 0.5rem);
+        color: var(--backstage-textfield-color);
+        corner-shape: var(--backstage-corner-shape);
+        font-size: 0.75rem;
+        opacity: 0;
+        padding: 0.35rem 0.6rem;
+        pointer-events: none;
+        position: absolute;
+        right: -0.25rem;
+        transform: translateY(0.25rem);
+        transition: opacity 150ms ease, transform 150ms ease;
+        white-space: nowrap;
+    }
+
+    /* Numbers: no arrows, it's typed */
+    &[data-type="number"] input {
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button,
+        &::-webkit-outer-spin-button {
+            appearance: none;
+            margin: 0;
+        }
+    }
+
+    /*
+     * Dates and times always show their own mask (dd/mm/yyyy), so they never match
+     * :placeholder-shown. While empty and not focused, the mask is hidden and the label rests
+     * as a placeholder, like on any other field.
+     */
+    &:is([data-type="date"], [data-type="time"]) {
+        input {
+            /* Dark calendar and clock pickers */
+            color-scheme: dark;
+        }
+
+        &:not([data-filled]):not(:focus-within) {
+            input {
+                color: transparent;
+            }
+
+            input + label {
+                opacity: 1;
+                top: 0;
+                transform: none;
+
+                .textfield-label {
+                    display: none;
+                }
+
+                .textfield-placeholder {
+                    display: initial;
+                }
+            }
+        }
+    }
 }
 
 /* Less motion: the light only fades, without spreading */
 @media (prefers-reduced-motion: reduce) {
     .backstage-textfield::before {
         transition: opacity 400ms ease;
-    }
-}
-/* Numbers: no arrows, it's typed */
-.backstage-textfield[data-type="number"] input {
-    appearance: textfield;
-
-    &::-webkit-inner-spin-button,
-    &::-webkit-outer-spin-button {
-        appearance: none;
-        margin: 0;
-    }
-}
-
-/*
- * Dates and times always show their own mask (dd/mm/yyyy), so they never match
- * :placeholder-shown. While empty and not focused, the mask is hidden and the label rests
- * as a placeholder, like on any other field.
- */
-.backstage-textfield:is([data-type="date"], [data-type="time"]) {
-    input {
-        /* Dark calendar and clock pickers */
-        color-scheme: dark;
-    }
-
-    &:not([data-filled]):not(:focus-within) {
-        input {
-            color: transparent;
-        }
-
-        input + label {
-            opacity: 1;
-            top: 0;
-            transform: none;
-
-            span.label {
-                display: none;
-            }
-
-            span.placeholder {
-                display: initial;
-            }
-        }
     }
 }

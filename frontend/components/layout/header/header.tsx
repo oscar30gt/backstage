@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import "./header.css";
 
 /**
@@ -6,10 +7,15 @@ import "./header.css";
 export interface HeaderProps {
 
     /**
-     * What it shows, left to right: `HeaderLogo`, `HeaderButton`, `HeaderToggle`, `HeaderMenu`...
+     * What it shows, left to right: `HeaderLogo`, `IconButton`, `HeaderToggle`, `HeaderMenu`...
      * A `HeaderSpacer` pushes whatever comes after it to the right.
      */
-    children?: React.ReactNode;
+    children?: ReactNode;
+
+    /**
+     * Extra classes, e.g. to lay it over a page's banner.
+     */
+    className?: string;
 }
 
 /**
@@ -20,10 +26,11 @@ export interface HeaderProps {
  * <Header>
  *     <HeaderLogo />
  *     <HeaderSpacer />
- *     <HeaderButton icon={Add01Icon} label="New post" onClick={openComposer} />
+ *     <IconButton icon={Add01Icon} label="New post" onClick={openComposer} />
  *     <HeaderMenu label="More options">...</HeaderMenu>
  * </Header>
  */
-export function Header({ children }: HeaderProps) {
-    return <header className="backstage-header">{children}</header>;
+export function Header({ children, className = "" }: HeaderProps) {
+
+    return <header className={`backstage-header ${className}`.trim()}>{children}</header>;
 }

@@ -1,0 +1,41 @@
+.close-to-you {
+    align-items: center;
+    background: #17110eaa;
+    border: 1px solid #ffffff24;
+    border-radius: 1rem;
+    box-shadow: inset 0 1px #ffffff08;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+    padding: 0.85rem 1rem 0.85rem 1.25rem;
+
+    > a {
+        color: inherit;
+        flex: 1;
+        min-width: 0;
+    }
+
+    p {
+        margin: 0.2rem 0;
+    }
+
+    .close-to-you-kicker {
+        color: #ffffff99;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+    }
+
+    .close-to-you-date {
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .close-to-you-venue {
+        color: #ffffff99;
+        font-size: 1rem;
+    }
+
+    @media (min-width: 36rem) {
+        padding: 1.1rem 1.5rem;
+    }
+}

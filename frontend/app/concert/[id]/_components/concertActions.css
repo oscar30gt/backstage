@@ -1,0 +1,66 @@
+.concert-actions {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .concert-actions-row {
+        align-items: center;
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        max-width: 280px;
+        width: 100%;
+    }
+
+    /* Both buttons are white squircles, the main one takes the rest of the row */
+    .concert-actions-main,
+    .concert-actions-share {
+        align-items: center;
+        background-color: var(--backstage-button-primary-bg);
+        border: none;
+        border-radius: 11px;
+        color: var(--backstage-button-primary-fg);
+        cursor: pointer;
+        display: inline-flex;
+        height: 40px;
+        justify-content: center;
+        transition: transform 0.12s ease, background-color 0.2s ease;
+    }
+
+    .concert-actions-main {
+        flex: 1;
+        font-size: 0.85rem;
+        font-weight: 700;
+        gap: 6px;
+
+        &[data-active] {
+            background-color: var(--backstage-color-success);
+            color: #000;
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    .concert-actions-share {
+        width: 40px;
+
+        &:active {
+            transform: scale(0.95);
+        }
+    }
+
+    .concert-actions-count {
+        color: #ffffff80;
+        font-size: 0.68rem;
+        font-weight: 600;
+    }
+
+    @media (min-width: 768px) {
+        .concert-actions-row {
+            max-width: 400px;
+        }
+    }
+}

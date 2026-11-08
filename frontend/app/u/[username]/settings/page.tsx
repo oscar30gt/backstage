@@ -1,29 +1,26 @@
-'use client';
+"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { FormError } from "../../../../components/forms/formError";
-import { Header } from "../../../../components/layout/header/header";
-import { HeaderLogo } from "../../../../components/layout/header/headerLogo";
+import { useParams } from "next/navigation";
+import { PageStatus } from "../../../../components/layout/pageStatus";
 import { NavigationView } from "../../../../components/navigation/navigationView";
-import { Typography } from "../../../../components/typography";
 import { useProfile } from "../../../../hooks/useProfile";
+import { errorMessage } from "../../../../lib/errors";
 import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
-import { errorMessage } from "../../../login/flow";
-import { AccessibilityPage } from "./pages/accessibility";
-import { AccountPage } from "./pages/account";
-import { AppearancePage } from "./pages/appearance";
-import { BlockedUsersPage } from "./pages/blockedUsers";
-import { ArtistProfilePage } from "./pages/artistProfile";
-import { ControlPanelPage } from "./pages/controlPanel";
-import { HelpPage } from "./pages/help";
-import { SettingsHome } from "./pages/home";
-import { LinkedAccountsPage } from "./pages/linkedAccounts";
-import { MetricsPage } from "./pages/metrics";
-import { PasswordPage } from "./pages/password";
-import { PrivacyPage } from "./pages/privacy";
-import { TestPage } from "./pages/test";
-import { SettingsContext, useSettingsStore } from "./settingsContext";
+import { useOwnerOnly } from "../_hooks/useOwnerOnly";
+import { AccessibilitySettings } from "./_components/accessibilitySettings";
+import { AccountSettings } from "./_components/accountSettings";
+import { AppearanceSettings } from "./_components/appearanceSettings";
+import { ArtistProfileSettings } from "./_components/artistProfileSettings";
+import { BlockedUsersSettings } from "./_components/blockedUsersSettings";
+import { ControlPanelSettings } from "./_components/controlPanelSettings";
+import { HelpSettings } from "./_components/helpSettings";
+import { LinkedAccountsSettings } from "./_components/linkedAccountsSettings";
+import { MetricsSettings } from "./_components/metricsSettings";
+import { PasswordSettings } from "./_components/passwordSettings";
+import { PrivacySettings } from "./_components/privacySettings";
+import { SettingsHome } from "./_components/settingsHome";
+import { SettingsContext, useSettingsStore } from "./_hooks/useSettings";
 import "./page.css";
 
 /**
@@ -35,9 +32,9 @@ import "./page.css";
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
  */
-export default function SettingsPage() {
+export default function Page() {
+
     const { username } = useParams<{ username: string; }>();
-    const router = useRouter();
 
     // undefined while loading, null when nobody is logged in
     const [me, updateMe] = useProfile();
@@ -58,14 +55,8 @@ export default function SettingsPage() {
             .finally(() => setFinished(true));
     }, []);
 
-    // Settings are private: send everybody else where they belong
-    useEffect(() => {
-        if (!finished || me === undefined) return;
-        if (me === null) router.replace("/login");
-        else if (me.username !== username) router.replace(`/u/${me.username}/settings`);
-    }, [finished, me, username, router]);
-
-    const isOwn = finished && !!me && me.username === username;
+    // Settings are private: everybody else is sent where they belong
+    const isOwn = useOwnerOnly(me, username, "settings", { wait: !finished });
 
     // Read once finished, so it already includes a just linked login option
     useEffect(() => {
@@ -77,35 +68,32 @@ export default function SettingsPage() {
 
     const { store: settings, error: settingsError } = useSettingsStore(isOwn);
 
-    if (!isOwn || !me || !account || !settings) return <div id="user-settings">
-        <Header><HeaderLogo /></Header>
-        <main>
-            <FormError message={error || settingsError} />
-            {!error && !settingsError && <Typography>Loading...</Typography>}
-        </main>
+    if (!isOwn || !me || !account || !settings) return <div id="settings-page">
+        <PageStatus message="Loading..." error={error || settingsError} />
     </div>;
 
-    return <div id="user-settings"><SettingsContext.Provider value={settings}>
-        <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
-            settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={me.isAdmin} isArtist={me.isArtist} /> },
-            account: {
-                title: "Account",
-                content: <AccountPage me={me} email={account.email} onEdit={(changes) => updateMe((prev) => ({ ...prev, ...changes }))} />,
-            },
-            "set-password": { title: "Set Password", content: <PasswordPage /> },
-            "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsPage providers={account.providers} /> },
-            privacy: { title: "Privacy and Security", content: <PrivacyPage /> },
-            "blocked-users": { title: "Blocked Users", content: <BlockedUsersPage /> },
-            accessibility: { title: "Accessibility", content: <AccessibilityPage /> },
-            appearance: { title: "Appearance", content: <AppearancePage /> },
-            // Only for their roles: for anyone else, a link to them opens the settings instead
-            ...me.isAdmin && { "control-panel": { title: "Control Panel", content: <ControlPanelPage /> } },
-            ...me.isArtist && {
-                "artist-profile": { title: "Artist Profile", content: <ArtistProfilePage /> },
-                metrics: { title: "Metrics", content: <MetricsPage /> },
-            },
-            help: { title: "Help", content: <HelpPage /> },
-            test: { title: "Test", content: <TestPage account={account} /> },
-        }} />
-    </SettingsContext.Provider></div>;
+    return <div id="settings-page">
+        <SettingsContext.Provider value={settings}>
+            <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
+                settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={me.isAdmin} isArtist={me.isArtist} /> },
+                account: {
+                    title: "Account",
+                    content: <AccountSettings me={me} email={account.email} onEdit={(changes) => updateMe((prev) => ({ ...prev, ...changes }))} />,
+                },
+                "set-password": { title: "Set Password", content: <PasswordSettings /> },
+                "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsSettings providers={account.providers} /> },
+                privacy: { title: "Privacy and Security", content: <PrivacySettings /> },
+                "blocked-users": { title: "Blocked Users", content: <BlockedUsersSettings /> },
+                accessibility: { title: "Accessibility", content: <AccessibilitySettings /> },
+                appearance: { title: "Appearance", content: <AppearanceSettings /> },
+                // Only for their roles: for anyone else, a link to them opens the settings instead
+                ...me.isAdmin && { "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> } },
+                ...me.isArtist && {
+                    "artist-profile": { title: "Artist Profile", content: <ArtistProfileSettings /> },
+                    metrics: { title: "Metrics", content: <MetricsSettings /> },
+                },
+                help: { title: "Help", content: <HelpSettings /> },
+            }} />
+        </SettingsContext.Provider>
+    </div>;
 }

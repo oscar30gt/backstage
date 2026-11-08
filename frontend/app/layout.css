@@ -2,7 +2,12 @@
     --backstage-corner-shape: superellipse(1.2);
     --backstage-primary: #fff;
     --backstage-background: #000;
-    --backstage-destructive: #d53327;
+    /* Status colors: errors and destructive actions, warnings, info and success */
+    --backstage-color-error: #d53327;
+    --backstage-color-warn: #f5c518;
+    --backstage-color-info: #3b8bf6;
+    --backstage-color-success: #2ecc71;
+
     /* Space at the sides of the pages (see `main`) */
     --backstage-page-gutter: 1.25rem;
 
@@ -10,11 +15,11 @@
     --backstage-button-primary-fg: #000;
     --backstage-button-secondary-bg: #5557;
     --backstage-button-secondary-fg: #fff;
-    --backstage-button-primary-destructive-bg: #d53327;
+    --backstage-button-primary-destructive-bg: var(--backstage-color-error);
     --backstage-button-primary-destructive-fg: #fff;
     --backstage-button-secondary-destructive-bg: var(--backstage-button-secondary-bg);
-    --backstage-button-secondary-destructive-fg: #d53327;
-    
+    --backstage-button-secondary-destructive-fg: var(--backstage-color-error);
+
     --backstage-textfield-border: #fff4;
     --backstage-textfield-placeholder: #fff7;
     --backstage-textfield-color: var(--backstage-primary);
@@ -23,11 +28,6 @@
     --backstage-toggle-off-knob: #fff;
     --backstage-toggle-on-bg: #fff;
     --backstage-toggle-on-knob: #000;
-
-    --backstage-color-error: #d53327;
-    --backstage-color-warn: #f5c518;
-    --backstage-color-info: #3b8bf6;
-    --backstage-color-success: #2ecc71;
 
     /* Text sizes of each `Typography` variant */
     --backstage-font-size-headline: 2.45rem;
@@ -73,12 +73,6 @@
     font-family: var(--font-dm-sans), sans-serif;
 }
 
-/* Tabler's glyphs sit 1/16 em above the middle of their box: this moves them back to the centre */
-.ti::before {
-    display: inline-block;
-    translate: 0 0.0625em;
-}
-
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -106,6 +100,14 @@ body {
 main {
     padding: 0 var(--backstage-page-gutter);
     width: 100%;
-    /* max-width: 1200px; */
     margin: 0 auto;
+}
+
+/* Hidden on screen, still read by screen readers */
+.backstage-sr-only {
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
 }

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
 import { MouseEvent } from "react";
-import { IconShape } from "../icon";
+import { IconShape } from "../icon/icon";
 import { ListItem } from "../list/listItem";
 import { useNavigation } from "./navigationContext";
 
@@ -10,16 +10,24 @@ import { useNavigation } from "./navigationContext";
  */
 export interface NavigationLinkProps {
 
-    /** Id of the page to open on top of the current one, see `NavigationView`'s `pages`. */
+    /**
+     * Id of the page to open on top of the current one, see `NavigationView`'s `pages`.
+     */
     to: string;
 
-    /** Text of the row. */
+    /**
+     * Text of the row.
+     */
     children: string;
 
-    /** Icon shown before the text. */
+    /**
+     * Icon shown before the text.
+     */
     icon?: IconShape;
 
-    /** Shows an arrow at the end. Defaults to `true`. */
+    /**
+     * Shows an arrow at the end. Defaults to `true`.
+     */
     chevron?: boolean;
 }
 

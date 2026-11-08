@@ -1,168 +1,80 @@
-/*
- * Backstage 404 Not Found Page
- * Diseño basado en imagen de referencia con vinilo animado
- */
-.backstage-404-page {
-    min-height: 100vh;
-    background-color: var(--backstage-background, #000);
-    color: var(--backstage-primary, #fff);
+#not-found-page {
     display: flex;
     flex-direction: column;
-    position: relative;
+    min-height: 100dvh;
     overflow: hidden;
-}
 
-/* Cabecera (Logo absoluto arriba a la izquierda) */
-.backstage-404-header {
-    position: absolute;
-    top: 0;
-    left: 0;
-    padding: 24px 20px;
-    z-index: 10;
-}
-
-.backstage-404-logo {
-    width: auto;
-    height: 28px;
-    display: block;
-}
-
-/* Contenido Principal */
-.backstage-404-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    animation: fadeIn 0.4s ease-out;
-}
-
-.backstage-404-hero {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0; /* Eliminamos la separación por defecto */
-}
-
-.backstage-404-number {
-    font-size: 8rem;
-    font-weight: 800;
-    font-family: system-ui, -apple-system, sans-serif;
-    line-height: 1;
-    letter-spacing: -6px;
-    color: #ffffff;
-    position: relative;
-    z-index: 1; /* Los números se quedan en la capa inferior */
-}
-
-/* Envoltorio y animación del vinilo */
-.backstage-404-vinyl-wrapper {
-    width: 6.8rem;
-    height: 6.8rem;
-    margin: 0 -1.2rem; /* Margen negativo para que se superponga a los números */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    z-index: 2; /* El vinilo se coloca por encima de los números */
-    filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.6)); /* Sombra para distinguir el corte entre blancos */
-}
-
-.backstage-404-vinyl {
-    width: 100%;
-    height: 100%;
-    animation: spin 3s linear infinite; 
-}
-
-/* Textos y Botón */
-.backstage-404-text {
-    font-size: 1.15rem;
-    font-weight: 400;
-    color: #ffffff;
-    margin: 32px 0 24px;
-    letter-spacing: -0.2px;
-}
-
-.backstage-404-btn {
-    height: 44px;
-    padding: 0 24px;
-    background-color: #27272a; /* Gris oscuro idéntico a la imagen */
-    color: #ffffff;
-    border-radius: 12px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    transition: transform 0.12s ease, background-color 0.2s ease;
-}
-
-.backstage-404-btn:hover {
-    background-color: #3f3f46;
-}
-
-.backstage-404-btn:active {
-    transform: scale(0.96);
-}
-
-/* =========================================================
-   COMPORTAMIENTO RESPONSIVE (TABLET Y PC)
-   ========================================================= */
-@media (min-width: 768px) {
-    .backstage-404-header {
-        padding: 32px 40px;
+    > main {
+        align-items: center;
+        animation: not-found-in 0.4s ease-out;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        /* Centered on the screen, not under the header */
+        padding-bottom: 64px;
     }
 
-    .backstage-404-logo {
-        height: 38px; /* Logo más grande en PC */
+    .hero {
+        align-items: center;
+        display: flex;
+        justify-content: center;
     }
 
-    .backstage-404-hero {
-        gap: 0;
+    .digit {
+        font-size: 8rem;
+        font-weight: 800;
+        letter-spacing: -6px;
+        line-height: 1;
+        position: relative;
+        /* Under the vinyl, which overlaps them */
+        z-index: 1;
     }
 
-    .backstage-404-number {
-        font-size: 15rem;
-        letter-spacing: -12px;
+    .vinyl {
+        animation: not-found-spin 3s linear infinite;
+        /* Shadow to tell its edge apart from the white digits */
+        filter: drop-shadow(0 4px 16px #0009);
+        height: 6.8rem;
+        margin: 0 -1.2rem;
+        position: relative;
+        width: 6.8rem;
+        z-index: 2;
     }
 
-    .backstage-404-vinyl-wrapper {
-        width: 13rem;
-        height: 13rem;
-        margin: 0 -2.5rem; /* Margen negativo más grande para PC */
+    .message {
+        font-weight: 400;
+        margin: 2rem 0 1.5rem;
     }
 
-    .backstage-404-text {
-        font-size: 1.35rem;
-        margin: 40px 0 32px;
-    }
+    @media (min-width: 768px) {
+        .digit {
+            font-size: 15rem;
+            letter-spacing: -12px;
+        }
 
-    .backstage-404-btn {
-        height: 48px;
-        padding: 0 32px;
-        font-size: 1.05rem;
+        .vinyl {
+            height: 13rem;
+            margin: 0 -2.5rem;
+            width: 13rem;
+        }
+
+        .message {
+            font-size: 1.35rem;
+            margin: 2.5rem 0 2rem;
+        }
     }
 }
 
-/* Animaciones */
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
+@keyframes not-found-spin {
     to {
         transform: rotate(360deg);
     }
 }
 
-@keyframes fadeIn {
+@keyframes not-found-in {
     from {
         opacity: 0;
         transform: translateY(15px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
     }
 }

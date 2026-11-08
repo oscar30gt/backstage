@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
 import { AnimationEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { IconShape } from "../icon";
+import { IconShape } from "../icon/icon";
 import { Navigation, NavigationContext } from "./navigationContext";
 import { NavigationHeader } from "./navigationHeader";
 import "./navigationView.css";
@@ -12,10 +12,14 @@ import "./navigationView.css";
  */
 export interface NavigationPage {
 
-    /** Shown in the header while it's open. */
+    /**
+     * Shown in the header while it's open.
+     */
     title: string;
 
-    /** What the page shows. */
+    /**
+     * What the page shows.
+     */
     content: ReactNode;
 }
 
@@ -30,24 +34,45 @@ export interface NavigationViewProps {
      */
     pages: Record<string, NavigationPage>;
 
-    /** Id of the first page, shown when the URL has no path. It's never written in the URL. */
+    /**
+     * Id of the first page, shown when the URL has no path. It's never written in the URL.
+     */
     root: string;
 
-    /** Where the back arrow leads from the root page. */
+    /**
+     * Where the back arrow leads from the root page.
+     */
     exitHref: string;
 
-    /** Icon of the button that leaves the view from the root page, e.g. `Cancel01Icon` for a form. Defaults to the back arrow. */
+    /**
+     * Icon of the button that leaves the view from the root page, e.g. `Cancel01Icon` for a form. Defaults to the back arrow.
+     */
     exitIcon?: IconShape;
 
-    /** Query parameter that keeps the path, e.g. `?page=account/password`. Defaults to `"page"`. */
+    /**
+     * Query parameter that keeps the path, e.g. `?page=account/password`. Defaults to `"page"`.
+     */
     param?: string;
 }
 
 /** Which way the pages move: a page opened on top, or the top one closed. */
 type Direction = "forward" | "back";
 
-/** Page sliding out during a transition. */
-type Leaving = { path: string[]; direction: Direction };
+/**
+ * Page sliding out during a transition.
+ */
+interface Leaving {
+
+    /**
+     * Path of the page that slides out.
+     */
+    path: string[];
+
+    /**
+     * Which way it goes.
+     */
+    direction: Direction;
+}
 
 const keyOf = (path: string[]) => path.join("/");
 
@@ -74,6 +99,7 @@ const isDeeper = (path: string[], prefix: string[]) =>
  * }} />
  */
 export function NavigationView({ pages, root, exitHref, exitIcon, param = "page" }: NavigationViewProps) {
+
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -145,10 +171,10 @@ export function NavigationView({ pages, root, exitHref, exitIcon, param = "page"
             onBack={navigationOf(path).back}
         />
 
-        <main className="backstage-navigation-view-pages">
+        <main className="navigation-view-pages">
             {layers.map((layer) => <NavigationContext.Provider key={`page:${keyOf(layer.path)}`} value={navigationOf(layer.path)}>
                 <section
-                    className="backstage-navigation-view-page"
+                    className="navigation-view-page"
                     data-leaving={layer.leaving || undefined}
                     inert={layer.leaving}
                     aria-hidden={layer.leaving || undefined}

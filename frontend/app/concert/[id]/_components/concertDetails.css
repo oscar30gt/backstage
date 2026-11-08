@@ -1,0 +1,36 @@
+.concert-details {
+    background-color: #161616;
+    border: 1px solid #ffffff0f;
+    border-radius: 16px;
+    column-gap: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 16px 18px;
+    row-gap: 12px;
+
+    .concert-details-item {
+        align-items: center;
+        color: #ffffffbf;
+        display: flex;
+        font-size: 0.78rem;
+        gap: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        > .backstage-icon {
+            --icon-size: 1rem;
+
+            color: #ffffffa6;
+            flex-shrink: 0;
+        }
+    }
+
+    /* Three wide columns */
+    @media (min-width: 768px) {
+        column-gap: 40px;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 30px;
+        row-gap: 20px;
+    }
+}

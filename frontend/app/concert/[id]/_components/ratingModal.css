@@ -1,0 +1,76 @@
+/* Blurred overlay over the whole page, with the panel in the middle */
+.rating-modal {
+    align-items: center;
+    backdrop-filter: blur(12px);
+    background-color: #000c;
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 20px;
+    position: fixed;
+    z-index: 100;
+
+    .rating-modal-panel {
+        background-color: #161616;
+        border: 1px solid #ffffff1f;
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 340px;
+        padding: 24px;
+        text-align: center;
+        width: 100%;
+    }
+
+    .rating-modal-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .rating-modal-subtitle {
+        color: #fff9;
+        font-size: 0.8rem;
+        margin: 0;
+    }
+
+    .rating-modal-stars {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin: 8px 0;
+
+        button {
+            background: none;
+            border: none;
+            color: #fff3;
+            cursor: pointer;
+            font-size: 2rem;
+            transition: transform 0.12s ease, color 0.15s ease;
+
+            &[data-active] {
+                color: var(--backstage-color-warn);
+            }
+
+            &:hover {
+                transform: scale(1.15);
+            }
+        }
+    }
+
+    .rating-modal-save {
+        background-color: var(--backstage-button-primary-bg);
+        border: none;
+        border-radius: 12px;
+        color: var(--backstage-button-primary-fg);
+        cursor: pointer;
+        font-weight: 700;
+        height: 42px;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+    }
+}

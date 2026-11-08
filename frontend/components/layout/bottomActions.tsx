@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import "./bottomActions.css";
 
 /**
@@ -5,8 +6,10 @@ import "./bottomActions.css";
  */
 export interface BottomActionsProps {
 
-    /** Actions to pin, usually buttons. The first one goes at the very bottom. */
-    children?: React.ReactNode;
+    /**
+     * Actions to pin, usually buttons. The first one goes at the very bottom.
+     */
+    children?: ReactNode;
 }
 
 /**
@@ -25,7 +28,7 @@ export interface BottomActionsProps {
  *
  * @example
  * <BottomActions>
- *     <Button label="Sign Up" style="secondary" />
+ *     <Button label="Sign Up" variant="secondary" />
  *     <Button label="Log In" />
  * </BottomActions>
  */

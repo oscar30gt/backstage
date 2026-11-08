@@ -1,32 +1,75 @@
+import { CSSProperties } from "react";
 import { CommentIcon, EllipsisIcon, HeartIcon, SentIcon } from "@hugeicons/core-free-icons";
-import { Icon } from "../icon";
+import { Format } from "../../lib/format";
+import { Icon } from "../icon/icon";
 import { Menu } from "../menu/menu";
 import "./post.css";
-
-/** Followers counts in short, e.g. `20M`. */
-const COUNT = new Intl.NumberFormat(undefined, { notation: "compact" });
 
 /**
  * Props of `Post`.
  */
 export interface PostProps {
+
+    /**
+     * Number that identifies this post in the database.
+     */
     postId: number;
+
+    /**
+     * Cover image of the post.
+     */
     imageUrl: string;
-    theme: string; // Color could be calculated from the image, 
-    // but as that is a heavy operation and many posts 
-    // are shown at once, we cache it in the database.
+
+    /**
+     * Color theme of the post.
+     * Color must match the color of the cover image, but instead of calculating
+     * it each time, we cache it in the database for performance reasons.
+     */
+    theme: string;
+
+    /**
+     * Title of the post.
+     */
     title: string;
+
+    /**
+     * Author of the post. Used for display purposes only, not for linking to the author's profile.
+     */
     author: string;
+
+    /**
+     * Number of dates in the post. If 1, the post is a concert, otherwise it's a tour.
+     */
     datesCount: number;
+
+    /**
+     * Whether comments are enabled for this post. If false, the comments count is always 0.
+     */
     commentsEnabled: boolean;
+
+    /**
+     * Number of comments in the post. Typically 0 if comments are disabled.
+     */
     commentsCount: number;
+
+    /**
+     * Whether the current user has liked this post.
+     */
     liked: boolean;
+
+    /**
+     * Number of likes in the post.
+     */
     likesCount: number;
+
+    /**
+     * Number of shares in the post.
+     */
     sharesCount: number;
 }
 
 /**
- * Ticket-like post, with a picture, title, author, dates count, and stats (comments, likes, shares). 
+ * Ticket-like post, with a picture, title, author, dates count, and stats (comments, likes, shares).
  */
 export function Post({
     postId,
@@ -42,7 +85,6 @@ export function Post({
     sharesCount,
 }: PostProps) {
 
-    const titleText = title;
     const authorText = datesCount === 1 ? `Concert — ${author}` : `Tour — ${author}`;
     const datesText = datesCount === 1 ? "1 date" : `${datesCount} dates`;
 
@@ -51,7 +93,7 @@ export function Post({
         style={{
             "--post-theme": theme,
             "--post-accent": "#fff",
-        } as React.CSSProperties}
+        } as CSSProperties}
     >
         <div className="post-toolbar">
             <Menu.Root>
@@ -66,24 +108,24 @@ export function Post({
                 </Menu.Content>
             </Menu.Root>
         </div>
-        <img src={imageUrl} alt="" className="post-image" />
+        <img src={imageUrl || null} alt="" className="post-image" />
         <div className="post-info">
-            <p className="post-title">{titleText}</p>
+            <p className="post-title">{title}</p>
             <p className="post-author">{authorText}</p>
             <p className="post-dates">{datesText}</p>
         </div>
         <div className="post-stats">
             <div className="post-stat">
                 <Icon icon={CommentIcon} />
-                <span>{COUNT.format(commentsCount)}</span>
+                <span>{Format.count(commentsCount)}</span>
             </div>
             <div className={`post-stat ${liked ? "liked" : ""}`}>
                 <Icon icon={HeartIcon} filled={liked} />
-                <span>{COUNT.format(likesCount)}</span>
+                <span>{Format.count(likesCount)}</span>
             </div>
             <div className="post-stat">
                 <Icon icon={SentIcon} />
-                <span>{COUNT.format(sharesCount)}</span>
+                <span>{Format.count(sharesCount)}</span>
             </div>
         </div>
     </article>;

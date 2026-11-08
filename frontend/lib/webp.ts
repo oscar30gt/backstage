@@ -9,16 +9,24 @@ export type Webp = Blob & {
     readonly type: "image/webp";
 };
 
-/** Options of `toWebp`. Without `width` nor `height`, the picture keeps its size. */
+/**
+ * Options of `toWebp`. Without `width` nor `height`, the picture keeps its size.
+ */
 export type WebpOptions = {
 
-    /** Width of the result, in pixels. Never larger than the picture. */
+    /**
+     * Width of the result, in pixels. Never larger than the picture.
+     */
     width?: number;
 
-    /** Height of the result, in pixels. Never larger than the picture. */
+    /**
+     * Height of the result, in pixels. Never larger than the picture.
+     */
     height?: number;
 
-    /** From 0 (smallest file) to 1 (best looking). Default `0.85`, good quality at a few tens of KB. */
+    /**
+     * From 0 (smallest file) to 1 (best looking). Default `0.85`, good quality at a few tens of KB.
+     */
     quality?: number;
 };
 
@@ -32,25 +40,39 @@ export class ImageError extends Error {
 /** Quality used when none is given. */
 const DEFAULT_QUALITY = 0.85;
 
-/** Where a picture is drawn: the part of it that's kept, and the size of the result. */
+/**
+ * Where a picture is drawn: the part of it that's kept, and the size of the result.
+ */
 type Layout = {
 
-    /** Left edge of the part kept, in pixels of the picture. */
+    /**
+     * Left edge of the part kept, in pixels of the picture.
+     */
     left: number;
 
-    /** Top edge of the part kept, in pixels of the picture. */
+    /**
+     * Top edge of the part kept, in pixels of the picture.
+     */
     top: number;
 
-    /** Width of the part kept, in pixels of the picture. */
+    /**
+     * Width of the part kept, in pixels of the picture.
+     */
     cropWidth: number;
 
-    /** Height of the part kept, in pixels of the picture. */
+    /**
+     * Height of the part kept, in pixels of the picture.
+     */
     cropHeight: number;
 
-    /** Width of the result, in pixels. */
+    /**
+     * Width of the result, in pixels.
+     */
     width: number;
 
-    /** Height of the result, in pixels. */
+    /**
+     * Height of the result, in pixels.
+     */
     height: number;
 };
 

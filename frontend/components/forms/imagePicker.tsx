@@ -1,4 +1,6 @@
 import { CSSProperties, useRef, useState } from "react";
+import { Cancel01Icon, Image01Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "../icon/icon";
 import "./imagePicker.css";
 
 /**
@@ -6,16 +8,21 @@ import "./imagePicker.css";
  */
 export interface ImagePickerProps {
 
-    /** Text next to the preview, e.g. "Profile Picture (optional)". Clicking it opens the picker too. */
+    /**
+     * Text next to the preview, e.g. "Profile Picture (optional)". Clicking it opens the picker too.
+     */
     label: string;
 
-    /** Extra classes for the wrapper. */
+    /**
+     * Extra classes for the wrapper.
+     */
     className?: string;
 
+    // ---- Picture ----
 
-    // Picture
-
-    /** URL of the current picture: a web URL or one given by `onPick`. Without it, an icon is shown. */
+    /**
+     * URL of the current picture: a web URL or one given by `onPick`. Without it, an icon is shown.
+     */
     value?: string | null;
 
     /**
@@ -24,23 +31,29 @@ export interface ImagePickerProps {
      */
     onPick: (url: string) => void;
 
-    /** Shows a button to remove the picture while there is one, even if it doesn't load. */
+    /**
+     * Shows a button to remove the picture while there is one, even if it doesn't load.
+     */
     onClear?: () => void;
 
-    /** Files offered, as in the native `accept` attribute. Defaults to any picture. */
+    /**
+     * Files offered, as in the native `accept` attribute. Defaults to any picture.
+     */
     accept?: string;
 
+    // ---- State ----
 
-    // State
-
-    /** Shows a spinner over the preview and blocks picking, e.g. while the picture is saved. */
+    /**
+     * Shows a spinner over the preview and blocks picking, e.g. while the picture is saved.
+     */
     busy?: boolean;
 
-    /** Stops the user from picking. */
+    /**
+     * Stops the user from picking.
+     */
     disabled?: boolean;
 
-
-    // Styling
+    // ---- Styling ----
 
     /**
      * Width / height of the preview, e.g. `1` square, `16 / 9` wide. Only for looks:
@@ -48,7 +61,9 @@ export interface ImagePickerProps {
      */
     ratio?: number;
 
-    /** Round preview: a circle with `ratio` 1, an ellipse otherwise. */
+    /**
+     * Round preview: a circle with `ratio` 1, an ellipse otherwise.
+     */
     round?: boolean;
 }
 
@@ -105,17 +120,17 @@ export function ImagePicker({
                     if (file) pick(file);
                 }}
             />
-            <span className="preview" data-round={round ? "" : undefined}>
+            <span className="image-picker-preview" data-round={round ? "" : undefined}>
                 {showImage && <img src={value} alt="" onError={() => setFailedSrc(value)} />}
-                <i className="ti ti-photo" aria-hidden="true" />
-                {busy && <span className="spinner" aria-hidden="true" />}
+                <span className="image-picker-badge"><Icon icon={Image01Icon} /></span>
+                {busy && <span className="image-picker-spinner" aria-hidden="true" />}
             </span>
-            <span className="text">{label}</span>
+            <span className="image-picker-text">{label}</span>
         </label>
 
         {/* Also when the picture doesn't load, so a broken one can be removed */}
-        {onClear && value && !busy && !disabled && <button type="button" className="clear" aria-label="Remove picture" onClick={onClear}>
-            <i className="ti ti-x" aria-hidden="true" />
+        {onClear && value && !busy && !disabled && <button type="button" className="image-picker-clear" aria-label="Remove picture" onClick={onClear}>
+            <Icon icon={Cancel01Icon} size="s" />
         </button>}
     </div>;
 }

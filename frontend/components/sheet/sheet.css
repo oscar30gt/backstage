@@ -33,7 +33,7 @@
     }
 }
 
-.backstage-sheet-panel {
+.backstage-sheet .sheet-panel {
     background-color: var(--sheet-background);
     border-radius: 2rem 2rem 0 0;
     box-shadow: 0 -1px 0 #ffffff1a, 0 -1rem 3rem #0008;

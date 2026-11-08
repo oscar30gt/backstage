@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { createContext, useContext } from "react";
 
@@ -8,19 +8,28 @@ import { createContext, useContext } from "react";
  */
 export interface Navigation {
 
-    /** Ids of the pages from the root (not included) to this one, e.g. `["account", "password"]`. */
+    /**
+     * Ids of the pages from the root (not included) to this one, e.g. `["account", "password"]`.
+     */
     path: string[];
 
-    /** Link to the page `id` opened on top of this one. */
+    /**
+     * Link to the page `id` opened on top of this one.
+     */
     hrefTo: (id: string) => string;
 
-    /** Opens the page `id` on top of this one. */
+    /**
+     * Opens the page `id` on top of this one.
+     */
     open: (id: string) => void;
 
-    /** Goes back to the page under this one, or leaves the view from the root. */
+    /**
+     * Goes back to the page under this one, or leaves the view from the root.
+     */
     back: () => void;
 }
 
+/** Shares a page's `Navigation` with what's inside it, see `useNavigation`. */
 export const NavigationContext = createContext<Navigation | null>(null);
 
 /**

@@ -1,4 +1,7 @@
 .backstage-menu-item {
+    /* Same stroke as the icon buttons' icons */
+    --backstage-icon-stroke: 2.4;
+
     align-items: center;
     background-color: transparent;
     border: none;
@@ -26,33 +29,30 @@
         padding-bottom: 0.7rem;
         border-bottom-left-radius: 19px;
         border-bottom-right-radius: 19px;
-    }   
-
-    /* Same stroke as the header buttons' icons */
-    --backstage-icon-stroke: 2.4;
-}
-
-/* The text keeps the item's smaller size */
-.backstage-menu-item > .backstage-typography {
-    font-size: inherit;
-}
-
-/* Only on devices that can hover, so it doesn't stay lit after a tap */
-@media (hover: hover) {
-    .backstage-menu-item:hover {
-        background-color: var(--backstage-menu-hover);    
-        outline: 1px solid #ffffff1b;
     }
-}
 
-/* The focus is shown as the background, like a hover */
-.backstage-menu-item:focus-visible,
-.backstage-menu-item:active {
-    background-color: #ffffff20;
-    outline: none;
-}
+    /* The text keeps the item's smaller size */
+    > .backstage-typography {
+        font-size: inherit;
+    }
 
-.backstage-menu-item:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+    /* Only on devices that can hover, so it doesn't stay lit after a tap */
+    @media (hover: hover) {
+        &:hover {
+            background-color: var(--backstage-menu-hover);
+            outline: 1px solid #ffffff1b;
+        }
+    }
+
+    /* The focus is shown as the background, like a hover */
+    &:focus-visible,
+    &:active {
+        background-color: #ffffff20;
+        outline: none;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 }

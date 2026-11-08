@@ -1,55 +1,78 @@
 import { JSX } from "react";
-import { Typography } from "../typography";
+import { Icon, IconShape } from "../icon/icon";
+import { Typography } from "../typography/typography";
 import "./button.css";
 
-/** 
- * Props of `Button`. 
+/**
+ * Props of `Button`.
  */
 export interface ButtonProps {
 
-    /** Text shown inside the button. */
+    /**
+     * Text shown inside the button.
+     */
     label?: string;
 
-    /** Extra classes for the button. */
+    /**
+     * Extra classes for the button.
+     */
     className?: string;
 
-    /** Greys it out and stops it from being clicked or focused. */
+    /**
+     * Greys it out and stops it from being clicked or focused.
+     */
     disabled?: boolean;
 
+    // ---- As button ----
 
-    // As button
-
-    /** Called when clicked. */
+    /**
+     * Called when clicked.
+     */
     onClick?: () => void;
 
-    /** Native button type. Use `"submit"` to submit the surrounding form. */
+    /**
+     * Native button type. Use `"submit"` to submit the surrounding form.
+     */
     type?: "button" | "submit" | "reset";
 
+    // ---- As link ----
 
-    // As link
-
-    /** When set, renders an `<a>` that navigates here instead of a `<button>`. */
+    /**
+     * When set, renders an `<a>` that navigates here instead of a `<button>`.
+     */
     href?: string;
 
-    /** Where to open `href`. `"_blank"` also adds `rel="noopener noreferrer"`. */
+    /**
+     * Where to open `href`. `"_blank"` also adds `rel="noopener noreferrer"`.
+     */
     target?: JSX.IntrinsicElements["a"]["target"];
 
-    // Styling
+    // ---- Styling ----
 
-    /** `"primary"` is solid, `"secondary"` is a translucent blurred background. */
-    style?: "primary" | "secondary";
+    /**
+     * `"primary"` is solid, `"secondary"` is a translucent blurred background.
+     */
+    variant?: "primary" | "secondary";
 
-    /** Red variant for actions that delete or can't be undone. */
+    /**
+     * Red variant for actions that delete or can't be undone.
+     */
     destructive?: boolean;
 
-    /** Padding, text size and corner radius. Defaults to `"large"`. */
+    /**
+     * Padding, text size and corner radius. Defaults to `"large"`.
+     */
     size?: "small" | "medium" | "large";
 
-    /** Takes the full width instead of fitting its content. */
+    /**
+     * Takes the full width instead of fitting its content.
+     */
     fill?: boolean;
 
-    /** Tabler icon shown before the label, e.g. `"plus"`. */
-    icon?: string;
+    /**
+     * Icon shown before the label, e.g. `Add01Icon`.
+     */
+    icon?: IconShape;
 }
 
 /**
@@ -58,7 +81,7 @@ export interface ButtonProps {
  *
  * @example
  * <Button label="Next" type="submit" fill />
- * <Button label="Delete" style="secondary" destructive icon="trash" onClick={remove} />
+ * <Button label="Delete" variant="secondary" destructive icon={Delete02Icon} onClick={remove} />
  * <Button label="Docs" href="/docs" size="small" />
  */
 export function Button({
@@ -69,7 +92,7 @@ export function Button({
     type = "button",
     href,
     target,
-    style = "primary",
+    variant = "primary",
     destructive = false,
     size = "large",
     fill = false,
@@ -80,7 +103,7 @@ export function Button({
 
     // Variants are exposed as data attributes, button.css styles each combination
     const dataAttributes = {
-        "data-style": style,
+        "data-variant": variant,
         "data-size": size,
         "data-destructive": destructive || undefined,
         "data-fill": fill || undefined,
@@ -88,7 +111,7 @@ export function Button({
 
     // Same content for both the link and the button
     const content = <>
-        {icon && <i className={`ti ti-${icon}`} aria-hidden="true" />}
+        {icon && <Icon icon={icon} />}
         <Typography variant="label">{label}</Typography>
     </>;
 

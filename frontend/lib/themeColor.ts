@@ -88,6 +88,15 @@ export async function themeColor(url: string, { light = false } = {}): Promise<s
     // Scaling all channels alike changes its lightness without changing its hue
     const strongest = Math.max(...color, 1);
     const scale = light ? LIGHT_CHANNEL / strongest : Math.min(1, MAX_CHANNEL / strongest);
-    const [red, green, blue] = color.map(channel => Math.round(Math.min(255, channel * scale)));
+    const [red, green, blue] = color.map((channel) => Math.round(Math.min(255, channel * scale)));
     return `rgb(${red} ${green} ${blue})`;
+}
+
+/**
+ * `rgb(r g b)`, as `themeColor` gives it, as the `#rrggbb` the backend takes. Other colors stay as they are.
+ */
+export function toHex(color: string) {
+    const channels = color.match(/^rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\)$/);
+    if (!channels) return color;
+    return `#${channels.slice(1).map((channel) => Number(channel).toString(16).padStart(2, "0")).join("")}`;
 }

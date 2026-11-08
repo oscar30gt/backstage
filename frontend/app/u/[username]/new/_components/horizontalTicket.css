@@ -1,0 +1,67 @@
+/*
+ * A wide ticket tinted with the picture's color, with the square picture in the middle at its
+ * full height. The notches are cut out with a mask: each half of the ticket is a gradient,
+ * transparent within a circle centered on its outer edge.
+ */
+.horizontal-ticket {
+    --notch: 1.1rem;
+
+    align-self: center;
+    /* Set from the picture once it's read (see `HorizontalTicket`) */
+    background-color: var(--ticket-tint, #2c2c2e);
+    margin-bottom: 1rem;
+    mask:
+        radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+    max-width: 700px;
+    padding: 0 2.5rem;
+    transition: background-color 300ms ease;
+    width: 100%;
+
+    /* Down to the preview, everything takes the ticket's height */
+    .backstage-image-picker,
+    .backstage-image-picker > label {
+        height: 100%;
+    }
+
+    .backstage-image-picker > label {
+        justify-content: center;
+    }
+
+    .image-picker-preview {
+        aspect-ratio: 1;
+        background-color: #3a3a3c;
+        border-radius: 0;
+        height: 100%;
+        width: 100%;
+    }
+
+    /* The bubble at the center is a bit bigger than the picker's own */
+    .image-picker-badge {
+        height: 2.5rem;
+        width: 2.5rem;
+
+        > .backstage-icon {
+            --icon-size: 1.25rem;
+        }
+    }
+
+    /* Read by assistive tech as the picker's name, not shown */
+    .image-picker-text {
+        clip-path: inset(50%);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    /* The mask would cut a ring around the preview: it goes around the ticket instead */
+    &:has(input:focus-visible) {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: 4px;
+
+        .image-picker-preview {
+            outline: none;
+        }
+    }
+}

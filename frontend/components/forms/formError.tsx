@@ -5,10 +5,14 @@ import "./formError.css";
  */
 export interface FormErrorProps {
 
-    /** Text to show. Nothing is rendered when it's empty. */
+    /**
+     * Text to show. Nothing is rendered when it's empty.
+     */
     message: string;
 
-    /** Extra classes for the message. */
+    /**
+     * Extra classes for the message.
+     */
     className?: string;
 }
 

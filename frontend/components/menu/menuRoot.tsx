@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { MenuContext, MenuState } from "./menuContext";
@@ -9,10 +9,14 @@ import "./menuRoot.css";
  */
 export interface MenuRootProps {
 
-    /** A `Menu.Trigger` and a `Menu.Content`. */
+    /**
+     * A `Menu.Trigger` and a `Menu.Content`.
+     */
     children: ReactNode;
 
-    /** Extra classes for the wrapper. */
+    /**
+     * Extra classes for the wrapper.
+     */
     className?: string;
 }
 

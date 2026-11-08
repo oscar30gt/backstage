@@ -59,7 +59,7 @@
     }
 
     /* Just a message: centered */
-    .label {
+    .notification-label {
         align-items: center;
         display: flex;
         font-size: 1rem;
@@ -75,16 +75,16 @@
     }
 
     /* With buttons: the message starts at the left, like the buttons under it */
-    &:has(> .buttons) {
+    &:has(> .notification-buttons) {
         padding-bottom: 1rem;
 
-        .label {
+        .notification-label {
             justify-content: flex-start;
             text-align: left;
         }
     }
 
-    .buttons {
+    .notification-buttons {
         display: grid;
         gap: 0.5rem;
 

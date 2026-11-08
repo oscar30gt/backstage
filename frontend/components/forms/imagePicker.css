@@ -29,7 +29,7 @@
         width: 1px;
     }
 
-    .preview {
+    .image-picker-preview {
         align-items: center;
         aspect-ratio: var(--image-picker-ratio);
         background-color: #d4d4d4;
@@ -38,7 +38,6 @@
         corner-shape: var(--backstage-corner-shape);
         display: flex;
         flex-shrink: 0;
-        font-size: 1.5rem;
         height: var(--image-picker-size);
         justify-content: center;
         overflow: hidden;
@@ -47,7 +46,7 @@
         transition: filter 200ms ease;
 
         /* Photo bubble: always centered on top of the picture */
-        i {
+        .image-picker-badge {
             align-items: center;
             background-color: #0006;
             box-shadow: 0 0 1px #fff6;
@@ -55,7 +54,6 @@
             border-radius: 50%;
             color: #fff;
             display: flex;
-            font-size: 14px;
             height: 28px;
             justify-content: center;
             left: 50%;
@@ -64,6 +62,10 @@
             transform: translate(-50%, -50%);
             transition: filter 200ms ease;
             width: 28px;
+
+            > .backstage-icon {
+                --icon-size: 1rem;
+            }
         }
 
         &[data-round] {
@@ -87,29 +89,29 @@
         }
     }
 
-    .text {
+    .image-picker-text {
         color: var(--backstage-textfield-placeholder);
         font-size: 1rem;
         transition: color 200ms ease;
     }
 
     > label:hover {
-        .preview i {
+        .image-picker-badge {
             filter: brightness(1.1);
         }
 
-        .text {
+        .image-picker-text {
             color: var(--backstage-textfield-color);
         }
     }
 
-    > label:has(input:focus-visible) .preview {
+    > label:has(input:focus-visible) .image-picker-preview {
         outline: 2px solid var(--backstage-primary);
         outline-offset: 2px;
     }
 
     /* Spinner over the preview while busy */
-    .spinner {
+    .image-picker-spinner {
         background-color: #0006;
         border-radius: inherit;
         inset: 0;
@@ -129,7 +131,7 @@
         }
     }
 
-    .clear {
+    .image-picker-clear {
         align-items: center;
         background: none;
         border: none;
@@ -137,7 +139,6 @@
         color: var(--backstage-textfield-placeholder);
         cursor: pointer;
         display: flex;
-        font-size: 1.15rem;
         padding: 0.35rem;
         transition: color 200ms ease;
 

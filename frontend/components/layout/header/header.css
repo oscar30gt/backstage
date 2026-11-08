@@ -6,8 +6,9 @@
     margin: 0;
     /* Lined up with the page's `main`, which comes after it */
     padding: 0.75rem calc(var(--backstage-page-gutter) + 0.25rem) 0.75rem var(--backstage-page-gutter);
-}
 
-.backstage-header-spacer {
-    flex: 1;
+    /* See `HeaderSpacer` */
+    > .backstage-header-spacer {
+        flex: 1;
+    }
 }

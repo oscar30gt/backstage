@@ -27,7 +27,9 @@ export type LoginMethod =
         provider: OAuthProvider;
     };
 
-/** Options for methods that may send the user to another page and back (provider, email link). */
+/**
+ * Options for methods that may send the user to another page and back (provider, email link).
+ */
 export type RedirectOptions = {
 
     /**
@@ -43,13 +45,19 @@ export type RedirectOptions = {
  */
 export type AuthUser = {
 
-    /** Authentication id. Matches `users.auth_id` in the database, and names the user's folder in `ImageStorage`. */
+    /**
+     * Authentication id. Matches `users.auth_id` in the database, and names the user's folder in `ImageStorage`.
+     */
     id: string;
 
-    /** Email of the account, if it has one. */
+    /**
+     * Email of the account, if it has one.
+     */
     email: string | null;
 
-    /** Name given by an external provider (Google, Spotify), if any. Useful to prefill the profile. */
+    /**
+     * Name given by an external provider (Google, Spotify), if any. Useful to prefill the profile.
+     */
     name: string | null;
 
     /**
@@ -58,7 +66,9 @@ export type AuthUser = {
      */
     picture: string | null;
 
-    /** Ways the account can log in with: `"email"` (password), `"google"`, `"spotify"`. */
+    /**
+     * Ways the account can log in with: `"email"` (password), `"google"`, `"spotify"`.
+     */
     providers: string[];
 
     /**
@@ -68,10 +78,14 @@ export type AuthUser = {
     isNew: boolean;
 };
 
-/** Result of `Authentication.signUp`. */
+/**
+ * Result of `Authentication.signUp`.
+ */
 export type SignUpResult = {
 
-    /** The new account. */
+    /**
+     * The new account.
+     */
     user: AuthUser;
 
     /**
@@ -81,20 +95,30 @@ export type SignUpResult = {
     needsConfirmation: boolean;
 };
 
-/** New email and/or password for `Authentication.updateCredentials`. Missing ones stay as they are. */
+/**
+ * New email and/or password for `Authentication.updateCredentials`. Missing ones stay as they are.
+ */
 export type CredentialChanges = {
 
-    /** New email. It's only used once confirmed from the link sent to it. */
+    /**
+     * New email. It's only used once confirmed from the link sent to it.
+     */
     email?: string;
 
-    /** New password, at least `Authentication.MIN_PASSWORD_LENGTH` characters. */
+    /**
+     * New password, at least `Authentication.MIN_PASSWORD_LENGTH` characters.
+     */
     password?: string;
 };
 
-/** Result of `Authentication.updateCredentials`. */
+/**
+ * Result of `Authentication.updateCredentials`.
+ */
 export type UpdateCredentialsResult = {
 
-    /** The new email must be confirmed from the link sent to it before it's used. */
+    /**
+     * The new email must be confirmed from the link sent to it before it's used.
+     */
     emailPending: boolean;
 };
 
