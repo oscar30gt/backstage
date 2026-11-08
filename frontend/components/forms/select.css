@@ -1,0 +1,27 @@
+/*
+ * Builds on .backstage-textfield (underline, floating label, focus light and chevron), with a
+ * button in place of the input that looks just like it. The list of options is an `OptionList`.
+ */
+.backstage-select .select-trigger {
+    -webkit-tap-highlight-color: transparent;
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: var(--backstage-textfield-color);
+    cursor: pointer;
+    font-size: var(--backstage-font-size-label);
+    height: 100%;
+    outline: none;
+    overflow: hidden;
+    padding: 0.5rem 2.25rem 0.5rem 0.5rem;
+    /* Positioned so it paints above the light, like the input */
+    position: relative;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}

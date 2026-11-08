@@ -1,7 +1,7 @@
 /*
  * Underlined input with a floating label. The label sits on top of the input acting as
  * placeholder, and moves up and shrinks once the input has a value (or was autofilled).
- * `Combobox` shares this look.
+ * `Combobox` and `Select` share this look, along with the chevron at the end.
  */
 .backstage-textfield {
     /* Color of the underline and its light when focused */
@@ -86,9 +86,13 @@
         }
     }
 
-    /* Filled (the input's empty placeholder is hidden) or autofilled: float above, showing the label */
+    /*
+     * Filled (the input's empty placeholder is hidden, or `data-filled` for fields without an
+     * input like `Select`) or autofilled: float above, showing the label
+     */
     input:not(:placeholder-shown) + label,
-    input:-webkit-autofill + label {
+    input:-webkit-autofill + label,
+    &[data-filled] > label {
         top: -1rem;
         transform: scale(0.8);
 
@@ -104,7 +108,8 @@
     /* No label (an explicit empty one): the placeholder stays in place and fades out once there's a value */
     &[data-placeholder-only] {
         input:not(:placeholder-shown) + label,
-        input:-webkit-autofill + label {
+        input:-webkit-autofill + label,
+        &[data-filled] > label {
             opacity: 0;
             top: 0;
             transform: none;
@@ -112,6 +117,32 @@
             .textfield-placeholder {
                 display: initial;
             }
+        }
+    }
+
+    /* Chevron at the end of fields with options. Just decoration: presses go through to the field */
+    .textfield-chevron {
+        align-items: center;
+        color: var(--backstage-textfield-placeholder);
+        display: flex;
+        height: 100%;
+        padding: 0 0.5rem;
+        pointer-events: none;
+        position: absolute;
+        right: 0;
+        top: 0;
+
+        .backstage-icon {
+            transition: transform 250ms cubic-bezier(0.4, 0, 0, 1.3);
+        }
+    }
+
+    /* Its options are showing: over the fields under it, with the chevron upside down */
+    &[data-open] {
+        z-index: 20;
+
+        .textfield-chevron .backstage-icon {
+            transform: rotate(180deg);
         }
     }
 

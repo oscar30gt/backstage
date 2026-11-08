@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ListFilterIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Avatar } from "../components/avatar/avatar";
 import { Icon } from "../components/icon/icon";
-import { Post, PostProps } from "../components/post/post";
+import type { PostProps } from "../components/post/post";
+import { PostWithMenu } from "../components/post/postWithMenu";
 import { Typography } from "../components/typography/typography";
 import { useProfile } from "../hooks/useProfile";
 import type { UserRes } from "../lib/api/types";
@@ -45,7 +46,7 @@ function UserProfileAvatar({ profile }: UserProfileAvatarProps) {
 
 // ---- Mock data to try the UI ----
 
-const MOCK_POSTS: PostProps[] = Array.from({ length: 20 }, (_, i) => ({
+const MOCK_POSTS: Omit<PostProps, "menuItems">[] = Array.from({ length: 20 }, (_, i) => ({
     postId: i,
     imageUrl: "https://i.redd.it/9oqn0t5lbpe41.jpg",
     theme: "#a85d2a",
@@ -86,9 +87,12 @@ export default function Page() {
         <main>
             <section id="posts">
                 {MOCK_POSTS.map((post) => (
-                    <Post
+                    <PostWithMenu
                         key={post.postId}
-                        {...post}
+                        post={post}
+                        owner="kanyewest"
+                        viewer={profile ? "user" : "guest"}
+                        linkToArtist
                     />
                 ))}
             </section>

@@ -1,0 +1,35 @@
+/*
+ * Builds on the context menu's panel and items (menuContent.css and menuItem.css), sized to
+ * the field it hangs from and scrolling when there are many options.
+ */
+.backstage-option-list {
+    list-style: none;
+    margin: 0;
+    max-height: 17rem;
+    max-width: min(20rem, 90vw);
+    min-width: 100%;
+    overflow-y: auto;
+    width: max-content;
+
+    > .backstage-menu-item {
+        /* Long options (e.g. venues with their address) wrap instead of overflowing */
+        white-space: normal;
+
+        /* Highlighted with the arrows or the pointer, like a focused menu item */
+        &[data-active] {
+            background-color: #ffffff20;
+        }
+    }
+
+    /* Room for the check of the picked option, so every label lines up */
+    .option-check {
+        display: flex;
+        flex-shrink: 0;
+        width: 1rem;
+    }
+
+    > .option-list-empty {
+        color: var(--backstage-textfield-placeholder);
+        padding: 0.7rem 0.9rem;
+    }
+}

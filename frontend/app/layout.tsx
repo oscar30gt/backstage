@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Courier_Prime, DM_Sans } from "next/font/google";
+import { Roboto_Mono, DM_Sans } from "next/font/google";
 import "./layout.css";
 
 const dmSans = DM_Sans({
@@ -9,11 +9,11 @@ const dmSans = DM_Sans({
     variable: "--font-dm-sans",
 });
 
-const courierPrime = Courier_Prime({
+const courierPrime = Roboto_Mono({
     subsets: ["latin"],
     style: ["normal", "italic"],
-    weight: ["400", "700"],
-    variable: "--font-courier-prime",
+    weight: ["600"],
+    variable: "--font-roboto-mono",
 });
 
 export const metadata = {

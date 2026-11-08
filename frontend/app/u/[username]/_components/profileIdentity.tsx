@@ -1,3 +1,5 @@
+import Image from "next/image";
+import artistBadge from "../../../../assets/artist-badge.png";
 import { Avatar } from "../../../../components/avatar/avatar";
 import { Typography } from "../../../../components/typography/typography";
 import type { UserRes } from "../../../../lib/api/types";
@@ -22,7 +24,7 @@ export interface ProfileIdentityProps {
 }
 
 /**
- * Top of a profile: avatar, name and username, plus the followers of an artist.
+ * Top of a profile: avatar, name and username, plus the artist badge and followers of an artist.
  *
  * @example
  * <ProfileIdentity user={profile} />
@@ -34,7 +36,10 @@ export function ProfileIdentity({ user, followers }: ProfileIdentityProps) {
 
     return <section className="profile-identity" data-artist={artist || undefined}>
         <Avatar user={user} />
-        <Typography variant="headline" align="center" className="identity-name">{user.name}</Typography>
+        <div className="identity-name-row">
+            <Typography variant="headline" align="center" className="identity-name">{user.name}</Typography>
+            {artist && <Image src={artistBadge} alt="Artist" title="Artist" className="identity-artist-badge" />}
+        </div>
         <Typography variant="caption" bold align="center" className="identity-username">{`@${user.username}`}</Typography>
         {artist && <Typography variant="caption" bold align="center">{`${Format.count(followers)} ${followers === 1 ? "follower" : "followers"}`}</Typography>}
     </section>;

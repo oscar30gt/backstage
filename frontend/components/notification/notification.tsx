@@ -99,10 +99,14 @@ export function Notification({ label, icon, destructive = false, buttons = [], m
         return () => clearTimeout(timer);
     }, [isModal, destructive]);
 
-    // The native modal dialog blocks the page behind it and keeps the focus inside
+    // The native modal dialog blocks the page behind it and keeps the focus inside. It focuses
+    // its first button on its own, so the focus is moved to the panel: no button shows as focused
+    // until the user tabs to it
     useEffect(() => {
         const dialog = dialogRef.current;
-        if (isModal && dialog && !dialog.open) dialog.showModal();
+        if (!isModal || !dialog || dialog.open) return;
+        dialog.showModal();
+        dialog.focus();
     }, [isModal]);
 
     function press(button: NotificationButton) {
@@ -145,6 +149,8 @@ export function Notification({ label, icon, destructive = false, buttons = [], m
         aria-labelledby={labelId}
         // Only a button closes it: not Escape, nor a press on the dimmed page
         closedby="none"
+        // Lets it take the focus when it opens, without being reachable with Tab
+        tabIndex={-1}
         onCancel={(event) => event.preventDefault()}
         {...attributes}
     >

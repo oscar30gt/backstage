@@ -1,4 +1,4 @@
-import { CSSProperties } from "react";
+import { CSSProperties, ReactNode } from "react";
 import { CommentIcon, EllipsisIcon, HeartIcon, SentIcon } from "@hugeicons/core-free-icons";
 import { Format } from "../../lib/format";
 import { Icon } from "../icon/icon";
@@ -66,6 +66,11 @@ export interface PostProps {
      * Number of shares in the post.
      */
     sharesCount: number;
+
+    /**
+     * The `Menu.Item`s of the "..." menu. Without them (e.g. in a preview), there's no menu.
+     */
+    menuItems?: ReactNode;
 }
 
 /**
@@ -83,6 +88,7 @@ export function Post({
     liked,
     likesCount,
     sharesCount,
+    menuItems,
 }: PostProps) {
 
     const authorText = datesCount === 1 ? `Concert — ${author}` : `Tour — ${author}`;
@@ -96,17 +102,16 @@ export function Post({
         } as CSSProperties}
     >
         <div className="post-toolbar">
-            <Menu.Root>
+            {menuItems && <Menu.Root>
                 <Menu.Trigger>
                     <button type="button" className="post-menu-button" aria-label="Post menu" title="Post menu">
                         <Icon icon={EllipsisIcon} />
                     </button>
                 </Menu.Trigger>
                 <Menu.Content>
-                    <Menu.Item>Share</Menu.Item>
-                    <Menu.Item>Report</Menu.Item>
+                    {menuItems}
                 </Menu.Content>
-            </Menu.Root>
+            </Menu.Root>}
         </div>
         <img src={imageUrl || null} alt="" className="post-image" />
         <div className="post-info">

@@ -1,4 +1,4 @@
-import { Post } from "../../../../components/post/post";
+import { PostWithMenu } from "../../../../components/post/postWithMenu";
 import { Typography } from "../../../../components/typography/typography";
 import { useLikedPosts } from "../_hooks/useLikedPosts";
 import { toPostProps } from "../_utils/posts";
@@ -21,15 +21,20 @@ export interface LikedPostsSectionProps {
      * User whose likes are shown.
      */
     username: string;
+
+    /**
+     * Whether someone is logged in, so they can report the posts.
+     */
+    loggedIn: boolean;
 }
 
 /**
  * Posts a user likes, as tickets in a list that loads more as it's scrolled.
  *
  * @example
- * <LikedPostsSection isOwn username={profile.username} />
+ * <LikedPostsSection isOwn username={profile.username} loggedIn />
  */
-export function LikedPostsSection({ isOwn, username }: LikedPostsSectionProps) {
+export function LikedPostsSection({ isOwn, username, loggedIn }: LikedPostsSectionProps) {
 
     const { posts, loading, loadingMore, nextCursor, error, loadMore } = useLikedPosts(username, isOwn);
 
@@ -47,7 +52,14 @@ export function LikedPostsSection({ isOwn, username }: LikedPostsSectionProps) {
                 if (element.scrollTop + element.clientHeight >= element.scrollHeight - LOAD_MORE_DISTANCE) loadMore();
             }}
         >
-            {posts.map((post) => <Post key={post.id} {...toPostProps(post, post.owner)} />)}
+            {posts.map((post) => <PostWithMenu
+                key={post.id}
+                post={toPostProps(post, post.owner)}
+                owner={post.owner}
+                // Your own posts among your likes can't be reported
+                viewer={isOwn && post.owner === username ? "owner" : loggedIn ? "user" : "guest"}
+                linkToArtist
+            />)}
             {loadingMore && <Typography variant="caption" className="section-status">Loading...</Typography>}
             {error && posts.length > 0 && <Typography variant="caption" className="section-status">Couldn't load more liked posts.</Typography>}
             {!nextCursor && <Typography variant="label" className="backstage-sr-only">End of liked posts</Typography>}

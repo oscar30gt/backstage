@@ -9,10 +9,25 @@
         width: 6rem;
     }
 
-    .identity-name {
-        margin: 1rem 0 0;
+    .identity-name-row {
+        align-items: center;
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+        margin-top: 1rem;
         max-width: 100%;
+    }
+
+    .identity-name {
+        margin: 0;
+        min-width: 0;
         overflow-wrap: anywhere;
+    }
+
+    .identity-artist-badge {
+        flex-shrink: 0;
+        height: auto;
+        width: clamp(1.75rem, 7vw, 2.25rem);
     }
 
     .identity-username {

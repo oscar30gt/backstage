@@ -56,7 +56,7 @@ function OwnUserProfile({ profile }: OwnUserProfileProps) {
         <main>
             <ProfileIdentity user={profile} />
             <FollowingSection isOwn username={profile.username} />
-            <LikedPostsSection isOwn username={profile.username} />
+            <LikedPostsSection isOwn username={profile.username} loggedIn />
         </main>
     </div>;
 }
@@ -72,7 +72,7 @@ export interface UserProfileProps {
     profile: UserRes;
 
     /**
-     * Whether someone is logged in, so they can report the user.
+     * Whether someone is logged in, so they can report the user and the posts they like.
      */
     loggedIn: boolean;
 }
@@ -92,7 +92,7 @@ function UserProfile({ profile, loggedIn }: UserProfileProps) {
         <main>
             <ProfileIdentity user={profile} />
             <FollowingSection isOwn={false} username={profile.username} />
-            <LikedPostsSection isOwn={false} username={profile.username} />
+            <LikedPostsSection isOwn={false} username={profile.username} loggedIn={loggedIn} />
         </main>
     </div>;
 }
@@ -137,12 +137,12 @@ function OwnArtistProfile({ profile, artist }: OwnArtistProfileProps) {
                     label: "Activity",
                     content: <>
                         <FollowingSection isOwn username={profile.username} />
-                        <LikedPostsSection isOwn username={profile.username} />
+                        <LikedPostsSection isOwn username={profile.username} loggedIn />
                     </>,
                 },
                 {
                     label: "My announcements",
-                    content: <ArtistPosts posts={posts} artistName={profile.name} />,
+                    content: <ArtistPosts posts={posts} artistName={profile.name} viewer="owner" />,
                 },
             ]} />
         </main>
@@ -165,7 +165,7 @@ export interface ArtistProfileProps {
     artist: ArtistRes;
 
     /**
-     * Whether someone is logged in, so they can follow and report the artist.
+     * Whether someone is logged in, so they can follow and report the artist and their posts.
      */
     loggedIn: boolean;
 }
@@ -196,7 +196,7 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
             <AboutArtist name={profile.name} biography={artist.biography} />
             <section className="artist-section" aria-labelledby="latest-posts-heading">
                 <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
-                <ArtistPosts posts={posts} artistName={profile.name} />
+                <ArtistPosts posts={posts} artistName={profile.name} viewer={loggedIn ? "user" : "guest"} />
             </section>
         </main>
     </div>;

@@ -5,13 +5,13 @@
     --post-toolbar-hover-bg: #fff2;
     --post-toolbar-hover-color: var(--post-accent);
     mask:
-        radial-gradient(circle var(--notch) at 50% 0, #0000 98%, #000) top / 100% 51% no-repeat,
-        radial-gradient(circle var(--notch) at 50% 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+        radial-gradient(circle var(--notch) at 50% -5px, #0000 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at 50% calc(100% + 5px), #0000 98%, #000) bottom / 100% 51% no-repeat;
 
     .post-toolbar {
         display: flex;
         justify-content: right;
-        height: 2.5rem;
+        height: 2rem;
         padding: 0.25rem 0.5rem;
 
         .post-menu-button {
@@ -48,17 +48,19 @@
         text-align: center;
 
         .post-title {
-            font-family: var(--font-courier-prime), monospace;
-            font-size: 2rem;
+            font-family: var(--font-roboto-mono), monospace;
+            font-size: 1.75rem;
             font-weight: 600;
             margin: 0;
+            line-height: 1;
+            margin-bottom: 0.5rem;
             color: hsl(from var(--post-accent) h s l / 0.9);
         }
 
         .post-author,
         .post-dates {
-            font-size: 1rem;
-            font-weight: 500;
+            font-size: 0.9rem;
+            font-weight: 800;
             margin: 0;
             color: hsl(from var(--post-accent) h s l / 0.6);
         }
@@ -85,6 +87,11 @@
 
             &.liked svg {
                 color: #ff2323;
+            }
+
+            span {
+                font-weight: 600;
+                font-size: 0.8rem;
             }
         }
     }

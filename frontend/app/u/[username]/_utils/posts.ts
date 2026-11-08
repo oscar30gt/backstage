@@ -7,7 +7,7 @@ import type { PostRes } from "../../../../lib/api/types";
  * @param post the post, as the backend gives it.
  * @param author name shown on the ticket, e.g. the artist's.
  */
-export function toPostProps(post: PostRes, author: string): PostProps {
+export function toPostProps(post: PostRes, author: string): Omit<PostProps, "menuItems"> {
     return {
         postId: post.id,
         imageUrl: post.bannerUrl ?? "",

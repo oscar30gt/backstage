@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { Button } from "../../../../../components/buttons/button";
 import { Combobox } from "../../../../../components/forms/combobox";
 import { FormError } from "../../../../../components/forms/formError";
+import { Select } from "../../../../../components/forms/select";
 import { Textfield } from "../../../../../components/forms/textfield";
 import { BottomActions } from "../../../../../components/layout/bottomActions";
 import { useNavigation } from "../../../../../components/navigation/navigationContext";
@@ -57,7 +58,7 @@ export function DetailsStep({ details, themeColor, onChange }: DetailsStepProps)
         <Textfield placeholder="Title" value={details.title} onChange={(title) => onChange({ title })} />
         <div className="new-post-row">
             <Combobox placeholder="Genre" options={GENRE_OPTIONS} value={details.genre} onChange={(genre) => onChange({ genre })} />
-            <Combobox placeholder="Age rating" options={AGE_RATING_OPTIONS} value={details.ageRating} onChange={(ageRating) => onChange({ ageRating })} />
+            <Select placeholder="Age rating" options={AGE_RATING_OPTIONS} value={details.ageRating} onChange={(ageRating) => onChange({ ageRating })} />
         </div>
         <Textfield placeholder="Description" value={details.description} onChange={(description) => onChange({ description })} />
         <FormError message={error} />

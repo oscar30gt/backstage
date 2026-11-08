@@ -1,7 +1,8 @@
 "use client";
 
-import { Combobox, ComboboxOption } from "../../../../../components/forms/combobox";
+import { Combobox } from "../../../../../components/forms/combobox";
 import { FormError } from "../../../../../components/forms/formError";
+import type { FieldOption } from "../../../../../components/forms/optionList";
 import { Textfield } from "../../../../../components/forms/textfield";
 import { useVenueSearch } from "../_hooks/useVenueSearch";
 import type { DateDraft } from "../_utils/draft";
@@ -34,7 +35,7 @@ export function DateFields({ date, onChange }: DateFieldsProps) {
     const venues = useVenueSearch();
 
     // The picked venue stays among the options, it's where the field takes its name from
-    const venueOptions: ComboboxOption[] = [
+    const venueOptions: FieldOption[] = [
         ...date.venue ? [{ value: String(date.venue.id), label: date.venue.name }] : [],
         ...venues.places
             .filter((place) => place.id !== date.venue?.id)
@@ -56,7 +57,7 @@ export function DateFields({ date, onChange }: DateFieldsProps) {
             onChange={pickVenue}
             onSearch={venues.search}
             loading={venues.searching}
-            emptyText="Type to search venues"
+            emptyText="No venues found"
         />
         <div className="new-post-row">
             <Textfield type="time" placeholder="Start time" value={date.startTime} onChange={(startTime) => onChange({ startTime })} />

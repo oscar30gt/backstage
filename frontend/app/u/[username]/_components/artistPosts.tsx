@@ -1,4 +1,5 @@
-import { Post } from "../../../../components/post/post";
+import { useState } from "react";
+import { PostViewer, PostWithMenu } from "../../../../components/post/postWithMenu";
 import { Typography } from "../../../../components/typography/typography";
 import type { PostRes } from "../../../../lib/api/types";
 import { toPostProps } from "../_utils/posts";
@@ -18,20 +19,36 @@ export interface ArtistPostsProps {
      * Name of the artist, shown on the tickets.
      */
     artistName: string;
+
+    /**
+     * Who is looking at them: the artist (who can delete them), another user or someone logged out.
+     */
+    viewer: PostViewer;
 }
 
 /**
  * Posts of an artist as tickets.
  *
  * @example
- * <ArtistPosts posts={posts} artistName={profile.name} />
+ * <ArtistPosts posts={posts} artistName={profile.name} viewer="owner" />
  */
-export function ArtistPosts({ posts, artistName }: ArtistPostsProps) {
+export function ArtistPosts({ posts, artistName, viewer }: ArtistPostsProps) {
 
-    if (!posts) return <Typography variant="caption" className="section-status">Loading announcements...</Typography>;
-    if (posts.length === 0) return <Typography variant="caption" className="section-status">No announcements yet.</Typography>;
+    // Posts deleted from here, hidden without loading the list again
+    const [deleted, setDeleted] = useState<number[]>([]);
+    const shown = posts?.filter((post) => !deleted.includes(post.id));
+
+    if (!shown) return <Typography variant="caption" className="section-status">Loading announcements...</Typography>;
+    if (shown.length === 0) return <Typography variant="caption" className="section-status">No announcements yet.</Typography>;
 
     return <div className="artist-posts">
-        {posts.map((post) => <Post key={post.id} {...toPostProps(post, artistName)} />)}
+        {shown.map((post) => <PostWithMenu
+            key={post.id}
+            post={toPostProps(post, artistName)}
+            owner={post.owner}
+            viewer={viewer}
+            linkToArtist={false}
+            onDeleted={() => setDeleted((ids) => [...ids, post.id])}
+        />)}
     </div>;
 }

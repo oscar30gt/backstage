@@ -6,11 +6,6 @@
 .backstage-notification {
     --notification-background: #fff;
     --notification-color: #000;
-    /*
-     * Extra distance above the screen it comes from and goes back to. Its own height isn't
-     * enough on phones with a notch, where it would show up already on screen and then drop.
-     */
-    --notification-offscreen: 150px;
 
     /* Buttons inside, inverted to stand out on the light panel */
     --backstage-button-primary-bg: #000;
@@ -42,6 +37,11 @@
     transform-origin: top;
     width: 100%;
     z-index: 1000;
+
+    /* It takes the focus itself when it opens (see `Notification`), with no ring around it */
+    &:focus {
+        outline: none;
+    }
 
     &[data-closing] {
         animation: backstage-notification-out 250ms cubic-bezier(0.4, 0, 1, 1) forwards;
@@ -106,7 +106,7 @@
 
 @keyframes backstage-notification-in {
     from {
-        transform: translateY(calc(-100% - var(--notification-offscreen)));
+        transform: translateY(-100%);
     }
 }
 
@@ -114,7 +114,7 @@
 @keyframes backstage-notification-in-stretch {
     0% {
         animation-timing-function: cubic-bezier(0.25, 0.8, 0.4, 1);
-        transform: translateY(calc(-100% - var(--notification-offscreen)));
+        transform: translateY(-100%);
     }
 
     60% {
@@ -129,7 +129,7 @@
 
 @keyframes backstage-notification-out {
     to {
-        transform: translateY(calc(-100% - var(--notification-offscreen)));
+        transform: translateY(-100%);
     }
 }
 
