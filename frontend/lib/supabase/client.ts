@@ -1,6 +1,4 @@
-// Internal to `lib/supabase`: only `authentication.ts` and `images.ts` use the client.
-
-import { createClient, Session, SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type Session, SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * The app's only Supabase client, shared by the modules next to it (`Authentication`, `ImageStorage`).

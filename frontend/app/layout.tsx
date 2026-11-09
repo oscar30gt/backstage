@@ -1,6 +1,7 @@
-import { ReactNode } from "react";
-import { Roboto_Mono, DM_Sans } from "next/font/google";
 import "./layout.css";
+
+import { DM_Sans, Roboto_Mono } from "next/font/google";
+import { type ReactNode } from "react";
 
 const dmSans = DM_Sans({
     subsets: ["latin"],
@@ -29,7 +30,7 @@ export const metadata = {
 };
 
 /**
- * Props of `RootLayout`.
+ * Props for the `RootLayout` component.
  */
 export interface RootLayoutProps {
 
@@ -47,7 +48,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
     // iOS Safari enlarges some texts on its own in landscape, so they end up bigger than the
     // rest; 100% keeps every text at its size. Inline because the CSS build drops the
     // `-webkit-` version, the only one iOS reads
-    return <html lang="en" className={`${dmSans.variable} ${courierPrime.variable}`} style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
-        <body>{children}</body>
-    </html>;
+    return (
+        <html lang="en" className={`${dmSans.variable} ${courierPrime.variable}`} style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
+            <body>{children}</body>
+        </html>
+    );
 }

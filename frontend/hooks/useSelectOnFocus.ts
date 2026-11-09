@@ -1,7 +1,7 @@
-import { FocusEvent, MouseEvent, useRef } from "react";
+import { type FocusEvent, type MouseEvent, useRef } from "react";
 
 /**
- * Handlers that select the whole text of an input when it's focused, so it can be replaced
+ * Hook that gives handlers that select the whole text of an input when it's focused, so it can be replaced
  * right away. Shared by every field.
  *
  * A click that focuses the input would put the caret where it was clicked, undoing the

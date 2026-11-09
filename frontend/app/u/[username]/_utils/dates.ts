@@ -1,4 +1,4 @@
-import type { DateRes, VenueRes } from "../../../../lib/api/types";
+import { type DateRes, type VenueRes } from "@/lib/api/types";
 
 /**
  * Name of the venue of a date, or the artist's city (or a placeholder) while it isn't known.

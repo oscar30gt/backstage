@@ -1,0 +1,22 @@
+import { useRouter } from "next/navigation";
+
+import { SlideItem } from "@/components/animation";
+import { Button } from "@/components/buttons";
+import { BottomActions } from "@/components/layout";
+
+/**
+ * Last screen, after logging in or signing up. Its greeting is the page title,
+ * so it only holds the button that goes to the home page.
+ */
+export function DoneStep() {
+
+    const router = useRouter();
+
+    return (
+        <BottomActions>
+            <SlideItem index={0}>
+                <Button label="Done" fill onClick={() => router.push("/")} />
+            </SlideItem>
+        </BottomActions>
+    );
+}

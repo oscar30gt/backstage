@@ -1,9 +1,10 @@
-import { API } from "../../../../lib/api/endpoints";
-import type { PostRes } from "../../../../lib/api/types";
+import { API } from "@/lib/api/endpoints";
+import { type PostRes } from "@/lib/api/types";
+
 import { usePagedList } from "./usePagedList";
 
 /**
- * Loads the posts liked by a user, one page at a time, the latest liked first.
+ * Hook that loads the posts liked by a user, one page at a time, the latest liked first.
  *
  * @param username user whose likes are loaded.
  * @param isOwn whether it's the logged in user, who may see their own even if hidden.

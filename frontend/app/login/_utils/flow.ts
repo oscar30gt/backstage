@@ -1,5 +1,3 @@
-// Screens of the login flow, the profile filled in along them, and where a provider log in started.
-
 // ---- Screens ----
 
 /** Screens of the login flow, as they're written in the URL (`/login?page=signup`). */

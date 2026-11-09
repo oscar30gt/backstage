@@ -1,5 +1,3 @@
-// Reading the theme color of a picture from its URL, e.g. to tint the page behind a profile picture.
-
 // ---- Helpers ----
 
 /** Side of the thumbnail that's read. Small, so it takes well under a millisecond. */

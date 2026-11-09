@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { SLIDE_LEAVE_TOTAL_MS } from "../../../components/animation/slideItem";
-import { SlidePhase } from "../../../components/animation/slideStage";
-import { TYPEWRITER_DELETE_MS } from "../_components/typewriter";
+
+import { SLIDE_LEAVE_TOTAL_MS, type SlidePhase } from "@/components/animation";
+
+import { TYPEWRITER_DELETE_MS } from "../_components/typewriter/Typewriter";
 
 /** Short breath between the old screen leaving and the new one entering. */
 const TRANSITION_PAUSE_MS = 150;
 
 /**
- * Moves between screens with an exit animation: the current screen's items slide out and
+ * Hook that moves between screens with an exit animation: the current screen's items slide out and
  * its title unwrites, and only once both are done does the next screen enter.
  *
  * @param initial first screen to show, or `null` to show nothing until `start` is called

@@ -1,9 +1,10 @@
-import { API } from "../../../../lib/api/endpoints";
-import type { UserRes } from "../../../../lib/api/types";
+import { API } from "@/lib/api/endpoints";
+import { type UserRes } from "@/lib/api/types";
+
 import { usePagedList } from "./usePagedList";
 
 /**
- * Loads the artists followed by a user, one page at a time.
+ * Hook that loads the artists followed by a user, one page at a time.
  *
  * @param username user whose follows are loaded.
  * @param isOwn whether it's the logged in user, who may see their own even if hidden.

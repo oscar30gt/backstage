@@ -1,6 +1,7 @@
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import type { AccountRes } from "../../../../lib/api/types";
+import { useEffect } from "react";
+
+import { type AccountRes } from "@/lib/api/types";
 
 /**
  * Options of `useOwnerOnly`.
@@ -20,7 +21,7 @@ export interface OwnerOnlyOptions {
 }
 
 /**
- * Keeps a private page of a profile, e.g. `/u/:username/settings`, for its owner: without a
+ * Hook that keeps a private page of a profile, e.g. `/u/:username/settings`, for its owner: without a
  * session it goes to the login, and on someone else's username it goes to their own.
  *
  * @param me the logged in user, from `useProfile()`.

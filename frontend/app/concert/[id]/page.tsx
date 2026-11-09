@@ -1,17 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
-import { Button } from "../../../components/buttons/button";
-import { Format } from "../../../lib/format";
-import { ConcertActions } from "./_components/concertActions";
-import { ConcertDetails } from "./_components/concertDetails";
-import { ConcertHero } from "./_components/concertHero";
-import { ConcertMap } from "./_components/concertMap";
-import { ConcertSkeleton } from "./_components/concertSkeleton";
-import { RatingModal } from "./_components/ratingModal";
-import { useConcert } from "./_hooks/useConcert";
 import "./page.css";
+
+import { useParams, useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/buttons";
+import { Format } from "@/lib/format";
+
+import { ConcertActions } from "./_components/concert-actions/ConcertActions";
+import { ConcertDetails } from "./_components/concert-details/ConcertDetails";
+import { ConcertHero } from "./_components/concert-hero/ConcertHero";
+import { ConcertMap } from "./_components/concert-map/ConcertMap";
+import { ConcertSkeleton } from "./_components/concert-skeleton/ConcertSkeleton";
+import { RatingModal } from "./_components/rating-modal/RatingModal";
+import { useConcert } from "./_hooks/useConcert";
 
 /**
  * Concert of a date, `/concert/:id?postId=`: its picture and title, going to it (or rating it
@@ -43,51 +46,53 @@ export default function Page() {
         setRating(0);
     }
 
-    return <div id="concert-page">
-        <ConcertHero concert={concert} />
+    return (
+        <div id="concert-page">
+            <ConcertHero concert={concert} />
 
-        <main>
-            <ConcertActions
-                past={past}
-                active={past ? beenThere : wannaGo}
+            <main>
+                <ConcertActions
+                    past={past}
+                    active={past ? beenThere : wannaGo}
+                    rating={rating}
+                    goingCount={concert.goingCount}
+                    onPress={press}
+                />
+                <ConcertDetails concert={concert} />
+
+                <section className="concert-description">
+                    {concert.description.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                    {concert.priceZones.length > 0 && <ul>
+                        {concert.priceZones.map((zone) => <li key={zone}>{zone}</li>)}
+                    </ul>}
+                </section>
+
+                <section className="concert-section">
+                    <h2>{`About ${concert.artistName}`}</h2>
+                    <p className="concert-biography">{Format.biography(concert.artistBiography)}</p>
+                </section>
+
+                <section className="concert-section">
+                    <h2>Getting There</h2>
+                    <ConcertMap venueName={concert.venueName} venueAddress={concert.venueAddress} location={concert.location} />
+                </section>
+            </main>
+
+            {!past && concert.ticketsUrl && <div className="concert-buy">
+                <Button label="Buy Tickets" href={concert.ticketsUrl} target="_blank" fill />
+            </div>}
+
+            {ratingOpen && <RatingModal
+                title={concert.title}
+                venueName={concert.venueName}
                 rating={rating}
-                goingCount={concert.goingCount}
-                onPress={press}
-            />
-            <ConcertDetails concert={concert} />
-
-            <section className="concert-description">
-                {concert.description.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-                {concert.priceZones.length > 0 && <ul>
-                    {concert.priceZones.map((zone) => <li key={zone}>{zone}</li>)}
-                </ul>}
-            </section>
-
-            <section className="concert-section">
-                <h2>{`About ${concert.artistName}`}</h2>
-                <p className="concert-biography">{Format.biography(concert.artistBiography)}</p>
-            </section>
-
-            <section className="concert-section">
-                <h2>Getting There</h2>
-                <ConcertMap venueName={concert.venueName} venueAddress={concert.venueAddress} location={concert.location} />
-            </section>
-        </main>
-
-        {!past && concert.ticketsUrl && <div className="concert-buy">
-            <Button label="Buy Tickets" href={concert.ticketsUrl} target="_blank" fill />
-        </div>}
-
-        {ratingOpen && <RatingModal
-            title={concert.title}
-            venueName={concert.venueName}
-            rating={rating}
-            onRate={setRating}
-            onSave={() => {
-                setBeenThere(true);
-                setRatingOpen(false);
-            }}
-            onClose={() => setRatingOpen(false)}
-        />}
-    </div>;
+                onRate={setRating}
+                onSave={() => {
+                    setBeenThere(true);
+                    setRatingOpen(false);
+                }}
+                onClose={() => setRatingOpen(false)}
+            />}
+        </div>
+    );
 }

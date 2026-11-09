@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { API } from "../../../../lib/api/endpoints";
-import type { DateRes } from "../../../../lib/api/types";
-import { Format } from "../../../../lib/format";
+
+import { API } from "@/lib/api/endpoints";
+import { type DateRes } from "@/lib/api/types";
+import { Format } from "@/lib/format";
 
 /**
  * A concert as its page shows it: a date of a post, with its venue and artist.
@@ -218,7 +219,7 @@ interface LoadedConcert {
 }
 
 /**
- * Concert of a date. A demo concert stands in when it doesn't exist or can't be loaded.
+ * Hook that loads the concert of a date. A demo concert stands in when it doesn't exist or can't be loaded.
  *
  * @param dateId id of the date, from the URL. Not a number shows the demo concert.
  * @param postId id of its post, from the URL's `?postId=`, `null` without it.

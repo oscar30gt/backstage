@@ -48,7 +48,7 @@ export interface PagedList<T, C> {
 }
 
 /**
- * A list loaded one page at a time with cursors, e.g. the artists a user follows. The first
+ * Hook that loads a list one page at a time with cursors, e.g. the artists a user follows. The first
  * page loads on its own; `loadMore` adds the next one, once at a time.
  *
  * @param key identifies the list: when it changes, the list loads again from the start. `null`

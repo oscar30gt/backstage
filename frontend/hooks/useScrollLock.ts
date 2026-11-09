@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 
 /**
- * Stops the page from scrolling while the component that calls it is shown, e.g. a modal.
+ * Hook that stops the page from scrolling while the component that calls it is shown, e.g. a modal.
  * The page keeps where it was scrolled to, and the space of its scrollbar (if it has one),
  * so nothing moves.
  *

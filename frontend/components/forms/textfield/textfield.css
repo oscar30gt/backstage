@@ -1,0 +1,260 @@
+/*
+ * Underlined input with a floating label. The label sits on top of the input acting as
+ * placeholder, and moves up and shrinks once the input has a value (or was autofilled).
+ * `Combobox` and `Select` share this look, along with the chevron at the end.
+ */
+.backstage-textfield {
+    /* Color of the underline and its light when focused */
+    --textfield-focus-color: var(--backstage-primary);
+
+    width: 100%;
+    height: 2.5rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--backstage-textfield-border);
+    position: relative;
+    transition: border-color 400ms ease;
+
+    /* Light spreading sideways from the middle of the underline when focused */
+    &::before {
+        content: "";
+        position: absolute;
+        left: 5%;
+        right: 5%;
+        /* Centered on the line: half above it, half below */
+        bottom: -1.25rem;
+        height: 2.5rem;
+        background: radial-gradient(
+            closest-side,
+            color-mix(in srgb, var(--textfield-focus-color) 30%, transparent),
+            transparent
+        );
+        /* Cut the bottom half, so only the light above the line shows */
+        clip-path: inset(0 0 50% 0);
+        opacity: 0;
+        pointer-events: none;
+        transform: scaleX(0.3);
+        transition:
+            opacity 200ms ease,
+            transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Showing an error: focusing it lights up in the error color instead */
+    &[data-hint="error"] {
+        --textfield-focus-color: var(--backstage-color-error);
+    }
+
+    &:focus-within {
+        border-bottom-color: color-mix(in srgb, var(--textfield-focus-color) 80%, transparent);
+
+        &::before {
+            opacity: 1;
+            transform: scaleX(1);
+        }
+    }
+
+    input {
+        /* Positioned so it paints above the light */
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: transparent;
+        outline: none;
+        color: var(--backstage-textfield-color);
+        padding: 0.5rem;
+        font-size: var(--backstage-font-size-label);
+    }
+
+    /* Resting state: on top of the input, showing the placeholder. Clicks go through to the input */
+    label {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        transition: all 300ms cubic-bezier(0.4, 0, 0, 1.3);
+        padding: 0.5rem;
+        font-size: var(--backstage-font-size-label);
+        color: var(--backstage-textfield-placeholder);
+        transform-origin: left top;
+
+        .textfield-label {
+            display: none;
+        }
+
+        .textfield-placeholder {
+            display: initial;
+        }
+    }
+
+    /*
+     * Filled (the input's empty placeholder is hidden, or `data-filled` for fields without an
+     * input like `Select`) or autofilled: float above, showing the label
+     */
+    input:not(:placeholder-shown) + label,
+    input:-webkit-autofill + label,
+    &[data-filled] > label {
+        top: -1rem;
+        transform: scale(0.8);
+
+        .textfield-label {
+            display: initial;
+        }
+
+        .textfield-placeholder {
+            display: none;
+        }
+    }
+
+    /* No label (an explicit empty one): the placeholder stays in place and fades out once there's a value */
+    &[data-placeholder-only] {
+        input:not(:placeholder-shown) + label,
+        input:-webkit-autofill + label,
+        &[data-filled] > label {
+            opacity: 0;
+            top: 0;
+            transform: none;
+
+            .textfield-placeholder {
+                display: initial;
+            }
+        }
+    }
+
+    /* Chevron at the end of fields with options. Just decoration: presses go through to the field */
+    .textfield-chevron {
+        align-items: center;
+        color: var(--backstage-textfield-placeholder);
+        display: flex;
+        height: 100%;
+        padding: 0 0.5rem;
+        pointer-events: none;
+        position: absolute;
+        right: 0;
+        top: 0;
+
+        .backstage-icon {
+            transition: transform 250ms cubic-bezier(0.4, 0, 0, 1.3);
+        }
+    }
+
+    /* Its options are showing: over the fields under it, with the chevron upside down */
+    &[data-open] {
+        z-index: 20;
+
+        .textfield-chevron .backstage-icon {
+            transform: rotate(180deg);
+        }
+    }
+
+    /* Room at the end of the input for the hint icon */
+    &[data-hint] input {
+        padding-right: 2.25rem;
+    }
+
+    /* Status icon at the end of the field, colored by its level */
+    .textfield-hint {
+        --hint-color: var(--backstage-color-info);
+        align-items: center;
+        color: var(--hint-color);
+        cursor: help;
+        display: flex;
+        outline: none;
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10; /* The message floats over the fields around */
+
+        &[data-level="error"] { --hint-color: var(--backstage-color-error); }
+        &[data-level="warn"] { --hint-color: var(--backstage-color-warn); }
+        &[data-level="info"] { --hint-color: var(--backstage-color-info); }
+        &[data-level="success"] { --hint-color: var(--backstage-color-success); }
+
+        &:focus-visible {
+            outline: 2px solid var(--hint-color);
+            outline-offset: 2px;
+            border-radius: 50%;
+        }
+
+        &:is(:hover, :focus-visible) .textfield-hint-text {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    /* Message above the icon, hidden until hovered or focused */
+    .textfield-hint-text {
+        background-color: var(--backstage-background);
+        border: 1px solid var(--hint-color);
+        border-radius: 8px;
+        bottom: calc(100% + 0.5rem);
+        color: var(--backstage-textfield-color);
+        corner-shape: var(--backstage-corner-shape);
+        font-size: 0.75rem;
+        opacity: 0;
+        padding: 0.35rem 0.6rem;
+        pointer-events: none;
+        position: absolute;
+        right: -0.25rem;
+        transform: translateY(0.25rem);
+        transition: opacity 150ms ease, transform 150ms ease;
+        white-space: nowrap;
+    }
+
+    /* Numbers: no arrows, it's typed */
+    &[data-type="number"] input {
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button,
+        &::-webkit-outer-spin-button {
+            appearance: none;
+            margin: 0;
+        }
+    }
+
+    /*
+     * Dates and times always show their own mask (dd/mm/yyyy), so they never match
+     * :placeholder-shown. While empty and not focused, the mask is hidden and the label rests
+     * as a placeholder, like on any other field.
+     */
+    &:is([data-type="date"], [data-type="time"]) {
+        input {
+            /* Without the look iOS gives them (centered text, lower than in other fields) */
+            appearance: none;
+            /* Dark calendar and clock pickers */
+            color-scheme: dark;
+
+            &::-webkit-date-and-time-value {
+                margin: 0;
+                text-align: left;
+            }
+        }
+
+        &:not([data-filled]):not(:focus-within) {
+            input {
+                color: transparent;
+            }
+
+            input + label {
+                opacity: 1;
+                top: 0;
+                transform: none;
+
+                .textfield-label {
+                    display: none;
+                }
+
+                .textfield-placeholder {
+                    display: initial;
+                }
+            }
+        }
+    }
+}
+
+/* Less motion: the light only fades, without spreading */
+@media (prefers-reduced-motion: reduce) {
+    .backstage-textfield::before {
+        transition: opacity 400ms ease;
+    }
+}

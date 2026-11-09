@@ -1,0 +1,127 @@
+import "./artistProfileSettings.css";
+
+import { type SubmitEvent, useEffect, useId, useState } from "react";
+
+import { Button } from "@/components/buttons";
+import { FormError, Textfield } from "@/components/forms";
+import { Skeleton } from "@/components/skeleton";
+import { Typography } from "@/components/typography";
+import { useProfile } from "@/hooks/useProfile";
+import { API } from "@/lib/api/endpoints";
+import { type ArtistRes } from "@/lib/api/types";
+import { errorMessage } from "@/lib/errors";
+
+// ---- Artist profile form ----
+
+/** Longest biography the backend accepts. */
+const MAX_BIOGRAPHY_LENGTH = 5000;
+
+/**
+ * Edits the artist profile of the logged in user. It's loaded when shown, and saved all at
+ * once with the button. Genres are written separated by commas.
+ */
+function ArtistProfileForm() {
+
+    const [artist, setArtist] = useState<ArtistRes>();
+    const [biography, setBiography] = useState("");
+    const [city, setCity] = useState("");
+    const [genres, setGenres] = useState("");
+    const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const biographyId = useId();
+
+    /** Shows the profile as the backend has it. */
+    function show(loaded: ArtistRes) {
+        setArtist(loaded);
+        setBiography(loaded.biography ?? "");
+        setCity(loaded.city ?? "");
+        setGenres(loaded.genres.join(", "));
+    }
+
+    useEffect(() => {
+        let current = true;
+        API.getMyArtistProfile()
+            .then(({ artist: loaded }) => { if (current) show(loaded); })
+            .catch((e) => { if (current) setError(errorMessage(e)); })
+            .finally(() => { if (current) setLoading(false); });
+        return () => { current = false; };
+    }, []);
+
+    async function save(e: SubmitEvent) {
+        e.preventDefault();
+        setSaving(true);
+        setError("");
+        setMessage("");
+        try {
+            const result = await API.editMyArtistProfile({
+                biography: biography.trim() || null,
+                city: city.trim() || null,
+                genres: genres.split(",").map((genre) => genre.trim()).filter(Boolean),
+            });
+            show(result.artist);
+            setMessage("Artist profile saved.");
+        } catch (e) {
+            setError(errorMessage(e));
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    if (loading) return <ArtistProfileFormSkeleton />;
+    if (!artist) return <FormError message={error || "Artist profile unavailable."} />;
+
+    return (
+        <form className="artist-profile-form" onSubmit={save}>
+            <Textfield label="City" placeholder="City" value={city} onChange={setCity} />
+            <Textfield label="Genres" placeholder="Genres, separated by commas" value={genres} onChange={setGenres} />
+            <label htmlFor={biographyId} className="artist-profile-label">Biography</label>
+            <textarea
+                id={biographyId}
+                value={biography}
+                onChange={(e) => setBiography(e.target.value)}
+                maxLength={MAX_BIOGRAPHY_LENGTH}
+                className="artist-profile-biography"
+            />
+            <FormError message={error} />
+            {message && <Typography variant="caption" className="artist-profile-saved">{message}</Typography>}
+            <Button label={saving ? "Saving..." : "Save changes"} type="submit" size="small" disabled={saving} />
+        </form>
+    );
+}
+
+/** Placeholder of `ArtistProfileForm` while it loads, laid out like it. */
+function ArtistProfileFormSkeleton() {
+
+    return (
+        <div className="artist-profile-form-skeleton" aria-busy="true" aria-label="Loading artist profile">
+            <Skeleton textfield />
+            <Skeleton textfield />
+            <Skeleton text="caption" width="4.5rem" />
+            <Skeleton className="artist-profile-biography-skeleton" />
+            <Skeleton button="small" width="7rem" />
+        </div>
+    );
+}
+
+// ---- Artist profile settings ----
+
+/**
+ * Artist Profile section of the settings: the city, genres and biography of the user's artist
+ * profile. Its form waits for the account first: opened before the roles are known, it isn't
+ * loaded for someone who isn't an artist.
+ */
+export function ArtistProfileSettings() {
+
+    const [me] = useProfile();
+
+    return (
+        <div className="settings-page">
+            <section>
+                <Typography variant="caption">This information is shown on your public artist profile.</Typography>
+                {me?.isArtist ? <ArtistProfileForm /> : <ArtistProfileFormSkeleton />}
+            </section>
+        </div>
+    );
+}

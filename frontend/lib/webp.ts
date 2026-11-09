@@ -1,18 +1,16 @@
-// Converting pictures to WebP in the browser before uploading, so files arrive small and in one format.
-
 // ---- Types ----
 
 /** A WebP picture, ready to upload with `ImageStorage.upload`. Made by `toWebp`. */
-export type Webp = Blob & {
+export interface Webp extends Blob {
 
     /** Always WebP. */
     readonly type: "image/webp";
-};
+}
 
 /**
  * Options of `toWebp`. Without `width` nor `height`, the picture keeps its size.
  */
-export type WebpOptions = {
+export interface WebpOptions {
 
     /**
      * Width of the result, in pixels. Never larger than the picture.
@@ -28,7 +26,7 @@ export type WebpOptions = {
      * From 0 (smallest file) to 1 (best looking). Default `0.85`, good quality at a few tens of KB.
      */
     quality?: number;
-};
+}
 
 /** Thrown when a picture can't be read or converted. Its message can be shown to the user. */
 export class ImageError extends Error {
@@ -43,7 +41,7 @@ const DEFAULT_QUALITY = 0.85;
 /**
  * Where a picture is drawn: the part of it that's kept, and the size of the result.
  */
-type Layout = {
+interface Layout {
 
     /**
      * Left edge of the part kept, in pixels of the picture.
@@ -74,7 +72,7 @@ type Layout = {
      * Height of the result, in pixels.
      */
     height: number;
-};
+}
 
 /**
  * Lays out a `pictureWidth`×`pictureHeight` picture for `toWebp`. With both sizes, the result has

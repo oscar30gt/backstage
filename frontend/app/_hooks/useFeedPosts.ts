@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { API } from "../../lib/api/endpoints";
-import type { PostRes } from "../../lib/api/types";
+
+import { API } from "@/lib/api/endpoints";
+import { type PostRes } from "@/lib/api/types";
 
 /** Posts loaded, the latest ones. */
 const POSTS_SHOWN = 20;
 
 /**
- * Latest posts of every artist, for the feed. Not filtered yet.
+ * Hook that loads the latest posts of every artist, for the feed. Not filtered yet.
  *
  * @returns the posts, `undefined` while loading, `null` if they couldn't be loaded.
  *

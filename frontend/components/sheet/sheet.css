@@ -1,9 +1,12 @@
 /*
  * The dialog fills the screen and is transparent: presses on it (outside the panel) close the
- * sheet. The panel sits at the bottom, with rounded top corners, and slides up from below.
+ * sheet. The panel sits on the bottom edge, as wide as the screen, with its top corners
+ * rounded, and slides up from below. Its height is one of the sizes set by `Sheet`
+ * (`--sheet-medium`, `--sheet-large`, fractions of the screen).
  */
 .backstage-sheet {
-    --sheet-background: #1c1c1e;
+    --sheet-background: #222;
+    --sheet-radius: 2.5rem;
     --sheet-duration: 450ms;
     --sheet-easing: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -15,11 +18,15 @@
     flex-direction: column;
     justify-content: flex-end;
     /* Undoes the centering and size limits of a modal `<dialog>` */
-    height: 100%;
-    inset: 0;
+    inset: 0 0 auto;
+    /* As tall as the whole screen, so the panel reaches its bottom edge behind the browser's toolbar */
+    height: 100vh;
+    height: 100lvh;
     margin: 0;
     max-height: none;
     max-width: none;
+    /* It's focused when it opens, but only its fields show focus */
+    outline: none;
     padding: 0;
     width: 100%;
 
@@ -35,27 +42,72 @@
 
 .backstage-sheet .sheet-panel {
     background-color: var(--sheet-background);
-    border-radius: 2rem 2rem 0 0;
-    box-shadow: 0 -1px 0 #ffffff1a, 0 -1rem 3rem #0008;
+    border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+    box-shadow: 0 -1px 0 #ffffff1a;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    height: var(--sheet-medium);
     margin: 0 auto;
-    max-height: calc(100% - 3rem);
     max-width: 36rem;
-    overflow-y: auto;
-    padding: 1.5rem 1rem calc(env(safe-area-inset-bottom, 0) + 1.5rem);
+    overflow: hidden;
+    transition: height var(--sheet-duration) var(--sheet-easing), transform var(--sheet-duration) var(--sheet-easing);
     width: 100%;
 
-    > h2 {
-        margin: 0 0 0.5rem;
+    &[data-size="large"] {
+        height: var(--sheet-large);
+    }
+
+    /* Follows the finger as it is */
+    &[data-dragging] {
+        transition: none;
     }
 }
 
-/* The page behind is dimmed */
+/* Title, and the handle above it when it can be resized */
+.backstage-sheet .sheet-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 0.75rem;
+    padding: 1.5rem 1rem 1rem;
+
+    > h2 {
+        margin: 0;
+    }
+
+    &[data-resizable] {
+        cursor: grab;
+        padding-top: 0.75rem;
+        /* The drag moves the sheet, not the page */
+        touch-action: none;
+        user-select: none;
+    }
+}
+
+.backstage-sheet .sheet-handle {
+    background-color: #ffffff40;
+    border-radius: 999px;
+    height: 0.3125rem;
+    width: 2.25rem;
+}
+
+.backstage-sheet .sheet-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Clear of the home indicator or the browser's toolbar (the gap between the whole and the visible screen) */
+    /* Room on top for the floating labels of the first fields */
+    padding: 1rem 1rem calc(1.5rem + max(env(safe-area-inset-bottom, 0px), 100lvh - 100dvh));
+}
+
+/* The page behind is hidden */
 .backstage-sheet::backdrop {
     animation: backstage-sheet-fade-in var(--sheet-duration, 450ms) ease-out;
-    background-color: #0009;
+    background-color: #000d;
 }
 
 .backstage-sheet[data-closing]::backdrop {
@@ -78,13 +130,17 @@
     to { opacity: 0; }
 }
 
-/* Less motion: it fades instead. Still an animation, so it knows when it's gone */
+/* Less motion: it fades instead, and changes size at once. Still an animation, so it knows when it's gone */
 @media (prefers-reduced-motion: reduce) {
     .backstage-sheet {
         animation: backstage-sheet-fade-in 150ms ease both;
 
         &[data-closing] {
             animation: backstage-sheet-out 1ms forwards;
+        }
+
+        .sheet-panel {
+            transition: none;
         }
     }
 }

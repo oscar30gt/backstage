@@ -16,7 +16,7 @@
         padding-top: 8px;
     }
 
-    /* ---- Sections ---- */
+    /* ----------------- SECTIONS ----------------- */
 
     .concert-description {
         color: #ffffffe0;
@@ -61,7 +61,7 @@
         white-space: pre-line;
     }
 
-    /* ---- Buy Tickets ---- */
+    /* ----------------- BUY TICKETS ----------------- */
 
     /* Floats at the bottom, as wide as the content */
     .concert-buy {

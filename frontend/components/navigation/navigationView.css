@@ -1,6 +1,6 @@
 /*
  * The pages are stacked in one grid cell, so a transition needs no fixed heights.
- * `data-direction` is only set while one page slides over the other (see navigationView.tsx).
+ * `data-direction` is only set while one page slides over the other (see NavigationView.tsx).
  */
 .backstage-navigation-view {
     --backstage-navigation-duration: 450ms;

@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { API } from "../../../../lib/api/endpoints";
-import { errorMessage } from "../../../../lib/errors";
+import { useEffect, useState } from "react";
+
+import { API } from "@/lib/api/endpoints";
+import { errorMessage } from "@/lib/errors";
 
 /** What `useFollowArtist` returns. */
 export type FollowArtist = ReturnType<typeof useFollowArtist>;
 
 /**
- * Whether the logged in user follows an artist, and their followers count, which changes
+ * Hook that tells whether the logged in user follows an artist, and their followers count, which changes
  * along with it.
  *
  * @param username artist to follow.

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Authentication, OAuthProvider } from "../../../lib/supabase/authentication";
-import { errorMessage } from "../../../lib/errors";
-import { ProviderStep, rememberProviderStep } from "../_utils/flow";
+
+import { errorMessage } from "@/lib/errors";
+import { Authentication, type OAuthProvider } from "@/lib/supabase/authentication";
+
+import { type ProviderStep, rememberProviderStep } from "../_utils/flow";
 
 /**
- * Starts a log in with Google or Spotify. The browser leaves for the provider's page, which sends
+ * Hook that starts a log in with Google or Spotify. The browser leaves for the provider's page, which sends
  * the user back to this page; `useProviderReturn` takes it from there. Only the sign up screen
  * creates accounts: from the login screen it fails if the provider's account has none yet.
  *

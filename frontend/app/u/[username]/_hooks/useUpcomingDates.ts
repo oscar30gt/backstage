@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { API } from "../../../../lib/api/endpoints";
-import type { DateRes, PostRes, VenueRes } from "../../../../lib/api/types";
+
+import { API } from "@/lib/api/endpoints";
+import { type DateRes, type PostRes, type VenueRes } from "@/lib/api/types";
 
 /** Posts whose dates are looked at, the latest ones. */
 const POSTS_CHECKED = 5;
@@ -9,7 +10,7 @@ const POSTS_CHECKED = 5;
 const DATES_SHOWN = 3;
 
 /**
- * Next dates of an artist, taken from their latest posts, and the venues they're at.
+ * Hook that loads the next dates of an artist, taken from their latest posts, and the venues they're at.
  *
  * @param posts the artist's posts, from `useArtistPosts`. Nothing is loaded until they are.
  * @returns `dates`: the soonest upcoming ones, `undefined` while loading; `venues`: their venues by id.

@@ -17,7 +17,7 @@ export interface SheetControls {
 export const SheetContext = createContext<SheetControls | null>(null);
 
 /**
- * Controls of the `Sheet` it's used in, e.g. to close it once a form inside is saved.
+ * Hook that gives the controls of the `Sheet` it's used in, e.g. to close it once a form inside is saved.
  *
  * @example
  * const { close } = useSheet();

@@ -1,35 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
-import { PageStatus } from "../../../../components/layout/pageStatus";
-import { NavigationSkeleton } from "../../../../components/navigation/navigationSkeleton";
-import { NavigationView } from "../../../../components/navigation/navigationView";
-import { useProfile } from "../../../../hooks/useProfile";
-import { errorMessage } from "../../../../lib/errors";
-import { Authentication, AuthUser } from "../../../../lib/supabase/authentication";
-import { useOwnerOnly } from "../_hooks/useOwnerOnly";
-import { AccessibilitySettings } from "./_components/accessibilitySettings";
-import { AccountSettings } from "./_components/accountSettings";
-import { AppearanceSettings } from "./_components/appearanceSettings";
-import { ArtistProfileSettings } from "./_components/artistProfileSettings";
-import { BlockedUsersSettings } from "./_components/blockedUsersSettings";
-import { ControlPanelSettings } from "./_components/controlPanelSettings";
-import { HelpSettings } from "./_components/helpSettings";
-import { LinkedAccountsSettings } from "./_components/linkedAccountsSettings";
-import { MetricsSettings } from "./_components/metricsSettings";
-import { PasswordSettings } from "./_components/passwordSettings";
-import { PrivacySettings } from "./_components/privacySettings";
-import { SettingsHome } from "./_components/settingsHome";
-import { SettingsSkeleton } from "./_components/settingsSkeleton";
-import { SettingsContext, useSettingsStore } from "./_hooks/useSettings";
 import "./page.css";
+
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { NavigationView } from "@/components/navigation";
+import { useProfile } from "@/hooks/useProfile";
+import { errorMessage } from "@/lib/errors";
+import { Authentication } from "@/lib/supabase/authentication";
+
+import { useOwnerOnly } from "../_hooks/useOwnerOnly";
+import { AccessibilitySettings } from "./_components/AccessibilitySettings";
+import { AccountSettings } from "./_components/account-settings/AccountSettings";
+import { AppearanceSettings } from "./_components/AppearanceSettings";
+import { ArtistProfileSettings } from "./_components/artist-profile-settings/ArtistProfileSettings";
+import { BlockedUsersSettings } from "./_components/BlockedUsersSettings";
+import { ControlPanelSettings } from "./_components/ControlPanelSettings";
+import { HelpSettings } from "./_components/HelpSettings";
+import { LinkedAccountsSettings } from "./_components/LinkedAccountsSettings";
+import { MetricsSettings } from "./_components/MetricsSettings";
+import { PasswordSettings } from "./_components/PasswordSettings";
+import { PrivacySettings } from "./_components/PrivacySettings";
+import { SettingsHome } from "./_components/SettingsHome";
 
 /**
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
- * `NavigationView`, kept in the URL: `?page=account`. The settings are loaded once here, for
- * every page, and given to them through `SettingsContext`. The Test page holds the email
- * form and the component tests.
+ * `NavigationView`, kept in the URL: `?page=account`. Nothing waits for data: the home page
+ * shows straight away, and each page loads what it needs with its own skeleton. The account
+ * comes from `useProfile()`, already loaded when coming from another page. The Test page
+ * holds the email form and the component tests.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
@@ -39,9 +39,7 @@ export default function Page() {
     const { username } = useParams<{ username: string; }>();
 
     // undefined while loading, null when nobody is logged in
-    const [me, updateMe] = useProfile();
-    // The logged in account, for its email and login options
-    const [account, setAccount] = useState<AuthUser | null>(null);
+    const [me] = useProfile();
     const [error, setError] = useState("");
 
     // Coming back from linking Google or Spotify, or from an email change link.
@@ -57,50 +55,33 @@ export default function Page() {
             .finally(() => setFinished(true));
     }, []);
 
-    // Settings are private: everybody else is sent where they belong
-    const isOwn = useOwnerOnly(me, username, "settings", { wait: !finished });
+    // Settings are private: everybody else is sent where they belong. The pages don't wait
+    // for it, they only ever show the logged in user's own data
+    useOwnerOnly(me, username, "settings", { wait: !finished });
 
-    // Read once finished, so it already includes a just linked login option
-    useEffect(() => {
-        if (!isOwn) return;
-        let current = true;
-        Authentication.getCurrentUser().then((user) => { if (current) setAccount(user); });
-        return () => { current = false; };
-    }, [isOwn]);
+    // Pages of a role are kept while the roles load, so a link to one opens it straight away.
+    // Once known, only for their roles: for anyone else, a link to them opens the settings instead
+    const isAdmin = me === undefined || !!me?.isAdmin;
+    const isArtist = me === undefined || !!me?.isArtist;
 
-    const { store: settings, error: settingsError } = useSettingsStore(isOwn);
-
-    // Until everything is loaded, an error takes the place of the page (once loaded, the home page shows it)
-    if (!isOwn || !me || !account || !settings) return <div id="settings-page">
-        {error || settingsError
-            ? <PageStatus message="" error={error || settingsError} />
-            : <NavigationSkeleton label="Loading settings">
-                <SettingsSkeleton />
-            </NavigationSkeleton>}
-    </div>;
-
-    return <div id="settings-page">
-        <SettingsContext.Provider value={settings}>
-            <NavigationView root="settings" exitHref={`/u/${me.username}`} pages={{
-                settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={me.isAdmin} isArtist={me.isArtist} /> },
-                account: {
-                    title: "Account",
-                    content: <AccountSettings me={me} email={account.email} onEdit={(changes) => updateMe((prev) => ({ ...prev, ...changes }))} />,
-                },
+    return (
+        <div id="settings-page">
+            <NavigationView root="settings" exitHref={`/u/${username}`} pages={{
+                settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={!!me?.isAdmin} isArtist={!!me?.isArtist} /> },
+                account: { title: "Account", content: <AccountSettings /> },
                 "set-password": { title: "Set Password", content: <PasswordSettings /> },
-                "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsSettings providers={account.providers} /> },
+                "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsSettings /> },
                 privacy: { title: "Privacy and Security", content: <PrivacySettings /> },
                 "blocked-users": { title: "Blocked Users", content: <BlockedUsersSettings /> },
                 accessibility: { title: "Accessibility", content: <AccessibilitySettings /> },
                 appearance: { title: "Appearance", content: <AppearanceSettings /> },
-                // Only for their roles: for anyone else, a link to them opens the settings instead
-                ...me.isAdmin && { "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> } },
-                ...me.isArtist && {
+                ...isAdmin && { "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> } },
+                ...isArtist && {
                     "artist-profile": { title: "Artist Profile", content: <ArtistProfileSettings /> },
                     metrics: { title: "Metrics", content: <MetricsSettings /> },
                 },
                 help: { title: "Help", content: <HelpSettings /> },
             }} />
-        </SettingsContext.Provider>
-    </div>;
+        </div>
+    );
 }

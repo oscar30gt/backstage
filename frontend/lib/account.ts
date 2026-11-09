@@ -1,7 +1,5 @@
-// The logged user's account, for what takes the backend and Supabase together.
-
 import { API, ApiError } from "./api/endpoints";
-import type { AccountRes, SignUpBody, UserRes } from "./api/types";
+import { type AccountRes, type SignUpBody, type UserRes } from "./api/types";
 import { Authentication } from "./supabase/authentication";
 import { ImageStorage } from "./supabase/images";
 import { ImageError, toWebp } from "./webp";

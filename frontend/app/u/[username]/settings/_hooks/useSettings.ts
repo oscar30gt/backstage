@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { API } from "../../../../../lib/api/endpoints";
-import { errorMessage } from "../../../../../lib/errors";
+import { useCallback, useMemo, useRef, useState } from "react";
+
+import { useProfile } from "@/hooks/useProfile";
+import { AccountCache } from "@/lib/accountCache";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * Settings of the logged in user, as the frontend uses them. Each one is its own first level
@@ -28,7 +30,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 /**
- * What the pages of the settings get from `useSettings`.
+ * What `useSettings` gives.
  */
 export interface SettingsStore {
 
@@ -62,23 +64,6 @@ interface PendingChange {
     changes: Partial<Settings>;
 }
 
-/** Settings given to the pages, see `useSettingsStore`. */
-export const SettingsContext = createContext<SettingsStore | null>(null);
-
-/**
- * Settings of the logged in user. Only inside the settings page, which loads them.
- *
- * @example
- * const { settings, edit } = useSettings();
- * <Toggle checked={settings.showLikedPosts} onChange={(on) => edit({ showLikedPosts: on })}>Liked Posts</Toggle>
- */
-export function useSettings(): SettingsStore {
-
-    const store = useContext(SettingsContext);
-    if (!store) throw new Error("useSettings must be used inside the settings page");
-    return store;
-}
-
 /** The known settings of what the backend stores: each one if it has the right type, its default if not. */
 function readSettings(stored: Record<string, unknown>): Settings {
 
@@ -90,30 +75,22 @@ function readSettings(stored: Record<string, unknown>): Settings {
 }
 
 /**
- * Loads the settings once, the first time `enabled` is true, and keeps them for `SettingsContext`.
+ * Hook that gives the settings of the logged in user. They come with the account (see
+ * `useProfile`), so reading them makes no request of their own.
  *
- * @param enabled whether the user can see them, e.g. once it's known to be its own settings.
- * @returns the store, `null` while loading or if it failed, and the error if it did.
+ * @returns the settings and how to change them, `undefined` while the account loads (or
+ * without one).
+ *
+ * @example
+ * const store = useSettings();
+ * if (store) <Toggle checked={store.settings.showLikedPosts} onChange={(on) => store.edit({ showLikedPosts: on })}>Liked Posts</Toggle>
  */
-export function useSettingsStore(enabled: boolean) {
+export function useSettings(): SettingsStore | undefined {
 
-    // Everything the backend returned, also the keys this version doesn't know
-    const [stored, setStored] = useState<Record<string, unknown> | null>(null);
-    const [error, setError] = useState("");
+    const [me] = useProfile();
 
-    // Only once, even if React runs the effect twice (Strict Mode)
-    const started = useRef(false);
-    useEffect(() => {
-        if (!enabled || started.current) return;
-        started.current = true;
-
-        API.getMySettings()
-            .then((data) => setStored(data.settings))
-            .catch((e) => setError(errorMessage(e)));
-    }, [enabled]);
-
-    // Changes sent and not answered yet, in the order sent. They're shown over `stored` right away,
-    // so dropping one (when it fails) shows again what the backend has
+    // Changes sent and not answered yet, in the order sent. They're shown over the account's
+    // right away, so dropping one (when it fails) shows again what the backend has
     const [pending, setPending] = useState<PendingChange[]>([]);
 
     // Every answer has all the settings: one older than the last one shown would undo it
@@ -127,20 +104,19 @@ export function useSettingsStore(enabled: boolean) {
             const { settings } = await API.editMySettings(changes);
             if (id > shown.current) {
                 shown.current = id;
-                setStored(settings);
+                // Kept in the account, so they're up to date the next time they're opened
+                AccountCache.update({ settings });
             }
         } finally {
             setPending((prev) => prev.filter((change) => change.id !== id));
         }
     }, []);
 
-    const store = useMemo<SettingsStore | null>(
-        () => stored && {
-            settings: readSettings(Object.assign({}, stored, ...pending.map((change) => change.changes))),
+    return useMemo<SettingsStore | undefined>(
+        () => me ? {
+            settings: readSettings(Object.assign({}, me.settings, ...pending.map((change) => change.changes))),
             edit,
-        },
-        [stored, pending, edit]
+        } : undefined,
+        [me, pending, edit]
     );
-
-    return { store, error };
 }

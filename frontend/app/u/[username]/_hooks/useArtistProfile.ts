@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { API, ApiError } from "../../../../lib/api/endpoints";
-import type { ArtistRes } from "../../../../lib/api/types";
+
+import { API, ApiError } from "@/lib/api/endpoints";
+import { type ArtistRes } from "@/lib/api/types";
 
 /**
- * Artist profile of a user.
+ * Hook that loads the artist profile of a user.
  *
  * @param username user whose artist profile is loaded.
  * @returns the artist profile, `null` if the user isn't an artist (or it couldn't be loaded),

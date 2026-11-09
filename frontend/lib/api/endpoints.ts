@@ -1,5 +1,5 @@
 import { request } from "./request";
-import type * as T from "./types";
+import * as T from "./types";
 
 export { ApiError } from "./request";
 

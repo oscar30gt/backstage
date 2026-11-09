@@ -33,7 +33,7 @@ export interface Navigation {
 export const NavigationContext = createContext<Navigation | null>(null);
 
 /**
- * Navigation of the page it's used in. Only inside a `NavigationView`.
+ * Hook that gives the navigation of the page it's used in. Only inside a `NavigationView`.
  *
  * @example
  * const { hrefTo, back } = useNavigation();

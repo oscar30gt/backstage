@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
-import { Authentication, AuthUser } from "../../../lib/supabase/authentication";
-import { Account } from "../../../lib/account";
-import type { UserRes } from "../../../lib/api/types";
-import { errorMessage } from "../../../lib/errors";
-import { ProviderStep, takeProviderStep } from "../_utils/flow";
+
+import { Account } from "@/lib/account";
+import { type UserRes } from "@/lib/api/types";
+import { errorMessage } from "@/lib/errors";
+import { Authentication, type AuthUser } from "@/lib/supabase/authentication";
+
+import { type ProviderStep, takeProviderStep } from "../_utils/flow";
 
 /**
  * What to do once the page knows how it was opened.
@@ -57,7 +59,7 @@ function takenMessage(user: AuthUser) {
 }
 
 /**
- * Decides how the login page starts. Coming back from Google, Spotify or a confirmation
+ * Hook that decides how the login page starts. Coming back from Google, Spotify or a confirmation
  * email, it finishes the log in and asks `/me` for the profile, so the page opens on the
  * right screen straight away. A normal visit asks for the profile only if there's a session
  * (see `Account.current`, which closes it if it has no profile).

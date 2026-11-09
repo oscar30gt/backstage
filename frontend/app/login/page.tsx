@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import "./page.css";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+
+import { SlideStage } from "@/components/animation";
+import { type UserRes } from "@/lib/api/types";
+import { type AuthUser } from "@/lib/supabase/authentication";
+
 import logo from "../../assets/logo/logo.png";
-import { SlideStage } from "../../components/animation/slideStage";
-import type { UserRes } from "../../lib/api/types";
-import { AuthUser } from "../../lib/supabase/authentication";
-import { DoneStep } from "./_components/doneStep";
-import { LogInStep } from "./_components/logInStep";
-import { SignUpCredentialsStep } from "./_components/signUpCredentialsStep";
-import { SignUpGenresStep } from "./_components/signUpGenresStep";
-import { SignUpProfileStep } from "./_components/signUpProfileStep";
-import { Typewriter } from "./_components/typewriter";
-import { WelcomeStep } from "./_components/welcomeStep";
+import { DoneStep } from "./_components/DoneStep";
+import { LogInStep } from "./_components/LogInStep";
+import { SignUpGenresStep } from "./_components/sign-up-genres-step/SignUpGenresStep";
+import { SignUpCredentialsStep } from "./_components/SignUpCredentialsStep";
+import { SignUpProfileStep } from "./_components/SignUpProfileStep";
+import { Typewriter } from "./_components/typewriter/Typewriter";
+import { WelcomeStep } from "./_components/WelcomeStep";
 import { useProviderReturn } from "./_hooks/useProviderReturn";
 import { useStepTransition } from "./_hooks/useStepTransition";
-import { displayName, EMPTY_PROFILE, firstName, ProfileForm, Step, StepUrl } from "./_utils/flow";
-import "./page.css";
+import { displayName, EMPTY_PROFILE, firstName, type ProfileForm, type Step, StepUrl } from "./_utils/flow";
 
 /**
  * Login and sign up flow, one screen at a time:
@@ -167,53 +170,61 @@ export default function Page() {
     function renderStep() {
         switch (step) {
             case "welcome":
-                return <WelcomeStep
-                    onLogIn={() => open("login")}
-                    onSignUp={() => open("signup")}
-                />;
+                return (
+                    <WelcomeStep
+                        onLogIn={() => open("login")}
+                        onSignUp={() => open("signup")}
+                    />
+                );
 
             case "login":
                 return <LogInStep onLoggedIn={(user, profile) => continueWith(user, profile, (next) => open(next, true))} externalError={externalError} />;
 
             case "signup":
-                return <SignUpCredentialsStep
-                    externalError={externalError}
-                    onSignedUp={() => {
-                        setStage("signing-up");
-                        open("profile", true);
-                    }}
-                    onNeedsConfirmation={() => {
-                        setDoneTitle("Check your inbox to confirm your email");
-                        open("done");
-                    }}
-                />;
+                return (
+                    <SignUpCredentialsStep
+                        externalError={externalError}
+                        onSignedUp={() => {
+                            setStage("signing-up");
+                            open("profile", true);
+                        }}
+                        onNeedsConfirmation={() => {
+                            setDoneTitle("Check your inbox to confirm your email");
+                            open("done");
+                        }}
+                    />
+                );
 
             case "profile":
                 return <SignUpProfileStep form={form} update={update} onNext={() => open("genres")} />;
 
             case "genres":
-                return <SignUpGenresStep form={form} update={update} onCreated={(profile) => {
-                    setDoneTitle(`Welcome, ${firstName(profile.name)}`);
-                    setStage("finished");
-                    open("done", true);
-                }} />;
+                return (
+                    <SignUpGenresStep form={form} update={update} onCreated={(profile) => {
+                        setDoneTitle(`Welcome, ${firstName(profile.name)}`);
+                        setStage("finished");
+                        open("done", true);
+                    }} />
+                );
 
             case "done":
                 return <DoneStep />;
         }
     }
 
-    return <div id="login-page">
-        <main>
-            <Link href="/" className="home-link">
-                <Image src={logo} alt="Backstage home" width={388} height={75} priority />
-            </Link>
-            <Typewriter text={title} animate={phase !== "still"} />
+    return (
+        <div id="login-page">
+            <main>
+                <Link href="/" className="home-link">
+                    <Image src={logo} alt="Backstage home" width={388} height={75} priority />
+                </Link>
+                <Typewriter text={title} animate={phase !== "still"} />
 
-            {/* A new key per step remounts the stage, so its items slide in again */}
-            {step && <SlideStage key={step} phase={phase}>
-                {renderStep()}
-            </SlideStage>}
-        </main>
-    </div>;
+                {/* A new key per step remounts the stage, so its items slide in again */}
+                {step && <SlideStage key={step} phase={phase}>
+                    {renderStep()}
+                </SlideStage>}
+            </main>
+        </div>
+    );
 }

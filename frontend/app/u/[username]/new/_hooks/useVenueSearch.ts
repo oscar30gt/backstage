@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { errorMessage } from "../../../../../lib/errors";
-import { Place, saveVenue, searchPlaces } from "../../../../../lib/venues";
-import type { DraftVenue } from "../_utils/draft";
+
+import { errorMessage } from "@/lib/errors";
+import { type Place, saveVenue, searchPlaces } from "@/lib/venues";
+
+import { type DraftVenue } from "../_utils/draft";
 
 /** Wait after the last key before searching, so typing doesn't search on every letter. */
 const DEBOUNCE_MS = 300;
 
+/** Shortest text searched: shorter ones match too many places to be useful. */
+const MIN_CHARS = 3;
+
 /**
- * Search of venues for a field: places matching what's typed, and saving the one picked.
+ * Hook that searches venues for a field: places matching what's typed, and saving the one picked.
  *
  * @returns
  * - `places`: results of the last search.
  * - `searching`: while a search is on its way.
  * - `error`: why the last search or save failed, empty if they didn't.
- * - `search`: looks up a text, a moment after the last call.
+ * - `search`: looks up a text, a moment after the last call. Texts under `MIN_CHARS` aren't searched.
  * - `pick`: saves the place with that id as a venue, `null` if it couldn't be.
  *
  * @example
@@ -25,30 +30,38 @@ export function useVenueSearch() {
     const [searching, setSearching] = useState(false);
     const [error, setError] = useState("");
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-    // Only the last search counts: older answers that arrive late are ignored
-    const lastSearch = useRef(0);
+    // Only the last search counts: a new one cancels the one on its way
+    const request = useRef<AbortController>(undefined);
 
-    useEffect(() => () => clearTimeout(timer.current), []);
+    /** Stops the search waiting to start, and the one on its way. */
+    function cancel() {
+        clearTimeout(timer.current);
+        request.current?.abort();
+    }
+
+    useEffect(() => cancel, []);
 
     function search(text: string) {
-        clearTimeout(timer.current);
-        const id = ++lastSearch.current;
+        cancel();
         const query = text.trim();
         setError("");
-        setSearching(!!query);
-        if (!query) {
+        if (query.length < MIN_CHARS) {
             setPlaces([]);
+            setSearching(false);
             return;
         }
+
+        setSearching(true);
         timer.current = setTimeout(async () => {
+            const controller = new AbortController();
+            request.current = controller;
             try {
-                const found = await searchPlaces(query);
-                if (id === lastSearch.current) setPlaces(found);
+                setPlaces(await searchPlaces(query, controller.signal));
             } catch (e) {
-                if (id === lastSearch.current) setError(errorMessage(e));
-            } finally {
-                if (id === lastSearch.current) setSearching(false);
+                if (controller.signal.aborted) return;
+                setError(errorMessage(e));
             }
+            setSearching(false);
         }, DEBOUNCE_MS);
     }
 

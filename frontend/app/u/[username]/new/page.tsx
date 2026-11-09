@@ -1,26 +1,28 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import "./page.css";
+
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { NavigationView } from "../../../../components/navigation/navigationView";
-import { useProfile } from "../../../../hooks/useProfile";
-import type { PostRes } from "../../../../lib/api/types";
-import { concertHref } from "../../../../lib/routes";
+import { useParams, useRouter } from "next/navigation";
+
+import { NavigationView } from "@/components/navigation";
+import { useProfile } from "@/hooks/useProfile";
+import { type PostRes } from "@/lib/api/types";
+
 import { useOwnerOnly } from "../_hooks/useOwnerOnly";
-import { DatesStep } from "./_components/datesStep";
-import { DetailsStep } from "./_components/detailsStep";
-import { NewPostSkeleton } from "./_components/newPostSkeleton";
-import { PreviewStep } from "./_components/previewStep";
-import { RequireStep } from "./_components/requireStep";
+import { DatesStep } from "./_components/DatesStep";
+import { DetailsStep } from "./_components/DetailsStep";
+import { NewPostSkeleton } from "./_components/NewPostSkeleton";
+import { PreviewStep } from "./_components/PreviewStep";
+import { RequireStep } from "./_components/RequireStep";
 import { usePostDraft } from "./_hooks/usePostDraft";
 import { datesError, detailsError } from "./_utils/draft";
-import "./page.css";
 
 /**
  * Where a new post is seen: its concert if it's a single date, the artist's profile otherwise.
  */
 function placeOf(post: PostRes, username: string) {
-    return post.dates.length === 1 ? concertHref(post.dates[0], post.id) : `/u/${username}`;
+    return post.dates.length === 1 ? `/concert/${post.dates[0]}?postId=${post.id}` : `/u/${username}`;
 }
 
 // ---- Page ----
@@ -49,34 +51,36 @@ export default function Page() {
         <NewPostSkeleton />
     </div>;
 
-    return <div id="new-post-page">
-        <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
-            details: {
-                title: "New Post",
-                content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
-            },
-            dates: {
-                title: "New Post",
-                content: <RequireStep ready={!detailsError(draft.details)}>
-                    <DatesStep dates={draft.dates} setDates={draft.setDates} />
-                </RequireStep>,
-            },
-            preview: {
-                title: "New Post",
-                content: <RequireStep ready={!detailsError(draft.details) && !datesError(draft.dates)}>
-                    <PreviewStep
-                        me={me}
-                        details={draft.details}
-                        dates={draft.dates}
-                        themeColor={draft.themeColor}
-                        commentsEnabled={draft.commentsEnabled}
-                        onCommentsChange={draft.setCommentsEnabled}
-                        onPublish={publish}
-                        publishing={draft.publishing}
-                        error={draft.error}
-                    />
-                </RequireStep>,
-            },
-        }} />
-    </div>;
+    return (
+        <div id="new-post-page">
+            <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
+                details: {
+                    title: "New Post",
+                    content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
+                },
+                dates: {
+                    title: "New Post",
+                    content: <RequireStep ready={!detailsError(draft.details)}>
+                        <DatesStep dates={draft.dates} setDates={draft.setDates} />
+                    </RequireStep>,
+                },
+                preview: {
+                    title: "New Post",
+                    content: <RequireStep ready={!detailsError(draft.details) && !datesError(draft.dates)}>
+                        <PreviewStep
+                            me={me}
+                            details={draft.details}
+                            dates={draft.dates}
+                            themeColor={draft.themeColor}
+                            commentsEnabled={draft.commentsEnabled}
+                            onCommentsChange={draft.setCommentsEnabled}
+                            onPublish={publish}
+                            publishing={draft.publishing}
+                            error={draft.error}
+                        />
+                    </RequireStep>,
+                },
+            }} />
+        </div>
+    );
 }

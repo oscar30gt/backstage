@@ -1,8 +1,8 @@
-import { Button } from "../components/buttons/button";
-import { Header } from "../components/layout/header/header";
-import { HeaderLogo } from "../components/layout/header/headerLogo";
-import { Typography } from "../components/typography/typography";
 import "./not-found.css";
+
+import { Button } from "@/components/buttons";
+import { Header, HeaderLogo } from "@/components/layout";
+import { Typography } from "@/components/typography";
 
 // ---- Vinyl ----
 
@@ -19,14 +19,16 @@ const GROOVES = [
  */
 function Vinyl() {
 
-    return <svg viewBox="0 0 100 100" className="vinyl" role="img" aria-label="0">
-        <circle cx="50" cy="50" r="48" fill="#fff" />
-        <circle cx="50" cy="50" r="15" fill="#000" />
-        {GROOVES.map(({ radius, width, opacity }) => <g key={radius} fill="none" stroke="#000" strokeWidth={width} opacity={opacity}>
-            <path d={`M 50 ${50 - radius} A ${radius} ${radius} 0 0 1 ${50 + radius} 50`} />
-            <path d={`M 50 ${50 + radius} A ${radius} ${radius} 0 0 1 ${50 - radius} 50`} />
-        </g>)}
-    </svg>;
+    return (
+        <svg viewBox="0 0 100 100" className="vinyl" role="img" aria-label="0">
+            <circle cx="50" cy="50" r="48" fill="#fff" />
+            <circle cx="50" cy="50" r="15" fill="#000" />
+            {GROOVES.map(({ radius, width, opacity }) => <g key={radius} fill="none" stroke="#000" strokeWidth={width} opacity={opacity}>
+                <path d={`M 50 ${50 - radius} A ${radius} ${radius} 0 0 1 ${50 + radius} 50`} />
+                <path d={`M 50 ${50 + radius} A ${radius} ${radius} 0 0 1 ${50 - radius} 50`} />
+            </g>)}
+        </svg>
+    );
 }
 
 // ---- Page ----
@@ -36,17 +38,19 @@ function Vinyl() {
  */
 export default function Page() {
 
-    return <div id="not-found-page">
-        <Header><HeaderLogo /></Header>
+    return (
+        <div id="not-found-page">
+            <Header><HeaderLogo /></Header>
 
-        <main>
-            <div className="hero">
-                <span className="digit">4</span>
-                <Vinyl />
-                <span className="digit">4</span>
-            </div>
-            <Typography variant="subtitle" className="message">Page not found.</Typography>
-            <Button label="Go Back Home" href="/" variant="secondary" />
-        </main>
-    </div>;
+            <main>
+                <div className="hero">
+                    <span className="digit">4</span>
+                    <Vinyl />
+                    <span className="digit">4</span>
+                </div>
+                <Typography variant="subtitle" className="message">Page not found.</Typography>
+                <Button label="Go Back Home" href="/" variant="secondary" />
+            </main>
+        </div>
+    );
 }

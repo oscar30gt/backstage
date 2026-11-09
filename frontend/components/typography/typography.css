@@ -51,10 +51,3 @@
 :where(.backstage-typography[data-align="center"]) { text-align: center; }
 :where(.backstage-typography[data-align="right"]) { text-align: right; }
 :where(.backstage-typography[data-align="justify"]) { text-align: justify; }
-
-/* Markdown links: underlined in the text's own color. Not in :where(), or layout.css's `a` would win */
-.backstage-typography a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-}

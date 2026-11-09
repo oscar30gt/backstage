@@ -1,6 +1,5 @@
-// Logging in and out, the session and its credentials, through Supabase Auth.
+import { type User } from "@supabase/supabase-js";
 
-import { User } from "@supabase/supabase-js";
 import { Supabase } from "./client";
 
 // ---- Types ----
@@ -10,7 +9,7 @@ export type OAuthProvider = "google" | "spotify";
 
 /** A way to log in: email and password, or an external account. */
 export type LoginMethod =
-    | {
+    {
 
         /** Log in with email and password. */
         provider: "password";
@@ -20,8 +19,7 @@ export type LoginMethod =
 
         /** Password of the account. */
         password: string;
-    }
-    | {
+    } | {
 
         /** External account to log in with. */
         provider: OAuthProvider;
@@ -30,20 +28,20 @@ export type LoginMethod =
 /**
  * Options for methods that may send the user to another page and back (provider, email link).
  */
-export type RedirectOptions = {
+export interface RedirectOptions {
 
     /**
      * Where the user comes back to. Defaults to the current page.
      * That page must call `Authentication.finishExternalLogIn` when it loads.
      */
     redirectTo?: string;
-};
+}
 
 /**
  * User of the current session. Only authentication data: the profile (username, name...)
  * lives in the backend, see `API.getMyProfile` in `api/endpoints.ts`.
  */
-export type AuthUser = {
+export interface AuthUser {
 
     /**
      * Authentication id. Matches `users.auth_id` in the database, and names the user's folder in `ImageStorage`.
@@ -76,12 +74,12 @@ export type AuthUser = {
      * one by itself the first time an unknown Google or Spotify account logs in.
      */
     isNew: boolean;
-};
+}
 
 /**
  * Result of `Authentication.signUp`.
  */
-export type SignUpResult = {
+export interface SignUpResult {
 
     /**
      * The new account.
@@ -93,12 +91,12 @@ export type SignUpResult = {
      * Otherwise the user is already logged in.
      */
     needsConfirmation: boolean;
-};
+}
 
 /**
  * New email and/or password for `Authentication.updateCredentials`. Missing ones stay as they are.
  */
-export type CredentialChanges = {
+export interface CredentialChanges {
 
     /**
      * New email. It's only used once confirmed from the link sent to it.
@@ -109,18 +107,18 @@ export type CredentialChanges = {
      * New password, at least `Authentication.MIN_PASSWORD_LENGTH` characters.
      */
     password?: string;
-};
+}
 
 /**
  * Result of `Authentication.updateCredentials`.
  */
-export type UpdateCredentialsResult = {
+export interface UpdateCredentialsResult {
 
     /**
      * The new email must be confirmed from the link sent to it before it's used.
      */
     emailPending: boolean;
-};
+}
 
 /** Thrown when the authentication provider rejects an operation. Its message can be shown to the user. */
 export class AuthenticationError extends Error {
@@ -166,7 +164,7 @@ function authError(message: string, code?: string | null) {
 }
 
 /** Throws the provider's error, if any, as an `AuthenticationError`. */
-function check(error: { message: string; code?: string } | null) {
+function check(error: { message: string; code?: string; } | null) {
     if (error) throw authError(error.message, error.code);
 }
 
@@ -314,6 +312,20 @@ export class Authentication {
     static async getCurrentUser(): Promise<AuthUser | null> {
         const session = await Supabase.loadSession();
         return session ? toAuthUser(session.user) : null;
+    }
+
+    /**
+     * Calls `listener` with the user of the session right away (read from the browser's
+     * storage, no request), and again each time the session changes: logging in or out, a
+     * linked login option, a new email... also from other tabs.
+     * @returns a function that stops listening.
+     */
+    static onUserChange(listener: (user: AuthUser | null) => void): () => void {
+        const { data } = Supabase.client.auth.onAuthStateChange((_event, session) => {
+            // Supabase holds the session while it calls this: reading it here would wait forever
+            setTimeout(() => listener(session ? toAuthUser(session.user) : null), 0);
+        });
+        return () => data.subscription.unsubscribe();
     }
 
     /**

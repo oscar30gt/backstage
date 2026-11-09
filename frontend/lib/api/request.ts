@@ -1,5 +1,3 @@
-// Internal to `lib/api`: only `endpoints.ts` sends requests. The rest of the app uses `API`.
-
 import { Authentication } from "../supabase/authentication";
 
 /** Thrown when the backend rejects a request. Its message can be shown to the user. */

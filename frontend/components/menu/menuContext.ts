@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, RefObject, useContext } from "react";
+import { createContext, type RefObject, useContext } from "react";
 
 /**
  * What `Menu.Root` shares with its parts.
@@ -42,7 +42,7 @@ export interface MenuState {
 export const MenuContext = createContext<MenuState | null>(null);
 
 /**
- * The state of the surrounding `Menu.Root`. Throws when there's none, naming the `part` that needed it.
+ * Hook that gives the state of the surrounding `Menu.Root`. Throws when there's none, naming the `part` that needed it.
  */
 export function useMenu(part: string): MenuState {
     const menu = useContext(MenuContext);

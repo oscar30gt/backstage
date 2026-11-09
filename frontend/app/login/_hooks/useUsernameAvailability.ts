@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Account } from "../../../lib/account";
-import { API } from "../../../lib/api/endpoints";
+
+import { Account } from "@/lib/account";
+import { API } from "@/lib/api/endpoints";
 
 /**
  * - `empty`: nothing typed yet.
@@ -15,7 +16,7 @@ export type UsernameAvailability = "empty" | "invalid" | "checking" | "available
 const CHECK_DELAY_MS = 400;
 
 /**
- * Checks, while the user types, whether a username can be used. Invalid ones are caught
+ * Hook that checks, while the user types, whether a username can be used. Invalid ones are caught
  * without asking the backend.
  *
  * @example

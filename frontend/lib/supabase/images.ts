@@ -1,6 +1,4 @@
-// Pictures stored in Supabase Storage: profile pictures, post banners...
-
-import type { Webp } from "../webp";
+import { type Webp } from "../webp";
 import { AuthenticationError } from "./authentication";
 import { Supabase } from "./client";
 

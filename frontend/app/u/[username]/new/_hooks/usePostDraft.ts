@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { API } from "../../../../../lib/api/endpoints";
-import type { PostRes } from "../../../../../lib/api/types";
-import { ImageStorage } from "../../../../../lib/supabase/images";
-import { errorMessage } from "../../../../../lib/errors";
-import { themeColor as readThemeColor, toHex } from "../../../../../lib/themeColor";
-import { toWebp } from "../../../../../lib/webp";
-import { datesOf, emptyDates, EMPTY_DETAILS, PostDates, PostDetails, toDateBody } from "../_utils/draft";
+
+import { API } from "@/lib/api/endpoints";
+import { type PostRes } from "@/lib/api/types";
+import { errorMessage } from "@/lib/errors";
+import { ImageStorage } from "@/lib/supabase/images";
+import { themeColor as readThemeColor, toHex } from "@/lib/themeColor";
+import { toWebp } from "@/lib/webp";
+
+import { datesOf, EMPTY_DETAILS, emptyDates, type PostDates, type PostDetails, toDateBody } from "../_utils/draft";
 
 /** Ticket color until the picture's is read, or if it can't be. */
 const DEFAULT_COLOR = "#e2e2e2";
@@ -14,7 +16,7 @@ const DEFAULT_COLOR = "#e2e2e2";
 const IMAGE_SIZE = { width: 1080, height: 1080 };
 
 /**
- * The post being written, kept here for every step of the form, and publishing it.
+ * Hook that keeps the post being written for every step of the form, and publishes it.
  *
  * @returns
  * - `details`, `dates`, `commentsEnabled` and their setters.

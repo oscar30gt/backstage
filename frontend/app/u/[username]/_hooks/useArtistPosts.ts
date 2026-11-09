@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { API } from "../../../../lib/api/endpoints";
-import type { PostRes } from "../../../../lib/api/types";
+
+import { API } from "@/lib/api/endpoints";
+import { type PostRes } from "@/lib/api/types";
 
 /**
- * Latest posts of an artist.
+ * Hook that loads the latest posts of an artist.
  *
  * @param username artist whose posts are loaded.
  * @returns the posts, `undefined` while loading. Empty if they couldn't be loaded.

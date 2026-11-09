@@ -1,8 +1,6 @@
-// The post being written: its types, the options offered, checks and how it's sent.
-
-import type { CreatePostDateBody } from "../../../../../lib/api/types";
-import { Format } from "../../../../../lib/format";
-import { GENRES } from "../../../../../lib/genres";
+import { type CreatePostDateBody } from "@/lib/api/types";
+import { Format } from "@/lib/format";
+import { GENRES } from "@/lib/genres";
 
 // ---- Types ----
 
