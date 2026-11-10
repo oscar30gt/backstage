@@ -8,7 +8,62 @@
     padding: 2rem 0;
 }
 
-/* Rounded box at the bottom of the sheet, with its buttons at the end of the text */
+/*
+ * Fixed at the bottom of the visible screen, as wide as the sheet's content: its top is the
+ * screen's height minus its own height (`--comment-field-height`, measured by `CommentField`)
+ * and the margin under it, so it grows upwards. Each movement has its own property, so only
+ * the ones that should be animated are:
+ * - `top`: growing with the text, at once.
+ * - `transform`: up to the keyboard and back, animated.
+ * - `translate`: down with the sheet while dragged (`--sheet-drag`, see `Sheet`), animated back.
+ */
+.comment-field-dock {
+    --comment-field-margin: calc(1rem + env(safe-area-inset-bottom, 0px));
+
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(100dvh - var(--comment-field-height, 3.5rem) - var(--comment-field-margin));
+    width: calc(min(100%, 36rem) - 2rem);
+    margin-inline: auto;
+    translate: 0 var(--sheet-drag, 0px);
+    transition:
+        translate var(--sheet-duration) var(--sheet-easing),
+        transform 300ms cubic-bezier(0.38, 0.7, 0.125, 1);
+
+    /*
+     * Right above the keyboard while it's open: from the bottom of the screen up to where the
+     * visible screen ends (`--comment-field-bottom`, measured by `CommentField`), with a smaller
+     * margin, as there's nothing to keep clear of over it
+     */
+    &[data-keyboard] {
+        transform: translateY(calc(var(--comment-field-bottom) - 100dvh + var(--comment-field-margin) - 0.5rem));
+    }
+
+    /* The comments fade out under it, down to the bottom of the screen */
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -1.5rem -1rem calc(-1 * var(--comment-field-margin));
+        z-index: -1;
+        background: linear-gradient(to bottom, transparent, var(--sheet-background) 1.5rem);
+        pointer-events: none;
+    }
+}
+
+/* Follows the finger as it is, still going up to the keyboard if it was */
+.backstage-sheet[data-dragging] .comment-field-dock {
+    transition: transform 300ms cubic-bezier(0.38, 0.7, 0.125, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comment-field-dock {
+        transition: none;
+    }
+}
+
+/* Rounded box with its buttons at the end of the text */
 .comment-field {
     align-items: flex-end;
     background-color: #2c2c2e;
@@ -75,4 +130,10 @@
 
 .comment-field-off {
     padding: 0.75rem 0;
+}
+
+/* As tall as the field and the margin under it, at the end of the list */
+.comments-field-room {
+    flex-shrink: 0;
+    height: calc(var(--comment-field-height) + 1rem + env(safe-area-inset-bottom, 0px));
 }

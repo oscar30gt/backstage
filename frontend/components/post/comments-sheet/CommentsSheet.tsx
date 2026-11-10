@@ -2,10 +2,9 @@
 
 import "./commentsSheet.css";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { CommentSkeleton } from "@/components/comment";
-import { BottomActions } from "@/components/layout";
 import { Sheet } from "@/components/sheet";
 import { Typography } from "@/components/typography";
 import { useNearEnd } from "@/hooks/useNearEnd";
@@ -18,6 +17,7 @@ import { type PostData } from "../postData";
 import { CommentField } from "./CommentField";
 import { CommentsContext, type CommentsState, shownComments } from "./commentsContext";
 import { CommentThread } from "./CommentThread";
+import { focusInPlace } from "./useFieldOverKeyboard";
 
 /** Comments that stand in for the list while it loads. */
 const SKELETONS = 3;
@@ -51,8 +51,8 @@ export interface CommentsSheetProps {
 
 /**
  * Sheet with the comments of a post, oldest first, loading more as it's scrolled, each with its
- * replies (see `CommentThread`). A field floats at its bottom to write one; pressing a comment
- * makes it reply to it.
+ * replies (see `CommentThread`). A field fixed at the bottom of the screen writes one (see
+ * `CommentField`); pressing a comment makes it reply to it.
  *
  * Render it when it should open, and stop rendering it in `onClose`.
  *
@@ -69,6 +69,8 @@ export function CommentsSheet({ post, owner, onCountChange, onClose }: CommentsS
     const [replyingTo, setReplyingTo] = useState<CommentRes | null>(null);
     // Comment just sent, scrolled to once it shows
     const [sent, setSent] = useState<number | null>(null);
+    // Height of the field over the end of the list, which leaves that room under it
+    const [fieldHeight, setFieldHeight] = useState(0);
 
     const { items, loading, nextCursor, error, loadMore } = usePagedList<CommentRes, number>(
         `comments:${post.id}`,
@@ -108,7 +110,7 @@ export function CommentsSheet({ post, owner, onCountChange, onClose }: CommentsS
         setOpened,
         replyTo(comment) {
             setReplyingTo(comment);
-            field.current?.focus();
+            focusInPlace(field.current);
         },
         onDeleted(comment) {
             setDeleted((list) => [...list, comment]);
@@ -138,21 +140,26 @@ export function CommentsSheet({ post, owner, onCountChange, onClose }: CommentsS
     }
 
     return (
-        <Sheet title="Post Comments" resizable onClose={onClose}>
+        <Sheet
+            title="Post Comments"
+            resizable
+            onClose={onClose}
+            footer={<CommentField
+                postId={post.id}
+                enabled={post.commentsEnabled}
+                me={me}
+                replyingTo={replyingTo}
+                onCancelReply={() => setReplyingTo(null)}
+                onSent={showSent}
+                onHeightChange={setFieldHeight}
+                inputRef={field}
+            />}
+        >
             <CommentsContext.Provider value={state}>
                 {content()}
             </CommentsContext.Provider>
-            <BottomActions>
-                <CommentField
-                    postId={post.id}
-                    enabled={post.commentsEnabled}
-                    me={me}
-                    replyingTo={replyingTo}
-                    onCancelReply={() => setReplyingTo(null)}
-                    onSent={showSent}
-                    inputRef={field}
-                />
-            </BottomActions>
+            {/* Room for the field, so the last comment can be scrolled out from under it */}
+            <div className="comments-field-room" style={{ "--comment-field-height": `${fieldHeight}px` } as CSSProperties} aria-hidden="true" />
         </Sheet>
     );
 }

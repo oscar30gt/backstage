@@ -39,7 +39,8 @@ const FLICK_SPEED = 0.5;
 /**
  * Hook that lets a resizable sheet be dragged by its header: up to large, down to medium, and further
  * down to close. While dragging, the panel follows the finger (styled straight on it, without
- * re-rendering); on release it settles at the nearest size, helped by the flick's speed.
+ * re-rendering); on release it settles at the nearest size, helped by the flick's speed. How far
+ * it's moved down is set on the dialog as `--sheet-drag`, for a `footer` to move along.
  *
  * @param dialog the sheet's `<dialog>`, as tall as the screen.
  * @param panel the panel that moves.
@@ -75,12 +76,13 @@ function useSheetDrag(
         const { medium, large, height, below } = measure(dy);
         element.style.height = `${Math.min(large, Math.max(medium, height))}px`;
         element.style.transform = below ? `translateY(${below}px)` : "";
+        dialog.current?.style.setProperty("--sheet-drag", `${below}px`);
     }
 
     function onPointerDown(e: PointerEvent<HTMLElement>) {
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { startY: e.clientY, lastY: e.clientY, lastTime: e.timeStamp, speed: 0 };
-        panel.current?.setAttribute("data-dragging", "");
+        dialog.current?.setAttribute("data-dragging", "");
     }
 
     function onPointerMove(e: PointerEvent<HTMLElement>) {
@@ -99,7 +101,7 @@ function useSheetDrag(
         drag.current = null;
 
         const element = panel.current;
-        element?.removeAttribute("data-dragging");
+        dialog.current?.removeAttribute("data-dragging");
         const { medium, large, height, below } = measure(e.clientY - current.startY);
         const flickDown = current.speed > FLICK_SPEED;
         const flickUp = current.speed < -FLICK_SPEED;
@@ -110,6 +112,7 @@ function useSheetDrag(
         // Back to the sizes' own heights, animated from where it is
         element?.style.removeProperty("height");
         element?.style.removeProperty("transform");
+        dialog.current?.style.removeProperty("--sheet-drag");
         const next = flickUp ? "large" : flickDown ? "medium" : height > (medium + large) / 2 ? "large" : "medium";
         onSize(next);
     }
@@ -131,10 +134,16 @@ export interface SheetProps {
 
     /**
      * What it shows, scrolling inside the sheet when it doesn't fit. Inside it, `useSheet`
-     * closes it. A `BottomActions` placed last floats at the bottom of the sheet, as it does on
-     * a page, clear of the home indicator and the browser's toolbar.
+     * closes it.
      */
     children: ReactNode;
+
+    /**
+     * Shown over the sheet, outside its scrolling content, e.g. a field fixed at the bottom of the
+     * screen. It places itself (`position: fixed`), and should add `var(--sheet-drag, 0px)` to its
+     * `top` to move down along with the sheet while it's dragged.
+     */
+    footer?: ReactNode;
 
     /**
      * Shows a handle on top: the sheet opens at medium height and can be dragged to a large
@@ -163,7 +172,7 @@ export interface SheetProps {
  *     <DateForm date={editing} onSave={save} />
  * </Sheet>}
  */
-export function Sheet({ title, children, resizable = false, onClose }: SheetProps) {
+export function Sheet({ title, children, footer, resizable = false, onClose }: SheetProps) {
 
     const dialog = useRef<HTMLDialogElement>(null);
     const panel = useRef<HTMLDivElement>(null);
@@ -226,6 +235,9 @@ export function Sheet({ title, children, resizable = false, onClose }: SheetProp
                     </SheetContext.Provider>
                 </div>
             </div>
+            <SheetContext.Provider value={{ close }}>
+                {footer}
+            </SheetContext.Provider>
         </dialog>
     );
 }
