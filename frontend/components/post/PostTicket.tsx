@@ -28,19 +28,34 @@ export interface PostTicketProps {
      * The `Menu.Item`s of its "..." menu. Without any, there's no menu.
      */
     menuItems?: ReactNode[];
+
+    /**
+     * Called by its heart, to like or unlike it (see `usePostLike`). Without it, the heart can't be pressed.
+     */
+    onLike?: () => void;
+
+    /**
+     * Whether it was just liked by a press, which plays the heart's animation.
+     */
+    popped?: boolean;
 }
 
 /**
  * What's inside a post's ticket: its "..." menu, picture, title, author, dates count and stats
- * (comments, likes, shares). It only shows them: opening the post is up to `Post`. It goes
- * inside an `.backstage-post`, which gives it its shape and colors.
+ * (comments, likes, shares). It only shows them: opening and liking the post are up to `Post`.
+ * It goes inside an `.backstage-post`, which gives it its shape and colors.
  *
  * @example
  * <article className="backstage-post"><PostTicket post={post} /></article>
+ * <PostTicket post={post} onLike={like.toggle} popped={like.popped} />
  */
-export function PostTicket({ post, menuItems = [] }: PostTicketProps) {
+export function PostTicket({ post, menuItems = [], onLike, popped = false }: PostTicketProps) {
 
     const kind = post.datesCount === 1 ? "Concert" : "Tour";
+    const likes = <>
+        <span className="post-stat-icon"><Icon icon={HeartIcon} size="l" filled={post.liked} /></span>
+        <span>{Format.count(post.likesCount)}</span>
+    </>;
 
     return (
         <>
@@ -64,15 +79,22 @@ export function PostTicket({ post, menuItems = [] }: PostTicketProps) {
             </div>
             <div className="post-stats">
                 <div className="post-stat">
-                    <Icon icon={CommentIcon} />
+                    <span className="post-stat-icon"><Icon icon={CommentIcon} size="l" /></span>
                     <span>{Format.count(post.commentsCount)}</span>
                 </div>
-                <div className={`post-stat ${post.liked ? "liked" : ""}`}>
-                    <Icon icon={HeartIcon} filled={post.liked} />
-                    <span>{Format.count(post.likesCount)}</span>
-                </div>
+                {onLike
+                    ? <button
+                        type="button"
+                        className="post-stat post-like"
+                        aria-label={`Like, ${Format.count(post.likesCount)}`}
+                        aria-pressed={post.liked}
+                        data-liked={post.liked || undefined}
+                        data-popped={popped || undefined}
+                        onClick={onLike}
+                    >{likes}</button>
+                    : <div className="post-stat" data-liked={post.liked || undefined}>{likes}</div>}
                 <div className="post-stat">
-                    <Icon icon={SentIcon} />
+                    <span className="post-stat-icon"><Icon icon={SentIcon} size="l" /></span>
                     <span>{Format.count(post.sharesCount)}</span>
                 </div>
             </div>
