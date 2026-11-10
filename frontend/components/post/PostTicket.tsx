@@ -38,20 +38,29 @@ export interface PostTicketProps {
      * Whether it was just liked by a press, which plays the heart's animation.
      */
     popped?: boolean;
+
+    /**
+     * Called by its comments count, to show them. Without it, it can't be pressed.
+     */
+    onComments?: () => void;
 }
 
 /**
  * What's inside a post's ticket: its "..." menu, picture, title, author, dates count and stats
- * (comments, likes, shares). It only shows them: opening and liking the post are up to `Post`.
+ * (comments, likes, shares). It only shows them: opening, liking and commenting are up to `Post`.
  * It goes inside an `.backstage-post`, which gives it its shape and colors.
  *
  * @example
  * <article className="backstage-post"><PostTicket post={post} /></article>
- * <PostTicket post={post} onLike={like.toggle} popped={like.popped} />
+ * <PostTicket post={post} onLike={like.toggle} popped={like.popped} onComments={openComments} />
  */
-export function PostTicket({ post, menuItems = [], onLike, popped = false }: PostTicketProps) {
+export function PostTicket({ post, menuItems = [], onLike, popped = false, onComments }: PostTicketProps) {
 
     const kind = post.datesCount === 1 ? "Concert" : "Tour";
+    const comments = <>
+        <span className="post-stat-icon"><Icon icon={CommentIcon} size="l" /></span>
+        <span>{Format.count(post.commentsCount)}</span>
+    </>;
     const likes = <>
         <span className="post-stat-icon"><Icon icon={HeartIcon} size="l" filled={post.liked} /></span>
         <span>{Format.count(post.likesCount)}</span>
@@ -78,14 +87,19 @@ export function PostTicket({ post, menuItems = [], onLike, popped = false }: Pos
                 <p className="post-dates">{datesText(post.datesCount)}</p>
             </div>
             <div className="post-stats">
-                <div className="post-stat">
-                    <span className="post-stat-icon"><Icon icon={CommentIcon} size="l" /></span>
-                    <span>{Format.count(post.commentsCount)}</span>
-                </div>
+                {onComments
+                    ? <button
+                        type="button"
+                        className="post-stat post-stat-button"
+                        aria-label={`Comments, ${Format.count(post.commentsCount)}`}
+                        aria-haspopup="dialog"
+                        onClick={onComments}
+                    >{comments}</button>
+                    : <div className="post-stat">{comments}</div>}
                 {onLike
                     ? <button
                         type="button"
-                        className="post-stat post-like"
+                        className="post-stat post-stat-button post-like"
                         aria-label={`Like, ${Format.count(post.likesCount)}`}
                         aria-pressed={post.liked}
                         data-liked={post.liked || undefined}

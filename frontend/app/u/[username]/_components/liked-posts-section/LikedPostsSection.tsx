@@ -1,14 +1,10 @@
 import "./likedPostsSection.css";
 
-import { useEffect, useRef } from "react";
-
 import { Post, postData, PostSkeleton, PostSkeletons } from "@/components/post";
 import { Typography } from "@/components/typography";
+import { useNearEnd } from "@/hooks/useNearEnd";
 
 import { useLikedPosts } from "../../_hooks/useLikedPosts";
-
-/** Distance from the end of the list, in pixels, at which the next page loads as the page scrolls. */
-const LOAD_MORE_DISTANCE = 120;
 
 /**
  * Props for the `LikedPostsSection` component.
@@ -40,21 +36,8 @@ export interface LikedPostsSectionProps {
 export function LikedPostsSection({ isOwn, username, loggedIn }: LikedPostsSectionProps) {
 
     const { posts, loading, loadingMore, nextCursor, error, loadMore } = useLikedPosts(username, isOwn);
-    // Sits after the last post: once it's near the screen, the next page loads
-    const end = useRef<HTMLDivElement>(null);
-
-    // Watched again after each page, so a page too short to fill the screen loads the next one too.
-    // Not after an error, which would keep failing
-    useEffect(() => {
-        const element = end.current;
-        if (!element || !nextCursor || error) return;
-        const observer = new IntersectionObserver(
-            ([entry]) => { if (entry.isIntersecting) loadMore(); },
-            { rootMargin: `0px 0px ${LOAD_MORE_DISTANCE}px` },
-        );
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, [loadMore, nextCursor, error, posts.length]);
+    // After the last post: the next page loads as the page scrolls near it. Not after an error, which would keep failing
+    const end = useNearEnd(loadMore, !!nextCursor && !error, [loadMore, posts.length]);
 
     /** What's shown under the title. */
     function content() {

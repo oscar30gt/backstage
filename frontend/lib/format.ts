@@ -47,6 +47,27 @@ export class Format {
     }
 
     /**
+     * How long ago something happened, e.g. `"Just now"`, `"5m ago"`, `"19h ago"`, `"3d ago"`,
+     * `"Last week"` or `"3w ago"`. Older than that, its day (`"August 21"`), with the year when
+     * it isn't this one. It depends on the time it's called: only for what's shown on the device.
+     */
+    static timeAgo(date: string | Date) {
+        const then = new Date(date);
+        const minutes = Math.floor((Date.now() - then.getTime()) / 60_000);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        const weeks = Math.floor(days / 7);
+
+        if (minutes < 1) return "Just now";
+        if (hours < 1) return `${minutes}m ago`;
+        if (days < 1) return `${hours}h ago`;
+        if (weeks < 1) return `${days}d ago`;
+        if (weeks < 2) return "Last week";
+        if (weeks < 5) return `${weeks}w ago`;
+        return then.getFullYear() === new Date().getFullYear() ? Format.day(then) : Format.fullDate(then);
+    }
+
+    /**
      * Hour and minutes of a date, e.g. `"8:00 PM"`. Empty without a date.
      */
     static time(date: string | Date | null | undefined) {

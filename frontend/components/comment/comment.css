@@ -1,0 +1,133 @@
+/*
+ * A comment: its header (avatar, name, time) with the "..." menu at the end, its text under it,
+ * and its replies indented along a line on the left. Replies are comments too, a bit smaller.
+ */
+.backstage-comment {
+    --comment-avatar: 2.5rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+
+    .comment-main {
+        align-items: flex-start;
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .comment-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 0;
+
+        &[data-pressable] {
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+    }
+
+    .comment-header {
+        align-items: center;
+        display: flex;
+        gap: 0.65rem;
+        min-width: 0;
+
+        .backstage-avatar {
+            width: var(--comment-avatar);
+        }
+    }
+
+    .comment-meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .comment-name-row {
+        align-items: center;
+        display: flex;
+        gap: 0.3rem;
+        min-width: 0;
+    }
+
+    .comment-name {
+        line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .comment-artist-badge {
+        flex-shrink: 0;
+        height: auto;
+        width: 1.1rem;
+    }
+
+    .comment-time {
+        line-height: 1.2;
+    }
+
+    /* As written: its line breaks kept, long words broken so they never overflow */
+    .comment-content {
+        font-size: 0.95rem;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .comment-menu-button {
+        background: none;
+        border: none;
+        border-radius: 8px;
+        color: color-mix(in srgb, var(--backstage-primary) 80%, transparent);
+        cursor: pointer;
+        flex-shrink: 0;
+        height: 2rem;
+        width: 2rem;
+
+        &[aria-expanded="true"],
+        &:hover {
+            background-color: #fff2;
+        }
+    }
+
+    /* "N replies", "Show more replies" and "Collapse" */
+    .comment-toggle {
+        align-items: center;
+        align-self: flex-start;
+        background: none;
+        border: none;
+        color: color-mix(in srgb, var(--backstage-primary) 50%, transparent);
+        cursor: pointer;
+        display: flex;
+        font: inherit;
+        font-size: 0.85rem;
+        gap: 0.35rem;
+        padding: 0.25rem 0;
+
+        &:hover {
+            color: var(--backstage-primary);
+        }
+    }
+
+    /* Under the comment, along a line that starts under its avatar */
+    .comment-replies {
+        border-left: 1px solid #ffffff33;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        margin-left: calc(var(--comment-avatar) / 2);
+        padding: 0.5rem 0 0.25rem 1rem;
+
+        > .backstage-comment {
+            --comment-avatar: 2.25rem;
+        }
+    }
+
+    .comment-skeleton-text {
+        display: flex;
+        flex-direction: column;
+    }
+}

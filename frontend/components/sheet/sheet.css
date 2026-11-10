@@ -41,6 +41,8 @@
 }
 
 .backstage-sheet .sheet-panel {
+    /* What's inside sits on the sheet, e.g. the fade of a `BottomActions` */
+    --backstage-background: var(--sheet-background);
     background-color: var(--sheet-background);
     border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
     box-shadow: 0 -1px 0 #ffffff1a;
@@ -93,15 +95,26 @@
 }
 
 .backstage-sheet .sheet-content {
+    /* Clear of the home indicator or the browser's toolbar (the gap between the whole and the visible screen) */
+    --sheet-bottom-clearance: max(env(safe-area-inset-bottom, 0px), 100lvh - 100dvh);
+
     display: flex;
     flex: 1;
     flex-direction: column;
     gap: 1.25rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* Clear of the home indicator or the browser's toolbar (the gap between the whole and the visible screen) */
     /* Room on top for the floating labels of the first fields */
-    padding: 1rem 1rem calc(1.5rem + max(env(safe-area-inset-bottom, 0px), 100lvh - 100dvh));
+    padding: 1rem 1rem calc(1.5rem + var(--sheet-bottom-clearance));
+
+    /* Floating at the bottom: it keeps the clearance itself, so it sticks where the sheet is seen */
+    &:has(> .backstage-bottom-actions) {
+        padding-bottom: 0;
+    }
+
+    > .backstage-bottom-actions {
+        padding-bottom: calc(1rem + var(--sheet-bottom-clearance));
+    }
 }
 
 /* The page behind is hidden */

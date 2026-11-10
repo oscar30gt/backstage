@@ -2,8 +2,9 @@ import { type SetStateAction, useCallback, useEffect, useRef, useState, useSyncE
 
 import { Account } from "@/lib/account";
 import { AccountCache } from "@/lib/accountCache";
-import { API, ApiError } from "@/lib/api/endpoints";
+import { API } from "@/lib/api/endpoints";
 import { type AccountRes, type UserRes } from "@/lib/api/types";
+import { UserCache } from "@/lib/userCache";
 
 /** A loaded profile and the username it was loaded for. */
 interface Loaded {
@@ -27,8 +28,8 @@ export function useProfile(username: string): readonly [UserRes | null | undefin
 /**
  * Hook that provides a user's profile. Your own account (`"me"`) is shared by every hook
  * (see `AccountCache`): loaded with a single request the first time it's used, it shows
- * straight away on every page after that. Someone else's is loaded by each hook with a single
- * request when the component mounts, and again only if `username` changes.
+ * straight away on every page after that. Someone else's is shared too (see `UserCache`):
+ * loaded with a single request the first time any hook asks for that username.
  * Modifying it will update the backend and, once it answers, show the new profile (no reload).
  *
  * @param username user to load, or `"me"` (default). Without it, the profile is the whole
@@ -76,15 +77,8 @@ export function useProfile(username = "me") {
         if (isMe || requested.current === username) return;
         requested.current = username;
 
-        API.getUser(username)
-            .then((data) => data.user)
-            .catch((e) => {
-                // No such user, or it's banned
-                if (!(e instanceof ApiError && e.status === 404)) console.warn(`Couldn't load the profile of ${username}:`, e);
-                return null;
-            })
-            // An answer for a username that's no longer asked for would hide the current one
-            .then((profile) => { if (requested.current === username) store({ username, profile }); });
+        // An answer for a username that's no longer asked for would hide the current one
+        UserCache.load(username).then((profile) => { if (requested.current === username) store({ username, profile }); });
     }, [isMe, username, store]);
 
     /**
@@ -118,6 +112,7 @@ export function useProfile(username = "me") {
 
         // It's your account: every page showing it gets the new one
         AccountCache.update(saved);
+        UserCache.store({ username: saved.username, name: saved.name, avatarUrl: saved.avatarUrl });
         // Ignored if `username` changed in the meantime: it belongs to another profile
         if (!isMe) store({ username, profile: saved });
         return saved;

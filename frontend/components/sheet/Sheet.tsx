@@ -23,7 +23,7 @@ import { SheetContext } from "./sheetContext";
 // ---- Sizes ----
 
 /** Heights a sheet can have, as a fraction of the screen's. */
-const SIZES = { medium: 0.5, large: 0.8 };
+const SIZES = { medium: 0.5, large: 0.9 };
 
 /** A height of `SIZES`. */
 type SheetSize = keyof typeof SIZES;
@@ -131,7 +131,8 @@ export interface SheetProps {
 
     /**
      * What it shows, scrolling inside the sheet when it doesn't fit. Inside it, `useSheet`
-     * closes it.
+     * closes it. A `BottomActions` placed last floats at the bottom of the sheet, as it does on
+     * a page, clear of the home indicator and the browser's toolbar.
      */
     children: ReactNode;
 
