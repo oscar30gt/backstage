@@ -23,6 +23,7 @@
     .horizontal-ticket-skeleton-picture {
         aspect-ratio: 1;
         width: 100%;
+        opacity: 0 !important;
     }
 }
 

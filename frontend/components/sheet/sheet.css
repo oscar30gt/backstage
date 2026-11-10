@@ -2,15 +2,10 @@
  * The dialog fills the screen and is transparent: presses on it (outside the panel) close the
  * sheet. The panel sits on the bottom edge, as wide as the screen, with its top corners
  * rounded, and slides up from below. Its height is one of the sizes set by `Sheet`
- * (`--sheet-medium`, `--sheet-large`, fractions of the screen).
+ * (`--backstage-sheet-medium`, `--backstage-sheet-large`, parts of the whole screen's height).
  */
 .backstage-sheet {
-    --sheet-background: #222;
-    --sheet-radius: 2.5rem;
-    --sheet-duration: 450ms;
-    --sheet-easing: cubic-bezier(0.32, 0.72, 0, 1);
-
-    animation: backstage-sheet-in var(--sheet-duration) var(--sheet-easing);
+    animation: backstage-sheet-in var(--backstage-sheet-duration) var(--backstage-sheet-easing);
     background: none;
     border: none;
     color: var(--backstage-primary);
@@ -41,20 +36,60 @@
 }
 
 .backstage-sheet .sheet-panel {
-    background-color: var(--sheet-background);
-    border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+    /*
+     * Fixed on the bottom edge itself, not only placed there by the dialog: Safari (iOS 26) fills
+     * the room around its floating toolbar with the color of the fixed element touching that
+     * edge, which would otherwise be the dark backdrop. Its bottom is the dialog's, the whole
+     * screen's, which may go further down than the visible one's. Placed from the top: while the
+     * dialog slides in (with a transform) it's placed in the dialog, after that in the screen, and
+     * both start at its top but may not end at the same place
+     */
+    position: fixed;
+    top: 100lvh;
+    translate: 0 -100%;
+    left: 0;
+    right: 0;
+    background-color: var(--backstage-sheet-background);
+    corner-shape: var(--backstage-corner-shape);
+    border-radius: var(--backstage-sheet-radius) var(--backstage-sheet-radius) 0 0;
     box-shadow: 0 -1px 0 #ffffff1a;
     display: flex;
     flex-direction: column;
-    height: var(--sheet-medium);
+    height: var(--backstage-sheet-medium);
     margin: 0 auto;
     max-width: 36rem;
     overflow: hidden;
-    transition: height var(--sheet-duration) var(--sheet-easing), transform var(--sheet-duration) var(--sheet-easing);
+    transition: height var(--backstage-sheet-duration) var(--backstage-sheet-easing), transform var(--backstage-sheet-duration) var(--backstage-sheet-easing);
     width: 100%;
 
     &[data-size="large"] {
-        height: var(--sheet-large);
+        height: var(--backstage-sheet-large);
+    }
+
+    /* Not resizable: as tall as what it shows, which doesn't scroll */
+    &[data-size="content"] {
+        height: auto;
+
+        .sheet-content {
+            flex: none;
+            overflow: visible;
+        }
+    }
+
+    &::after {
+        content: "";
+        display: block;
+        height:300px;
+        width: 100%;
+        position: absolute;
+        top: 0;
+        left: 0;
+        border: 1px solid var(--backstage-sheet-border);
+        border-radius: var(--backstage-sheet-radius) var(--backstage-sheet-radius) 0 0;
+        border-bottom: none;
+        pointer-events: none;
+        corner-shape: var(--backstage-corner-shape);
+        mask-image: linear-gradient(to bottom, #000, #0000);
     }
 }
 
@@ -106,7 +141,7 @@
 
 /* The page behind is hidden */
 .backstage-sheet::backdrop {
-    animation: backstage-sheet-fade-in var(--sheet-duration, 450ms) ease-out;
+    animation: backstage-sheet-fade-in var(--backstage-sheet-duration, 450ms) ease-out;
     background-color: #000d;
 }
 
