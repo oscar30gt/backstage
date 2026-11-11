@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { Header, HeaderLogo, HeaderMenu, HeaderSpacer } from "@/components/layout";
 import { Menu } from "@/components/menu";
+import { Typography } from "@/components/typography";
 
 import { type Concert } from "../../_hooks/useConcert";
 
@@ -48,8 +49,8 @@ export function ConcertHero({ concert }: ConcertHeroProps) {
             </Header>
 
             <div className="concert-hero-titles">
-                <p className="concert-hero-subtitle">{concert.subtitle}</p>
-                <h1 className="concert-hero-title">{concert.title}</h1>
+                <Typography align="center" className="concert-hero-subtitle">{concert.subtitle}</Typography>
+                <Typography variant="headline" align="center" className="concert-hero-title">{concert.title}</Typography>
             </div>
         </div>
     );

@@ -12,7 +12,7 @@
 
     .concert-actions-main-skeleton,
     .concert-actions-share-skeleton {
-        height: 40px;
+        height: 2.75rem;
     }
 
     .concert-actions-main-skeleton {
@@ -20,21 +20,26 @@
     }
 
     .concert-actions-share-skeleton {
-        width: 40px;
+        width: 2.75rem;
     }
 }
 
 .concert-details .concert-details-icon-skeleton {
     flex-shrink: 0;
-    height: 1rem;
-    width: 1rem;
+    height: 1.25rem;
+    width: 1.25rem;
+}
+
+/* Lines of the card, as tall as its text */
+.concert-details .concert-details-item > .backstage-skeleton[data-text] {
+    --skeleton-line-height: 1.35;
+
+    font-size: 0.875rem;
 }
 
 /* Lines of the description or the biography, as tall as theirs */
 .concert-paragraph-skeleton > .backstage-skeleton[data-text] {
-    --skeleton-line-height: 1.48;
-
-    font-size: 0.82rem;
+    --skeleton-line-height: 1.45;
 }
 
 .concert-map-skeleton {

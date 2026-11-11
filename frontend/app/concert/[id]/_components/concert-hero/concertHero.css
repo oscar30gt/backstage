@@ -1,9 +1,9 @@
+/* As wide as the screen */
 .concert-hero {
     display: flex;
     flex-direction: column;
-    height: 360px;
+    height: 22.5rem;
     justify-content: space-between;
-    max-width: 480px;
     overflow: hidden;
     position: relative;
     width: 100%;
@@ -40,40 +40,18 @@
     }
 
     .concert-hero-titles {
-        padding: 0 1.25rem 0.625rem;
+        padding: 0 var(--backstage-page-gutter) 0.625rem;
         position: relative;
-        text-align: center;
         z-index: 4;
     }
 
     .concert-hero-subtitle {
         color: #ffffffe6;
-        font-size: 0.85rem;
         font-weight: 500;
-        margin: 0 0 2px;
+        margin-bottom: 0.125rem;
     }
 
     .concert-hero-title {
-        font-size: 2.1rem;
-        font-weight: 700;
-        letter-spacing: -0.6px;
-        line-height: 1.1;
-        margin: 0;
-    }
-
-    /* Edge to edge, with bigger titles */
-    @media (min-width: 768px) {
-        height: 60vh;
-        max-width: none;
-        min-height: 500px;
-
-        .concert-hero-titles {
-            padding-bottom: 2.5rem;
-        }
-
-        .concert-hero-title {
-            font-size: 4.5rem;
-            margin-bottom: 1.25rem;
-        }
+        overflow-wrap: anywhere;
     }
 }

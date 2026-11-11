@@ -13,13 +13,13 @@ const DETAILS = 6;
 const PARAGRAPH = ["100%", "96%", "98%", "60%"];
 
 /**
- * Lines of a paragraph of the concert's small text, while it loads.
+ * Lines of a paragraph of the concert's text, while it loads.
  */
 function ParagraphSkeleton() {
 
     return (
         <div className="concert-paragraph-skeleton">
-            {PARAGRAPH.map((width, i) => <Skeleton text="caption" width={width} key={i} />)}
+            {PARAGRAPH.map((width, i) => <Skeleton text="body" width={width} key={i} />)}
         </div>
     );
 }
@@ -44,7 +44,7 @@ export function ConcertSkeleton() {
                 </Header>
 
                 <div className="concert-hero-titles">
-                    <Skeleton text="caption" width="9rem" align="center" />
+                    <Skeleton text="body" width="9rem" align="center" />
                     <Skeleton text="headline" width="14rem" align="center" />
                 </div>
             </div>
@@ -52,8 +52,8 @@ export function ConcertSkeleton() {
             <main aria-busy="true" aria-label="Loading concert">
                 <section className="concert-actions">
                     <div className="concert-actions-row">
-                        <Skeleton className="concert-actions-main-skeleton" />
-                        <Skeleton className="concert-actions-share-skeleton" />
+                        <Skeleton radius="medium" className="concert-actions-main-skeleton" />
+                        <Skeleton radius="medium" className="concert-actions-share-skeleton" />
                     </div>
                     <Skeleton text="caption" width="4rem" />
                 </section>
@@ -61,7 +61,7 @@ export function ConcertSkeleton() {
                 <section className="concert-details">
                     {Array.from({ length: DETAILS }, (_, i) => <div className="concert-details-item" key={i}>
                         <Skeleton radius="full" className="concert-details-icon-skeleton" />
-                        <Skeleton text="caption" width="70%" />
+                        <Skeleton text="label" width="70%" />
                     </div>)}
                 </section>
 

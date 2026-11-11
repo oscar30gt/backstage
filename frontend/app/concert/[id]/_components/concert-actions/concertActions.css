@@ -1,66 +1,59 @@
+/* The main button takes the rest of the row, beside the share button */
 .concert-actions {
     align-items: center;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0.375rem;
 
     .concert-actions-row {
         align-items: center;
         display: flex;
-        gap: 8px;
-        justify-content: center;
-        max-width: 280px;
+        gap: 0.5rem;
+        max-width: 17.5rem;
         width: 100%;
     }
 
-    /* Both buttons are white squircles, the main one takes the rest of the row */
-    .concert-actions-main,
-    .concert-actions-share {
-        align-items: center;
-        background-color: var(--backstage-button-primary-bg);
-        border: none;
-        border-radius: 11px;
-        color: var(--backstage-button-primary-fg);
-        cursor: pointer;
-        display: inline-flex;
-        height: 40px;
-        justify-content: center;
-        transition: transform 0.12s ease, background-color 0.2s ease;
-    }
-
     .concert-actions-main {
-        flex: 1;
-        font-size: 0.85rem;
-        font-weight: 700;
-        gap: 6px;
+        height: 2.75rem;
 
-        &[data-active] {
-            background-color: var(--backstage-color-success);
-            color: #000;
-        }
-
-        &:active {
-            transform: scale(0.97);
+        /* While loading whether it's marked: dimmed, but not as much as a disabled button */
+        &:disabled {
+            opacity: 0.7;
         }
     }
 
+    /* A white squircle, like the main button */
     .concert-actions-share {
-        width: 40px;
+        --backstage-icon-stroke: 1.8;
+
+        background-color: var(--backstage-button-primary-bg);
+        border: 1px solid #fff2;
+        /* Same corners as the medium button beside it */
+        border-radius: 10px;
+        color: var(--backstage-button-primary-fg);
+        height: 2.75rem;
+        width: 2.75rem;
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: color-mix(in srgb, var(--backstage-button-primary-bg) 90%, black);
+            }
+        }
 
         &:active {
-            transform: scale(0.95);
+            background-color: color-mix(in srgb, var(--backstage-button-primary-bg) 80%, black);
         }
+    }
+
+    /* How many are going, or the stars and how many reviews */
+    .concert-actions-caption {
+        align-items: center;
+        display: flex;
+        gap: 0.375rem;
+        min-height: 1.125rem;
     }
 
     .concert-actions-count {
-        color: #ffffff80;
-        font-size: 0.68rem;
         font-weight: 600;
-    }
-
-    @media (min-width: 768px) {
-        .concert-actions-row {
-            max-width: 400px;
-        }
     }
 }

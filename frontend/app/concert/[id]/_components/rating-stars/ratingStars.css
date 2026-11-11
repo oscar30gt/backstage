@@ -1,0 +1,29 @@
+/* Each star is a grey one with a white one over it, cut to how much of it is filled */
+.rating-stars {
+    display: inline-flex;
+    gap: 0.125rem;
+
+    .rating-stars-star {
+        color: #ffffff59;
+        display: grid;
+
+        > .backstage-icon {
+            --icon-size: 1.125rem;
+
+            grid-area: 1 / 1;
+        }
+
+        > .backstage-icon:last-child {
+            color: var(--backstage-primary);
+            visibility: hidden;
+        }
+
+        &[data-fill] > .backstage-icon:last-child {
+            visibility: visible;
+        }
+
+        &[data-fill="half"] > .backstage-icon:last-child {
+            clip-path: inset(0 50% 0 0);
+        }
+    }
+}

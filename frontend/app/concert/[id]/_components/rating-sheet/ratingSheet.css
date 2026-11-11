@@ -1,0 +1,60 @@
+/* The text and the stars, and the buttons further down */
+.rating-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+
+    .rating-form-text {
+        color: #ffffffe0;
+        margin: 0 auto;
+        max-width: 20rem;
+    }
+
+    .rating-form-stars {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+        margin-bottom: 2.5rem;
+
+        button {
+            background: none;
+            border: none;
+            border-radius: 0.75rem;
+            /* Solid, so its outline doesn't show over its fill */
+            color: #444;
+            cursor: pointer;
+            padding: 0.25rem;
+            /* Springs back past its size when released, like `IconButton` */
+            transition: color 0.15s ease, transform 450ms cubic-bezier(0.34, 3, 0.64, 1);
+
+            > .backstage-icon {
+                --icon-size: 2.75rem;
+            }
+
+            &[data-active] {
+                color: var(--backstage-color-warn);
+            }
+
+            &:active {
+                transform: scale(0.88);
+                transition-duration: 0.15s, 150ms;
+                transition-timing-function: ease;
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--backstage-primary);
+                outline-offset: 2px;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                transition-property: color;
+            }
+        }
+    }
+
+    .rating-form-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+}
