@@ -2,10 +2,12 @@
 
 import "./page.css";
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/buttons";
+import { BottomActions } from "@/components/layout";
+import { Typography } from "@/components/typography";
 import { Format } from "@/lib/format";
 
 import { ConcertActions } from "./_components/concert-actions/ConcertActions";
@@ -13,37 +15,39 @@ import { ConcertDetails } from "./_components/concert-details/ConcertDetails";
 import { ConcertHero } from "./_components/concert-hero/ConcertHero";
 import { ConcertMap } from "./_components/concert-map/ConcertMap";
 import { ConcertSkeleton } from "./_components/concert-skeleton/ConcertSkeleton";
-import { RatingModal } from "./_components/rating-modal/RatingModal";
-import { useConcert } from "./_hooks/useConcert";
+import { RatingSheet } from "./_components/rating-sheet/RatingSheet";
+import { type Concert, useConcert } from "./_hooks/useConcert";
+import { useConcertMarks } from "./_hooks/useConcertMarks";
 
 /**
- * Concert of a date, `/concert/:id?postId=`: its picture and title, going to it (or rating it
- * once it happened), its details, the artist and a map. Until it starts, a button to buy the
- * tickets floats at the bottom.
+ * Props for the `ConcertPage` component.
  */
-export default function Page() {
+interface ConcertPageProps {
 
-    const { id } = useParams<{ id: string }>();
-    const postId = useSearchParams().get("postId");
-    const concert = useConcert(Number(id), postId ? Number(postId) : null);
+    /**
+     * The concert shown.
+     */
+    concert: Concert;
+}
 
-    const [wannaGo, setWannaGo] = useState(false);
-    const [beenThere, setBeenThere] = useState(false);
-    const [rating, setRating] = useState(0);
+/**
+ * A loaded concert. Before it starts, the user can want to go to it, and buy tickets from the
+ * bottom of the page; after it, mark that they have been, rating it in a sheet. Guests go to
+ * the login instead.
+ */
+function ConcertPage({ concert }: ConcertPageProps) {
+
+    const router = useRouter();
+    const past = new Date(concert.startTime).getTime() < Date.now();
+    const { marks, loggedIn, toggleWannaGo, markBeen, unmarkBeen, dialog } = useConcertMarks(concert, past);
     const [ratingOpen, setRatingOpen] = useState(false);
 
-    if (!concert) return <div id="concert-page">
-        <ConcertSkeleton />
-    </div>;
-
-    const past = new Date(concert.startTime).getTime() < Date.now();
-
-    /** Going or not before the concert. After it, rating it, or taking the rating back. */
+    /** Going or not before the concert. After it, rating it, or taking the mark back. */
     function press() {
-        if (!past) return setWannaGo((going) => !going);
-        if (!beenThere) return setRatingOpen(true);
-        setBeenThere(false);
-        setRating(0);
+        if (!loggedIn) return router.push("/login");
+        if (!past) return toggleWannaGo();
+        if (marks?.marked) return unmarkBeen();
+        setRatingOpen(true);
     }
 
     return (
@@ -52,47 +56,61 @@ export default function Page() {
 
             <main>
                 <ConcertActions
+                    title={concert.title}
                     past={past}
-                    active={past ? beenThere : wannaGo}
-                    rating={rating}
-                    goingCount={concert.goingCount}
+                    marked={marks?.marked}
+                    total={marks?.total}
+                    avgRating={marks?.avgRating ?? null}
                     onPress={press}
                 />
                 <ConcertDetails concert={concert} />
 
                 <section className="concert-description">
-                    {concert.description.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                    {concert.description.map((paragraph, index) => <Typography key={index}>{paragraph}</Typography>)}
                     {concert.priceZones.length > 0 && <ul>
-                        {concert.priceZones.map((zone) => <li key={zone}>{zone}</li>)}
+                        {concert.priceZones.map((zone) => <li key={zone}><Typography variant="label">{zone}</Typography></li>)}
                     </ul>}
                 </section>
 
                 <section className="concert-section">
-                    <h2>{`About ${concert.artistName}`}</h2>
-                    <p className="concert-biography">{Format.biography(concert.artistBiography)}</p>
+                    <Typography variant="title">{`About ${concert.artistName}`}</Typography>
+                    <Typography className="concert-biography">{Format.biography(concert.artistBiography)}</Typography>
                 </section>
 
                 <section className="concert-section">
-                    <h2>Getting There</h2>
+                    <Typography variant="title">Getting There</Typography>
                     <ConcertMap venueName={concert.venueName} venueAddress={concert.venueAddress} location={concert.location} />
                 </section>
+
+                {!past && concert.ticketsUrl && <BottomActions>
+                    <Button label="Buy Tickets" href={concert.ticketsUrl} target="_blank" className="concert-buy-button" fill />
+                </BottomActions>}
             </main>
 
-            {!past && concert.ticketsUrl && <div className="concert-buy">
-                <Button label="Buy Tickets" href={concert.ticketsUrl} target="_blank" fill />
-            </div>}
-
-            {ratingOpen && <RatingModal
-                title={concert.title}
-                venueName={concert.venueName}
-                rating={rating}
-                onRate={setRating}
-                onSave={() => {
-                    setBeenThere(true);
-                    setRatingOpen(false);
-                }}
+            {ratingOpen && <RatingSheet
+                rating={marks?.rating ?? 0}
+                onSave={markBeen}
                 onClose={() => setRatingOpen(false)}
             />}
+            {dialog}
         </div>
     );
+}
+
+/**
+ * Concert of a date, `/concert/:id?postId=`: its picture and title, going to it (or rating it
+ * once it happened), its details, the artist and a map.
+ */
+export default function Page() {
+
+    const { id } = useParams<{ id: string }>();
+    const postId = useSearchParams().get("postId");
+    const concert = useConcert(Number(id), postId ? Number(postId) : null);
+
+    if (!concert) return <div id="concert-page">
+        <ConcertSkeleton />
+    </div>;
+
+    // Keyed, so the marks and the sheet start over for another concert
+    return <ConcertPage concert={concert} key={concert.id} />;
 }

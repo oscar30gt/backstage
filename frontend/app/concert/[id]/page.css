@@ -1,19 +1,16 @@
+/* A column as tall as the screen, so the Buy Tickets button stays at the bottom (see `BottomActions`) */
 #concert-page {
-    --backstage-page-gutter: 1.25rem;
-
-    align-items: center;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    /* Room for the floating Buy Tickets button */
-    padding-bottom: 96px;
+    min-height: 100dvh;
 
     > main {
         display: flex;
+        flex: 1;
         flex-direction: column;
-        gap: 22px;
-        max-width: 480px;
-        padding-top: 8px;
+        gap: 1.5rem;
+        padding-bottom: 2rem;
+        padding-top: 0.5rem;
     }
 
     /* ----------------- SECTIONS ----------------- */
@@ -22,77 +19,42 @@
         color: #ffffffe0;
         display: flex;
         flex-direction: column;
-        font-size: 0.82rem;
-        gap: 14px;
-        line-height: 1.48;
+        gap: 0.875rem;
 
-        p {
-            margin: 0;
+        > p {
+            line-height: 1.45;
         }
 
         ul {
             display: flex;
             flex-direction: column;
-            gap: 3px;
-            margin: 2px 0 0;
-            padding-left: 18px;
+            gap: 0.25rem;
+            margin: 0;
+            padding-left: 1.25rem;
         }
     }
 
     .concert-section {
         display: flex;
         flex-direction: column;
-        gap: 10px;
-
-        h2 {
-            color: #fff;
-            font-size: 1.55rem;
-            font-weight: 700;
-            letter-spacing: -0.4px;
-            margin: 0;
-        }
+        gap: 0.75rem;
     }
 
     .concert-biography {
-        color: #ffffffd9;
-        font-size: 0.82rem;
-        line-height: 1.48;
-        margin: 0;
+        color: #ffffffdd;
+        line-height: 1.45;
         white-space: pre-line;
     }
 
     /* ----------------- BUY TICKETS ----------------- */
 
-    /* Floats at the bottom, as wide as the content */
-    .concert-buy {
-        bottom: 22px;
-        left: 50%;
-        max-width: 440px;
-        pointer-events: none;
-        position: fixed;
-        transform: translateX(-50%);
-        width: calc(100% - 40px);
-        z-index: 40;
-
-        > .backstage-button {
-            --button-background: #1d4ed8;
-            --button-color: #fff;
-
-            border-radius: 14px;
-            box-shadow: 0 10px 28px #1d4ed873;
-            height: 48px;
-            pointer-events: auto;
-        }
+    /* The end of the page doesn't need its own room under the button */
+    > main:has(> .backstage-bottom-actions) {
+        padding-bottom: 0;
     }
 
-    @media (min-width: 768px) {
-        > main {
-            max-width: 1000px;
-            padding-top: 40px;
-        }
-
-        .concert-buy {
-            max-width: 1000px;
-        }
+    .concert-buy-button {
+        --button-background: #1d4ed8;
+        --button-color: #fff;
     }
 }

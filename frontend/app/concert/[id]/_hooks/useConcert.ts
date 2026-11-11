@@ -15,6 +15,12 @@ export interface Concert {
     id: number;
 
     /**
+     * Whether it's the demo concert, shown when the date can't be loaded: going to it or rating
+     * it changes nothing on the backend.
+     */
+    demo: boolean;
+
+    /**
      * Title of the post.
      */
     title: string;
@@ -85,11 +91,6 @@ export interface Concert {
     ticketsUrl: string;
 
     /**
-     * People going, or who went.
-     */
-    goingCount: number;
-
-    /**
      * Picture of the post, `null` for none.
      */
     bannerUrl: string | null;
@@ -110,6 +111,7 @@ export interface Concert {
 /** Shown when the concert doesn't exist, or can't be loaded. */
 const MOCK_CONCERT: Concert = {
     id: 1,
+    demo: true,
     title: "Saint Pablo Tour",
     subtitle: "Chicago, Il - June 8",
     artistUsername: "kanyewest",
@@ -124,7 +126,6 @@ const MOCK_CONCERT: Concert = {
     venueAddress: "1410 Special Olympics Dr, Chicago, IL 60605, USA",
     location: { lat: 41.8623, lng: -87.6167 },
     ticketsUrl: "https://www.ticketmaster.com",
-    goingCount: 4_000_000,
     bannerUrl: null,
     description: [
         "<Show Description> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce non mauris ante. Mauris ultrices arcu sit amet aliquet sodales. Aenean luctus lacinia urna tempor pharetra. Praesent id mi vitae purus vulputate dignissim id et lacus. Maecenas et est sem. In in lorem et sapien elementum eleifend sed nec mi.",
@@ -177,6 +178,7 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
     const venueName = venue?.name ?? "Venue TBA";
     return {
         id: date.id,
+        demo: false,
         title: post?.title ?? "Live Concert",
         subtitle: `${venueName} - ${Format.day(date.startTime)}`,
         artistUsername: owner || "artist",
@@ -191,7 +193,6 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
         venueAddress: venueName,
         location: venue?.location ?? null,
         ticketsUrl: date.ticketsUrl ?? DEFAULT_TICKETS_URL,
-        goingCount: post?.likes ?? 0,
         bannerUrl: post?.bannerUrl ?? null,
         description: post?.description
             ? post.description.split("\n").filter(Boolean)
