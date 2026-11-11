@@ -44,9 +44,14 @@ export interface PostData {
     dateIds?: number[];
 
     /**
-     * Number of comments.
+     * Number of comments that reply to none.
      */
     commentsCount: number;
+
+    /**
+     * Whether users can comment on it.
+     */
+    commentsEnabled: boolean;
 
     /**
      * Whether the logged in user likes it.
@@ -83,6 +88,7 @@ export function postData(post: PostRes, author: string): PostData {
         datesCount: post.dates.length,
         dateIds: post.dates,
         commentsCount: post.comments,
+        commentsEnabled: post.commentsEnabled,
         liked: post.liked,
         likesCount: post.likes,
         sharesCount: 0,

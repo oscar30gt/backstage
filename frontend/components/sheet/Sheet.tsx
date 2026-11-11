@@ -23,7 +23,7 @@ import { SheetContext } from "./sheetContext";
 // ---- Sizes ----
 
 /** Heights a sheet can have, as a fraction of the screen's. */
-const SIZES = { medium: 0.5, large: 0.8 };
+const SIZES = { medium: 0.5, large: 0.9 };
 
 /** A height of `SIZES`. */
 type SheetSize = keyof typeof SIZES;
@@ -39,7 +39,8 @@ const FLICK_SPEED = 0.5;
 /**
  * Hook that lets a resizable sheet be dragged by its header: up to large, down to medium, and further
  * down to close. While dragging, the panel follows the finger (styled straight on it, without
- * re-rendering); on release it settles at the nearest size, helped by the flick's speed.
+ * re-rendering); on release it settles at the nearest size, helped by the flick's speed. How far
+ * it's moved down is set on the dialog as `--backstage-sheet-drag`, for a `footer` to move along.
  *
  * @param dialog the sheet's `<dialog>`, as tall as the screen.
  * @param panel the panel that moves.
@@ -75,12 +76,13 @@ function useSheetDrag(
         const { medium, large, height, below } = measure(dy);
         element.style.height = `${Math.min(large, Math.max(medium, height))}px`;
         element.style.transform = below ? `translateY(${below}px)` : "";
+        dialog.current?.style.setProperty("--backstage-sheet-drag", `${below}px`);
     }
 
     function onPointerDown(e: PointerEvent<HTMLElement>) {
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { startY: e.clientY, lastY: e.clientY, lastTime: e.timeStamp, speed: 0 };
-        panel.current?.setAttribute("data-dragging", "");
+        dialog.current?.setAttribute("data-dragging", "");
     }
 
     function onPointerMove(e: PointerEvent<HTMLElement>) {
@@ -99,7 +101,7 @@ function useSheetDrag(
         drag.current = null;
 
         const element = panel.current;
-        element?.removeAttribute("data-dragging");
+        dialog.current?.removeAttribute("data-dragging");
         const { medium, large, height, below } = measure(e.clientY - current.startY);
         const flickDown = current.speed > FLICK_SPEED;
         const flickUp = current.speed < -FLICK_SPEED;
@@ -110,6 +112,7 @@ function useSheetDrag(
         // Back to the sizes' own heights, animated from where it is
         element?.style.removeProperty("height");
         element?.style.removeProperty("transform");
+        dialog.current?.style.removeProperty("--backstage-sheet-drag");
         const next = flickUp ? "large" : flickDown ? "medium" : height > (medium + large) / 2 ? "large" : "medium";
         onSize(next);
     }
@@ -136,8 +139,16 @@ export interface SheetProps {
     children: ReactNode;
 
     /**
+     * Shown over the sheet, outside its scrolling content, e.g. a field fixed at the bottom of the
+     * screen. It places itself (`position: fixed`), and should add `var(--backstage-sheet-drag, 0px)` to its
+     * `top` to move down along with the sheet while it's dragged.
+     */
+    footer?: ReactNode;
+
+    /**
      * Shows a handle on top: the sheet opens at medium height and can be dragged to a large
-     * one, back, or down to close it. Without it, it stays at medium height.
+     * one, back, or down to close it, and its content scrolls inside. Defaults to `false`: it's as
+     * tall as its content, which doesn't scroll, so keep it short (e.g. a small form).
      */
     resizable?: boolean;
 
@@ -153,16 +164,19 @@ export interface SheetProps {
  * a page of its own (e.g. editing an item of a list). It's a modal dialog: the page behind is
  * hidden, can't be used or scrolled, and the focus stays inside until it closes.
  *
- * It's medium height (half the screen), or with `resizable`, medium or large (most of it).
+ * It's as tall as its content, or with `resizable`, medium (half the screen) or large (most of it).
  *
  * Render it when it should open, and stop rendering it in `onClose`.
  *
  * @example
- * {editing && <Sheet title="Edit Date" resizable onClose={() => setEditing(null)}>
+ * {editing && <Sheet title="Edit Date" onClose={() => setEditing(null)}>
  *     <DateForm date={editing} onSave={save} />
  * </Sheet>}
+ * {commenting && <Sheet title="Post Comments" resizable onClose={() => setCommenting(false)}>
+ *     <Comments post={post} />
+ * </Sheet>}
  */
-export function Sheet({ title, children, resizable = false, onClose }: SheetProps) {
+export function Sheet({ title, children, footer, resizable = false, onClose }: SheetProps) {
 
     const dialog = useRef<HTMLDialogElement>(null);
     const panel = useRef<HTMLDivElement>(null);
@@ -196,7 +210,8 @@ export function Sheet({ title, children, resizable = false, onClose }: SheetProp
         if (e.animationName === "backstage-sheet-out") onClose();
     }
 
-    const sizes = { "--sheet-medium": `${SIZES.medium * 100}%`, "--sheet-large": `${SIZES.large * 100}%` } as CSSProperties;
+    // Of the whole screen's height, as the dialog is: the panel is fixed, so a % would be of the visible part
+    const sizes = { "--backstage-sheet-medium": `${SIZES.medium * 100}lvh`, "--backstage-sheet-large": `${SIZES.large * 100}lvh` } as CSSProperties;
 
     return (
         <dialog
@@ -214,7 +229,7 @@ export function Sheet({ title, children, resizable = false, onClose }: SheetProp
             onClick={onClick}
             onAnimationEnd={onAnimationEnd}
         >
-            <div ref={panel} className="sheet-panel" data-size={size}>
+            <div ref={panel} className="sheet-panel" data-size={resizable ? size : "content"}>
                 <div className="sheet-header" data-resizable={resizable || undefined} {...resizable && dragHandlers}>
                     {resizable && <span className="sheet-handle" aria-hidden="true" />}
                     <Typography variant="label" bold align="center" as="h2" id={titleId}>{title}</Typography>
@@ -225,6 +240,9 @@ export function Sheet({ title, children, resizable = false, onClose }: SheetProp
                     </SheetContext.Provider>
                 </div>
             </div>
+            <SheetContext.Provider value={{ close }}>
+                {footer}
+            </SheetContext.Provider>
         </dialog>
     );
 }

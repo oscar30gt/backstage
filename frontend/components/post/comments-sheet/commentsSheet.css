@@ -1,0 +1,139 @@
+.comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.comments-status {
+    padding: 2rem 0;
+}
+
+/*
+ * Fixed at the bottom of the visible screen, as wide as the sheet's content: its top is the
+ * screen's height minus its own height (`--comment-field-height`, measured by `CommentField`)
+ * and the margin under it, so it grows upwards. Each movement has its own property, so only
+ * the ones that should be animated are:
+ * - `top`: growing with the text, at once.
+ * - `transform`: up to the keyboard and back, animated.
+ * - `translate`: down with the sheet while dragged (`--backstage-sheet-drag`, see `Sheet`), animated back.
+ */
+.comment-field-dock {
+    --comment-field-margin: calc(1rem + env(safe-area-inset-bottom, 0px));
+
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(100dvh - var(--comment-field-height, 3.5rem) - var(--comment-field-margin));
+    width: calc(min(100%, 36rem) - 2rem);
+    margin-inline: auto;
+    translate: 0 var(--backstage-sheet-drag, 0px);
+    transition:
+        translate var(--backstage-sheet-duration) var(--backstage-sheet-easing),
+        transform 300ms cubic-bezier(0.38, 0.7, 0.125, 1);
+
+    /*
+     * Right above the keyboard while it's open: from the bottom of the screen up to where the
+     * visible screen ends (`--comment-field-bottom`, measured by `CommentField`), with a smaller
+     * margin, as there's nothing to keep clear of over it
+     */
+    &[data-keyboard] {
+        transform: translateY(calc(var(--comment-field-bottom) - 100dvh + var(--comment-field-margin) - 0.5rem));
+    }
+
+    /* The comments fade out under it, down to the bottom of the screen */
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -1.5rem -1rem calc(-1 * var(--comment-field-margin));
+        z-index: -1;
+        background: linear-gradient(to bottom, transparent, var(--backstage-sheet-background) 1.5rem);
+        pointer-events: none;
+    }
+}
+
+/* Follows the finger as it is, still going up to the keyboard if it was */
+.backstage-sheet[data-dragging] .comment-field-dock {
+    transition: transform 300ms cubic-bezier(0.38, 0.7, 0.125, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comment-field-dock {
+        transition: none;
+    }
+}
+
+/* Rounded box with its buttons at the end of the text */
+.comment-field {
+    align-items: flex-end;
+    background-color: #2c2c2e;
+    border: 1px solid #ffffff1a;
+    border-radius: 1.25rem;
+    corner-shape: var(--backstage-corner-shape);
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.35rem 0.35rem 0.35rem 1rem;
+    transition: border-color 200ms ease;
+
+    &:focus-within {
+        border-color: #ffffff40;
+    }
+
+    textarea {
+        background: none;
+        border: none;
+        color: var(--backstage-primary);
+        flex: 1;
+        font: inherit;
+        font-size: var(--backstage-font-size-label);
+        line-height: 1.4;
+        /* About five lines, then it scrolls */
+        max-height: 7.5rem;
+        min-width: 0;
+        outline: none;
+        padding: 0.55rem 0;
+        resize: none;
+
+        &::placeholder {
+            color: var(--backstage-textfield-placeholder);
+        }
+    }
+
+    .comment-field-button {
+        align-items: center;
+        background: none;
+        border: none;
+        border-radius: 50%;
+        color: color-mix(in srgb, var(--backstage-primary) 60%, transparent);
+        cursor: pointer;
+        display: flex;
+        flex-shrink: 0;
+        height: 2.25rem;
+        justify-content: center;
+        width: 2.25rem;
+
+        &:hover {
+            color: var(--backstage-primary);
+        }
+
+        &[data-send] {
+            background-color: var(--backstage-primary);
+            color: var(--backstage-sheet-background, #222);
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.5;
+        }
+    }
+}
+
+.comment-field-off {
+    padding: 0.75rem 0;
+}
+
+/* As tall as the field and the margin under it, at the end of the list */
+.comments-field-room {
+    flex-shrink: 0;
+    height: calc(var(--comment-field-height) + 1rem + env(safe-area-inset-bottom, 0px));
+}

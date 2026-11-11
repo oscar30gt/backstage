@@ -5,7 +5,9 @@ import "./post.css";
 import Link from "next/link";
 import { type CSSProperties, useRef, useState } from "react";
 
+import { CommentsSheet } from "./comments-sheet/CommentsSheet";
 import { FloatingPost } from "./floating-post/FloatingPost";
+import { usePostLike } from "./hooks/usePostLike";
 import { type PostMenuOptions, usePostMenu } from "./hooks/usePostMenu";
 import { type PostData } from "./postData";
 import { datesText, PostTicket } from "./PostTicket";
@@ -21,13 +23,15 @@ export interface PostProps {
     post: PostData;
 
     /**
-     * What its "..." menu offers. Without it (e.g. in a preview), there's no menu.
+     * What its "..." menu offers. Without it (e.g. in a preview), there's no menu and it can't be
+     * liked or commented on.
      */
     menu?: PostMenuOptions;
 }
 
 /**
- * A post on the page, as a ticket (see `PostTicket`) with a "..." menu (see `usePostMenu`).
+ * A post on the page, as a ticket (see `PostTicket`) with a "..." menu (see `usePostMenu`), a
+ * heart to like it (see `usePostLike`) and its comments count, which opens them (see `CommentsSheet`).
  * With `post.dateIds`, pressing it opens its concert, or when it's a tour, lifts it out of the
  * page with its dates (see `FloatingPost`).
  *
@@ -41,6 +45,17 @@ export function Post({ post, menu }: PostProps) {
     // Width of the post when it floated out of the page, `null` while it's on it
     const [floatingWidth, setFloatingWidth] = useState<number | null>(null);
     const { items, dialogs } = usePostMenu(post, menu);
+    const like = usePostLike(post, menu?.viewer);
+    const [commenting, setCommenting] = useState(false);
+    // Comments that reply to none written or deleted here since it loaded
+    const [commentsChange, setCommentsChange] = useState(0);
+    // Both tickets show the likes and comments as they are now
+    const shown = {
+        ...post,
+        liked: like.liked,
+        likesCount: like.likesCount,
+        commentsCount: Math.max(0, post.commentsCount + commentsChange),
+    };
 
     const { dateIds = [] } = post;
     const style = { "--post-theme": post.theme, "--post-accent": "#fff" } as CSSProperties;
@@ -57,7 +72,13 @@ export function Post({ post, menu }: PostProps) {
                     aria-haspopup="dialog"
                     onClick={() => setFloatingWidth(article.current?.offsetWidth ?? null)}
                 />}
-                <PostTicket post={post} menuItems={items} />
+                <PostTicket
+                    post={shown}
+                    menuItems={items}
+                    onLike={menu && like.toggle}
+                    popped={like.popped}
+                    onComments={menu && (() => setCommenting(true))}
+                />
             </article>
 
             {floatingWidth !== null && <FloatingPost
@@ -70,11 +91,19 @@ export function Post({ post, menu }: PostProps) {
             >
                 {/* The same ticket, without a menu: there's nothing to press on it */}
                 <article className="backstage-post" style={style}>
-                    <PostTicket post={post} />
+                    <PostTicket post={shown} />
                 </article>
             </FloatingPost>}
 
+            {menu && commenting && <CommentsSheet
+                post={post}
+                owner={menu.owner}
+                onCountChange={(change) => setCommentsChange((total) => total + change)}
+                onClose={() => setCommenting(false)}
+            />}
+
             {dialogs}
+            {like.dialog}
         </>
     );
 }

@@ -74,6 +74,7 @@ export function PreviewStep({ me, details, dates, themeColor, commentsEnabled, o
                 author: me.name,
                 datesCount: datesOf(dates).length,
                 commentsCount: 0,
+                commentsEnabled,
                 liked: false,
                 likesCount: 0,
                 sharesCount: 0,

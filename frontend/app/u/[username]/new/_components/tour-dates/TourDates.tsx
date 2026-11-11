@@ -167,7 +167,7 @@ export function TourDates({ dates, onChange }: TourDatesProps) {
             />)}
             <Button label="Add Date" icon={Add01Icon} size="small" variant="secondary" onClick={() => setEditing({ date: newDate(), isNew: true })} />
 
-            {editing && <Sheet title={editing.isNew ? "New Date" : "Edit Date"} resizable onClose={() => setEditing(null)}>
+            {editing && <Sheet title={editing.isNew ? "New Date" : "Edit Date"} onClose={() => setEditing(null)}>
                 <DateForm initial={editing.date} onSave={save} />
             </Sheet>}
         </div>

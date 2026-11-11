@@ -53,6 +53,7 @@ export function HorizontalTicketSkeleton() {
 
     return (
         <Skeleton radius="none" className="horizontal-ticket-skeleton">
+            {/* Not visible, needed for layout */}
             <div className="horizontal-ticket-skeleton-picture" />
         </Skeleton>
     );

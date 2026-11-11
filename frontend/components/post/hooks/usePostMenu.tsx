@@ -11,8 +11,8 @@ import { errorMessage } from "@/lib/errors";
 
 import { type PostData } from "../postData";
 
-/** Reasons offered when reporting a post, sent as the report's reason. */
-const REPORT_REASONS = [
+/** Reasons offered when reporting a post or a comment, sent as the report's reason. */
+export const REPORT_REASONS = [
     "Offensive Content",
     "Spam or Scam",
     "False Information",

@@ -39,6 +39,12 @@
 
     --backstage-menu-hover: #ffffff14;
 
+    --backstage-sheet-background: #222;
+    --backstage-sheet-radius: 2.5rem;
+    --backstage-sheet-duration: 450ms;
+    --backstage-sheet-easing: cubic-bezier(0.32, 0.72, 0, 1);
+    --backstage-sheet-border: #ffffff20;
+
     --backstage-skeleton-bg: #ffffff18;
     --backstage-skeleton-border: #ffffff08;
     --backstage-skeleton-gradient: linear-gradient(to right, #0000, #fff1, #0000);

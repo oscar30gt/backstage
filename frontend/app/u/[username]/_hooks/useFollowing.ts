@@ -1,7 +1,6 @@
+import { usePagedList } from "@/hooks/usePagedList";
 import { API } from "@/lib/api/endpoints";
 import { type UserRes } from "@/lib/api/types";
-
-import { usePagedList } from "./usePagedList";
 
 /**
  * Hook that loads the artists followed by a user, one page at a time.

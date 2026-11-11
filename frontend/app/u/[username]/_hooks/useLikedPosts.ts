@@ -1,7 +1,6 @@
+import { usePagedList } from "@/hooks/usePagedList";
 import { API } from "@/lib/api/endpoints";
 import { type PostRes } from "@/lib/api/types";
-
-import { usePagedList } from "./usePagedList";
 
 /**
  * Hook that loads the posts liked by a user, one page at a time, the latest liked first.
