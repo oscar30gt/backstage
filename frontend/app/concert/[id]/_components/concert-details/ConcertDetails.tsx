@@ -1,7 +1,6 @@
 import "./concertDetails.css";
 
 import {
-    ArrowRight01Icon,
     Calendar03Icon,
     Clock01Icon,
     GuitarIcon,
@@ -58,7 +57,7 @@ interface Detail {
     icon: IconShape;
 
     /**
-     * The fact, e.g. `"June 8, 2016"`.
+     * The fact, e.g. `"06/08/2016"`.
      */
     text: string;
 
@@ -86,7 +85,8 @@ export interface ConcertDetailsProps {
 
 /**
  * Card with the facts of a concert in two columns: artist, genre and prices on the left, date,
- * times and venue on the right. The artist opens their profile, and the venue Google Maps.
+ * times and venue on the right, each in one line. The artist opens their profile, and the venue
+ * Google Maps.
  *
  * @example
  * <ConcertDetails concert={concert} />
@@ -96,7 +96,7 @@ export function ConcertDetails({ concert }: ConcertDetailsProps) {
     // Filled by rows, so each column reads down
     const details: Detail[] = [
         { icon: Mic01Icon, text: concert.artistName, href: `/u/${concert.artistUsername}`, action: `View ${concert.artistName}'s profile` },
-        { icon: Calendar03Icon, text: Format.fullDate(concert.startTime) },
+        { icon: Calendar03Icon, text: Format.numericDate(concert.startTime) },
         { icon: GuitarIcon, text: concert.genre },
         { icon: Clock01Icon, text: timeLabel(concert.startTime, concert.endTime) },
         { icon: Tag01Icon, text: priceLabel(concert.minPrice, concert.maxPrice) },
@@ -110,12 +110,11 @@ export function ConcertDetails({ concert }: ConcertDetailsProps) {
                 const content = <>
                     <Icon icon={icon} size="s" />
                     <Typography variant="label" className="concert-details-text">{text}</Typography>
-                    {href && <Icon icon={ArrowRight01Icon} size="s" />}
                 </>;
 
-                if (!href) return <div className="concert-details-item" key={text}>{content}</div>;
-                if (href.startsWith("/")) return <Link className="concert-details-item" href={href} aria-label={action} key={text}>{content}</Link>;
-                return <a className="concert-details-item" href={href} target="_blank" rel="noopener noreferrer" aria-label={action} key={text}>{content}</a>;
+                if (!href) return <div className="concert-details-item" title={text} key={text}>{content}</div>;
+                if (href.startsWith("/")) return <Link className="concert-details-item" href={href} aria-label={action} title={text} key={text}>{content}</Link>;
+                return <a className="concert-details-item" href={href} target="_blank" rel="noopener noreferrer" aria-label={action} title={text} key={text}>{content}</a>;
             })}
         </section>
     );

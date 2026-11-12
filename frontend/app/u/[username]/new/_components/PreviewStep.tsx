@@ -60,7 +60,7 @@ export interface PreviewStepProps {
 }
 
 /**
- * Last step of a new post: the ticket as it will look, whether it takes comments, and posting it.
+ * Last step of a new post: the ticket as it will look (with the artists it mentions), whether it takes comments, and posting it.
  */
 export function PreviewStep({ me, details, dates, themeColor, commentsEnabled, onCommentsChange, onPublish, publishing, error }: PreviewStepProps) {
 
@@ -71,7 +71,7 @@ export function PreviewStep({ me, details, dates, themeColor, commentsEnabled, o
                 imageUrl: details.imageUrl,
                 theme: themeColor,
                 title: details.title,
-                author: me.name,
+                artists: [me.username, ...details.mentions],
                 datesCount: datesOf(dates).length,
                 commentsCount: 0,
                 commentsEnabled,

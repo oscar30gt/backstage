@@ -75,11 +75,10 @@ export default function Page() {
             <section id="posts">
                 {shown.map((post) => <Post
                     key={post.id}
-                    post={postData(post, post.owner)}
+                    post={postData(post)}
                     menu={{
                         owner: post.owner,
                         viewer: profile?.username === post.owner ? "owner" : profile ? "user" : "guest",
-                        linkToArtist: true,
                         onDeleted: () => setDeleted((ids) => [...ids, post.id]),
                     }}
                 />)}

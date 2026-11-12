@@ -2,7 +2,7 @@
 
 import "./textfield.css";
 
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 import { Icon, type IconShape } from "@/components/icon";
 import { useSelectOnFocus } from "@/hooks/useSelectOnFocus";
@@ -97,6 +97,12 @@ export interface TextfieldProps {
      * Step between accepted numbers, for `"number"`, e.g. `1` for whole ones. Defaults to `"any"`.
      */
     step?: number;
+
+    /**
+     * Takes several lines, growing with them, e.g. for a description. Only for `"text"`.
+     * Unlike the single-line one, focusing it doesn't select its text.
+     */
+    multiline?: boolean;
 }
 
 /**
@@ -112,6 +118,7 @@ export interface TextfieldProps {
  * <Textfield label="" placeholder="Type your full name" value={name} onChange={setName} />
  * <Textfield type="number" placeholder="Min price" min={0} step={1} value={price} onChange={setPrice} />
  * <Textfield type="date" placeholder="Date" value={date} onChange={setDate} />
+ * <Textfield placeholder="Description" multiline value={description} onChange={setDescription} />
  */
 export function Textfield({
     label,
@@ -125,12 +132,22 @@ export function Textfield({
     min,
     max,
     step,
+    multiline = false,
 }: TextfieldProps) {
 
     // Links the label to its input, unique even with several textfields on screen
     const id = useId();
     const hintId = `${id}-hint`;
     const selectOnFocus = useSelectOnFocus();
+    const textarea = useRef<HTMLTextAreaElement>(null);
+
+    // Grows with its lines where the browser doesn't do it on its own (`field-sizing`)
+    useLayoutEffect(() => {
+        const element = textarea.current;
+        if (!element || CSS.supports("field-sizing", "content")) return;
+        element.style.height = "auto";
+        element.style.height = `${element.scrollHeight}px`;
+    }, [value, multiline]);
 
     return (
         <div
@@ -139,8 +156,18 @@ export function Textfield({
             data-filled={!!value || undefined}
             data-hint={hint?.level}
             data-placeholder-only={label === "" || undefined}
+            data-multiline={multiline || undefined}
         >
-            <input
+            {multiline ? <textarea
+                ref={textarea}
+                id={id}
+                placeholder="" // Needed for (:placeholder-shown) to work
+                rows={1}
+                disabled={disabled}
+                value={value}
+                onChange={(e) => onChange?.(e.target.value)}
+                aria-describedby={hint ? hintId : undefined}
+            /> : <input
                 id={id}
                 type={type}
                 placeholder="" // Needed for (:placeholder-shown) to work
@@ -157,7 +184,7 @@ export function Textfield({
                 }}
                 {...selectOnFocus}
                 aria-describedby={hint ? hintId : undefined}
-            />
+            />}
 
             <TextfieldLabel htmlFor={id} label={label} placeholder={placeholder} />
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { API } from "@/lib/api/endpoints";
-import { type DateRes } from "@/lib/api/types";
+import { API, ApiError } from "@/lib/api/endpoints";
+import { type PostRes } from "@/lib/api/types";
 import { Format } from "@/lib/format";
 
 /**
@@ -13,12 +13,6 @@ export interface Concert {
      * Id of the date.
      */
     id: number;
-
-    /**
-     * Whether it's the demo concert, shown when the date can't be loaded: going to it or rating
-     * it changes nothing on the backend.
-     */
-    demo: boolean;
 
     /**
      * Title of the post.
@@ -86,9 +80,9 @@ export interface Concert {
     location: { lat: number; lng: number } | null;
 
     /**
-     * Where to buy the tickets.
+     * Where to buy the tickets, `null` if the date doesn't say.
      */
-    ticketsUrl: string;
+    ticketsUrl: string | null;
 
     /**
      * Picture of the post, `null` for none.
@@ -96,9 +90,9 @@ export interface Concert {
     bannerUrl: string | null;
 
     /**
-     * Paragraphs of the post's description.
+     * Description of the post, with its line breaks.
      */
-    description: string[];
+    description: string;
 
     /**
      * Prices of each zone, e.g. `"Standing: 110$"`. Empty if they aren't known.
@@ -106,85 +100,55 @@ export interface Concert {
     priceZones: string[];
 }
 
-// ---- Mock data ----
-
-/** Shown when the concert doesn't exist, or can't be loaded. */
-const MOCK_CONCERT: Concert = {
-    id: 1,
-    demo: true,
-    title: "Saint Pablo Tour",
-    subtitle: "Chicago, Il - June 8",
-    artistUsername: "kanyewest",
-    artistName: "Kanye West",
-    artistBiography: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce non mauris ante. Mauris ultrices arcu sit amet aliquet sodales. Aenean luctus lacinia urna tempor pharetra. Praesent id mi vitae purus vulputate dignissim id et lacus. Maecenas et est sem. In in lorem et sapien elementum eleifend sed nec mi.",
-    genre: "Hip-Hop/Rap",
-    startTime: "2027-06-08T20:00:00Z",
-    endTime: "2027-06-08T22:00:00Z",
-    minPrice: 45,
-    maxPrice: 140,
-    venueName: "Soldier Field",
-    venueAddress: "1410 Special Olympics Dr, Chicago, IL 60605, USA",
-    location: { lat: 41.8623, lng: -87.6167 },
-    ticketsUrl: "https://www.ticketmaster.com",
-    bannerUrl: null,
-    description: [
-        "<Show Description> Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce non mauris ante. Mauris ultrices arcu sit amet aliquet sodales. Aenean luctus lacinia urna tempor pharetra. Praesent id mi vitae purus vulputate dignissim id et lacus. Maecenas et est sem. In in lorem et sapien elementum eleifend sed nec mi.",
-        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce non mauris ante. Mauris ultrices arcu sit amet aliquet sodales.",
-    ],
-    priceZones: [
-        "Seated (Zone 1): 140$",
-        "Seated (Zone 2): 110$",
-        "Seated (Zone 3): 80$",
-        "Seated (Zone 4): 45$",
-        "Standing: 110$",
-    ],
-};
-
 // ---- Loading ----
-
-/** Where to buy the tickets when the date doesn't say. */
-const DEFAULT_TICKETS_URL = "https://www.ticketmaster.com";
 
 /** The value of a request, `null` if it fails: the parts of a concert that can be missing. */
 const orNull = <T>(request: Promise<T>) => request.catch(() => null);
 
+/** The value of a request, `null` if what it asks for doesn't exist (404). Other failures are thrown. */
+const orMissing = <T>(request: Promise<T>) => request.catch((e) => {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+});
+
 /**
- * Loads a concert: its date, its post, and then its venue and artist.
+ * Loads a concert: its date and its post (at once, when the post is known), and then its venue
+ * and artist.
  *
  * @param dateId id of the date.
- * @param postId id of its post, if known. Without it, the date's is used.
- * @returns the concert, `null` if the date can't be found.
+ * @param postId id of its post, if known. Without it, or if it isn't the date's, the date's is loaded after it.
+ * @returns the concert, `null` if the date or its post don't exist.
+ * @throws {ApiError} when the date or the post can't be loaded for another reason.
  */
 async function loadConcert(dateId: number, postId: number | null): Promise<Concert | null> {
 
-    let date: DateRes | null = (await orNull(API.getDate(dateId)))?.date ?? null;
-    const postIdToTry = postId ?? date?.post ?? dateId;
-    const post = (await orNull(API.getPost(postIdToTry)))?.post ?? null;
-
-    // Without the date itself, one of its post's
-    if (!date) {
-        const { dates } = await API.listPostDates(postIdToTry, { limit: 50 });
-        date = dates.find((other) => other.id === dateId) ?? dates[0] ?? null;
-    }
+    const [dateRes, postRes] = await Promise.all([
+        orMissing(API.getDate(dateId)),
+        postId ? orNull(API.getPost(postId)) : null,
+    ]);
+    const date = dateRes?.date;
     if (!date) return null;
 
-    const owner = post?.owner ?? "";
+    let post: PostRes | null = postRes?.post.id === date.post ? postRes.post : null;
+    post ??= (await orMissing(API.getPost(date.post)))?.post ?? null;
+    if (!post) return null;
+
+    const owner = post.owner;
     const [venue, artist, user] = await Promise.all([
         date.venue ? orNull(API.getVenue(date.venue)).then((res) => res?.venue ?? null) : null,
-        owner ? orNull(API.getArtist(owner)).then((res) => res?.artist ?? null) : null,
-        owner ? orNull(API.getUser(owner)).then((res) => res?.user ?? null) : null,
+        orNull(API.getArtist(owner)).then((res) => res?.artist ?? null),
+        orNull(API.getUser(owner)).then((res) => res?.user ?? null),
     ]);
 
     const venueName = venue?.name ?? "Venue TBA";
     return {
         id: date.id,
-        demo: false,
-        title: post?.title ?? "Live Concert",
+        title: post.title,
         subtitle: `${venueName} - ${Format.day(date.startTime)}`,
-        artistUsername: owner || "artist",
-        artistName: user?.name ?? (owner || "Artist"),
+        artistUsername: owner,
+        artistName: user?.name ?? owner,
         artistBiography: artist?.biography ?? null,
-        genre: post?.genre ?? artist?.genres[0] ?? "Live Music",
+        genre: post.genre ?? artist?.genres[0] ?? "Live Music",
         startTime: date.startTime,
         endTime: date.endTime,
         minPrice: date.minPrice,
@@ -192,16 +156,20 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
         venueName,
         venueAddress: venueName,
         location: venue?.location ?? null,
-        ticketsUrl: date.ticketsUrl ?? DEFAULT_TICKETS_URL,
-        bannerUrl: post?.bannerUrl ?? null,
-        description: post?.description
-            ? post.description.split("\n").filter(Boolean)
-            : ["No additional description provided for this show."],
+        ticketsUrl: date.ticketsUrl,
+        bannerUrl: post.bannerUrl,
+        description: post.description?.trim() || "No additional description provided for this show.",
         priceZones: [],
     };
 }
 
 // ---- Hook ----
+
+/**
+ * What `useConcert` gives: the concert, `"missing"` if there's no such date (or post), or
+ * `"error"` if it couldn't be loaded.
+ */
+export type ConcertState = Concert | "missing" | "error";
 
 /**
  * Loaded concert, with the ids it was loaded for.
@@ -214,36 +182,43 @@ interface LoadedConcert {
     key: string;
 
     /**
-     * The concert.
+     * The concert, or why there isn't one.
      */
-    concert: Concert;
+    concert: ConcertState;
 }
 
 /**
- * Hook that loads the concert of a date. A demo concert stands in when it doesn't exist or can't be loaded.
+ * Hook that loads the concert of a date.
  *
- * @param dateId id of the date, from the URL. Not a number shows the demo concert.
+ * @param dateId id of the date, from the URL. Not a positive integer is `"missing"`, without asking.
  * @param postId id of its post, from the URL's `?postId=`, `null` without it.
- * @returns the concert, `undefined` while loading.
+ * @returns
+ * - `concert`: the concert, `"missing"` or `"error"` (see `ConcertState`), `undefined` while loading.
+ * - `retry`: loads it again, e.g. after an `"error"`.
  *
  * @example
- * const concert = useConcert(Number(id), postId);
+ * const { concert, retry } = useConcert(Number(id), postId);
  */
-export function useConcert(dateId: number, postId: number | null): Concert | undefined {
+export function useConcert(dateId: number, postId: number | null) {
 
-    const valid = !!dateId && !Number.isNaN(dateId);
-    const key = `${dateId}/${postId}`;
+    const valid = Number.isInteger(dateId) && dateId > 0;
+    const [attempt, setAttempt] = useState(0);
+    const key = `${dateId}/${postId}/${attempt}`;
     const [loaded, setLoaded] = useState<LoadedConcert>();
 
-    // The demo concert too: what it shows depends on the device's time zone and the current
-    // time, which the server doesn't know
     useEffect(() => {
+        if (!valid) return;
         let current = true;
-        (valid ? loadConcert(dateId, postId) : Promise.resolve(null))
-            .catch(() => null)
-            .then((concert) => { if (current) setLoaded({ key, concert: concert ?? MOCK_CONCERT }); });
+        loadConcert(dateId, postId)
+            .then((concert): ConcertState => concert ?? "missing")
+            .catch((e): ConcertState => {
+                console.warn(`Couldn't load the concert ${dateId}:`, e);
+                return "error";
+            })
+            .then((concert) => { if (current) setLoaded({ key, concert }); });
         return () => { current = false; };
     }, [valid, dateId, postId, key]);
 
-    return loaded?.key === key ? loaded.concert : undefined;
+    const concert: ConcertState | undefined = !valid ? "missing" : loaded?.key === key ? loaded.concert : undefined;
+    return { concert, retry: () => setAttempt((n) => n + 1) };
 }

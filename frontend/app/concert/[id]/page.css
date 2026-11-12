@@ -21,8 +21,11 @@
         flex-direction: column;
         gap: 0.875rem;
 
-        > p {
+        /* Keeps the line breaks it was written with */
+        .concert-description-text {
             line-height: 1.45;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
         }
 
         ul {
@@ -44,6 +47,16 @@
         color: #ffffffdd;
         line-height: 1.45;
         white-space: pre-line;
+    }
+
+    /* ----------------- ERROR ----------------- */
+
+    /* Centered on the screen, not under the header */
+    > main.concert-error {
+        align-items: center;
+        gap: 1.5rem;
+        justify-content: center;
+        padding-bottom: 64px;
     }
 
     /* ----------------- BUY TICKETS ----------------- */

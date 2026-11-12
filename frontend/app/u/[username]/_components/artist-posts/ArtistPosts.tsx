@@ -17,23 +17,25 @@ export interface ArtistPostsProps {
     posts: PostRes[] | undefined;
 
     /**
-     * Name of the artist, shown on the tickets.
+     * Username of the artist, shown first on the posts that mention them.
      */
-    artistName: string;
+    username: string;
 
     /**
-     * Who is looking at them: the artist (who can delete them), another user or someone logged out.
+     * Who is looking at them: the artist (who can delete the ones they made), another user or
+     * someone logged out.
      */
     viewer: PostViewer;
 }
 
 /**
- * Posts of an artist as tickets.
+ * Posts of an artist as tickets: the ones they made, and the ones that mention them, shown as if
+ * they had made them too (with their name first).
  *
  * @example
- * <ArtistPosts posts={posts} artistName={profile.name} viewer="owner" />
+ * <ArtistPosts posts={posts} username={profile.username} viewer="owner" />
  */
-export function ArtistPosts({ posts, artistName, viewer }: ArtistPostsProps) {
+export function ArtistPosts({ posts, username, viewer }: ArtistPostsProps) {
 
     // Posts deleted from here, hidden without loading the list again
     const [deleted, setDeleted] = useState<number[]>([]);
@@ -48,11 +50,12 @@ export function ArtistPosts({ posts, artistName, viewer }: ArtistPostsProps) {
         <div className="artist-posts">
             {shown.map((post) => <Post
                 key={post.id}
-                post={postData(post, artistName)}
+                post={postData(post, username)}
                 menu={{
                     owner: post.owner,
-                    viewer,
-                    linkToArtist: false,
+                    // Only the artist that made a post can delete it, not the ones it mentions
+                    viewer: viewer === "owner" && post.owner !== username ? "user" : viewer,
+                    currentProfile: username,
                     onDeleted: () => setDeleted((ids) => [...ids, post.id]),
                 }}
             />)}

@@ -35,6 +35,31 @@
         overflow-wrap: anywhere;
     }
 
+    /* Followers that can be listed: only brighten when pointed at or pressed */
+    .identity-followers {
+        background: transparent;
+        border: none;
+        border-radius: 0.5rem;
+        color: inherit;
+        cursor: pointer;
+        padding: 0.125rem 0.375rem;
+        transition: filter 0.2s ease;
+
+        @media (hover: hover) {
+            &:hover {
+                filter: brightness(1.4);
+            }
+        }
+
+        &:active {
+            filter: brightness(1.4);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+        }
+    }
+
     /* Artists get a bigger picture and name */
     &[data-artist] {
         .backstage-avatar {

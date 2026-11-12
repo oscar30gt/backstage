@@ -6,12 +6,12 @@
     column-gap: 0.5rem;
     corner-shape: var(--backstage-corner-shape);
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     padding: 0.75rem;
     row-gap: 0.25rem;
 
     .concert-details-item {
-        align-items: flex-start;
+        align-items: center;
         border-radius: 0.625rem;
         color: #ffffffd9;
         corner-shape: var(--backstage-corner-shape);
@@ -23,41 +23,35 @@
 
         > .backstage-icon {
             color: #ffffffa6;
-            /* Centered on the first line of the text */
-            margin-top: calc((1.35em - var(--icon-size)) / 2);
+            flex-shrink: 0;
         }
     }
 
-    /* Long names wrap instead of being cut */
+    /* Always one line: long names are cut with an ellipsis (the whole text is the item's title) */
     .concert-details-text {
         flex: 0 1 auto;
         font-size: inherit;
         font-weight: 500;
         line-height: 1.35;
         min-width: 0;
-        overflow-wrap: anywhere;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
-    /* Rows that open something: the profile, or the map */
+    /* Rows that open something, the profile or the map: they only brighten when pointed at or pressed */
     a.concert-details-item {
         cursor: pointer;
-        transition: background-color 0.2s ease;
-
-        /* The arrow at the end */
-        > .backstage-icon:last-child {
-            --icon-size: 1rem;
-
-            color: #ffffff59;
-        }
+        transition: filter 0.2s ease;
 
         @media (hover: hover) {
             &:hover {
-                background-color: #ffffff0f;
+                filter: brightness(1.25);
             }
         }
 
         &:active {
-            background-color: #ffffff1a;
+            filter: brightness(1.25);
         }
 
         &:focus-visible {

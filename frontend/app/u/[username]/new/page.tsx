@@ -56,7 +56,7 @@ export default function Page() {
             <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
                 details: {
                     title: "New Post",
-                    content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
+                    content: <DetailsStep me={me.username} details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
                 },
                 dates: {
                     title: "New Post",

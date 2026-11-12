@@ -1,0 +1,87 @@
+.reports-settings {
+
+    .reports-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* A report: what it's about and its menu, why, and who made it and when */
+    .report-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.875rem var(--settings-inset);
+        position: relative;
+
+        /* Line between reports */
+        & + &::before {
+            background-color: #ffffff26;
+            content: "";
+            height: 1px;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+        }
+
+        > .backstage-typography {
+            margin: 0;
+        }
+    }
+
+    .report-item-header {
+        align-items: center;
+        display: flex;
+        gap: 0.5rem;
+        justify-content: space-between;
+        min-height: 2rem;
+    }
+
+    .report-item-target {
+        font-weight: 600;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .report-item-menu {
+        align-items: center;
+        background: transparent;
+        border: none;
+        border-radius: 50%;
+        color: inherit;
+        cursor: pointer;
+        display: flex;
+        flex-shrink: 0;
+        padding: 0.25rem;
+        transition: filter 0.2s ease;
+
+        @media (hover: hover) {
+            &:hover {
+                filter: brightness(1.4);
+            }
+        }
+
+        &:active {
+            filter: brightness(1.4);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+        }
+    }
+
+    .report-item-reason {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+
+    .report-item-meta {
+        color: var(--backstage-textfield-placeholder);
+    }
+
+    .reports-status {
+        padding: 2rem 0;
+    }
+}

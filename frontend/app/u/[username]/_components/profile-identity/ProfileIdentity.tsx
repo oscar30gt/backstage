@@ -24,6 +24,11 @@ export interface ProfileIdentityProps {
      * avatar and name. Leave it out for regular users.
      */
     followers?: number;
+
+    /**
+     * Called by the followers count, which can only be pressed with it, e.g. to list them.
+     */
+    onFollowersPress?: () => void;
 }
 
 /**
@@ -32,10 +37,12 @@ export interface ProfileIdentityProps {
  * @example
  * <ProfileIdentity user={profile} />
  * <ProfileIdentity user={profile} followers={follow.followers} />
+ * <ProfileIdentity user={profile} followers={artist.followers} onFollowersPress={showFollowers} />
  */
-export function ProfileIdentity({ user, followers }: ProfileIdentityProps) {
+export function ProfileIdentity({ user, followers, onFollowersPress }: ProfileIdentityProps) {
 
     const artist = followers !== undefined;
+    const followersText = artist ? `${Format.count(followers)} ${followers === 1 ? "follower" : "followers"}` : "";
 
     return (
         <section className="profile-identity" data-artist={artist || undefined}>
@@ -45,7 +52,11 @@ export function ProfileIdentity({ user, followers }: ProfileIdentityProps) {
                 {artist && <Image src={artistBadge} alt="Artist" title="Artist" className="identity-artist-badge" />}
             </div>
             <Typography variant="caption" bold align="center" className="identity-username">{`@${user.username}`}</Typography>
-            {artist && <Typography variant="caption" bold align="center">{`${Format.count(followers)} ${followers === 1 ? "follower" : "followers"}`}</Typography>}
+            {artist && (onFollowersPress
+                ? <button type="button" className="identity-followers" aria-haspopup="dialog" onClick={onFollowersPress}>
+                    <Typography variant="caption" bold as="span">{followersText}</Typography>
+                </button>
+                : <Typography variant="caption" bold align="center">{followersText}</Typography>)}
         </section>
     );
 }

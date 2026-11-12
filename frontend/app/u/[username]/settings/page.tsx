@@ -22,6 +22,7 @@ import { LinkedAccountsSettings } from "./_components/LinkedAccountsSettings";
 import { MetricsSettings } from "./_components/MetricsSettings";
 import { PasswordSettings } from "./_components/PasswordSettings";
 import { PrivacySettings } from "./_components/PrivacySettings";
+import { ReportsSettings } from "./_components/reports-settings/ReportsSettings";
 import { SettingsHome } from "./_components/SettingsHome";
 
 /**
@@ -75,7 +76,10 @@ export default function Page() {
                 "blocked-users": { title: "Blocked Users", content: <BlockedUsersSettings /> },
                 accessibility: { title: "Accessibility", content: <AccessibilitySettings /> },
                 appearance: { title: "Appearance", content: <AppearanceSettings /> },
-                ...isAdmin && { "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> } },
+                ...isAdmin && {
+                    "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> },
+                    reports: { title: "Reports", content: <ReportsSettings /> },
+                },
                 ...isArtist && {
                     "artist-profile": { title: "Artist Profile", content: <ArtistProfileSettings /> },
                     metrics: { title: "Metrics", content: <MetricsSettings /> },

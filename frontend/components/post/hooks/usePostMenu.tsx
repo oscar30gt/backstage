@@ -1,33 +1,16 @@
 "use client";
 
-import { AlertCircleIcon, CheckmarkCircle02Icon, Delete02Icon, Flag01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, Delete02Icon, Flag01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { Menu } from "@/components/menu";
 import { Notification } from "@/components/notification";
-import { API, ApiError } from "@/lib/api/endpoints";
+import { useReport } from "@/hooks/useReport";
+import { API } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
 
 import { type PostData } from "../postData";
-
-/** Reasons offered when reporting a post or a comment, sent as the report's reason. */
-export const REPORT_REASONS = [
-    "Offensive Content",
-    "Spam or Scam",
-    "False Information",
-    "Other",
-];
-
-/** Clear message for the errors a report can run into, the rest keep the backend's message. */
-function reportError(e: unknown): string {
-    if (e instanceof ApiError) {
-        if (e.status === 401) return "Log in to report posts";
-        if (e.status === 404) return "This post no longer exists";
-        if (e.status === 409) return "You already reported this post";
-    }
-    return errorMessage(e);
-}
 
 /**
  * Who is looking at a post: the artist that made it, another logged in user, or someone logged out.
@@ -50,9 +33,9 @@ export interface PostMenuOptions {
     viewer: PostViewer;
 
     /**
-     * Whether to offer going to the artist's profile. Off on that profile, where it's already shown.
+     * Username of the profile the post is shown on, whose link is left out: it's already shown.
      */
-    linkToArtist: boolean;
+    currentProfile?: string;
 
     /**
      * Called once the post is deleted, to stop showing it. Without it, deleting isn't offered.
@@ -61,44 +44,29 @@ export interface PostMenuOptions {
 }
 
 /**
- * Hook that builds the "..." menu of a post: going to the artist's profile, reporting it, or deleting it when
- * it's yours. Confirmations and results are shown as notifications.
+ * Hook that builds the "..." menu of a post: going to the profile of each of its artists (see
+ * `PostData.artists`), reporting it (see `useReport`), or deleting it when it's yours.
+ * Confirmations and results are shown as notifications.
  *
  * @param post the post it's for.
  * @param options what it offers, `undefined` for no menu.
+ * @param names names of `post.artists`, in the same order.
  * @returns
  * - `items`: its `Menu.Item`s, empty when there's nothing to offer.
  * - `dialogs`: the notifications open now, to render next to the post.
  *
  * @example
- * const { items, dialogs } = usePostMenu(post, { owner, viewer: "user", linkToArtist: true });
+ * const { items, dialogs } = usePostMenu(post, { owner, viewer: "user" }, names);
  */
-export function usePostMenu(post: PostData, options: PostMenuOptions | undefined): { items: ReactNode[]; dialogs: ReactNode } {
+export function usePostMenu(post: PostData, options: PostMenuOptions | undefined, names: string[]): { items: ReactNode[]; dialogs: ReactNode } {
 
     const router = useRouter();
-    const [reporting, setReporting] = useState(false);
+    const report = useReport({ noun: "post", send: (reason) => API.reportPost(post.id, { reason }) });
     const [confirmingDelete, setConfirmingDelete] = useState(false);
-    // How the report or the delete went, once sent
-    const [result, setResult] = useState<{ label: string; failed: boolean } | null>(null);
+    const [deleteError, setDeleteError] = useState("");
 
     if (!options) return { items: [], dialogs: null };
-    const { owner, viewer, linkToArtist, onDeleted } = options;
-
-    /** Shows the report reasons. Reporting needs a session, so without one it goes to the login. */
-    function openReport() {
-        if (viewer === "guest") router.push("/login");
-        else setReporting(true);
-    }
-
-    /** Sends the report with the picked reason, then says how it went. */
-    async function report(reason: string) {
-        try {
-            await API.reportPost(post.id, { reason });
-            setResult({ label: "The post has been reported", failed: false });
-        } catch (e) {
-            setResult({ label: reportError(e), failed: true });
-        }
-    }
+    const { viewer, currentProfile, onDeleted } = options;
 
     /** Deletes the post, then stops showing it. */
     async function deletePost() {
@@ -106,26 +74,22 @@ export function usePostMenu(post: PostData, options: PostMenuOptions | undefined
             await API.deletePost(post.id);
             onDeleted?.();
         } catch (e) {
-            setResult({ label: errorMessage(e), failed: true });
+            setDeleteError(errorMessage(e));
         }
     }
 
     const items = [
-        linkToArtist && <Menu.Item key="artist" icon={UserIcon} onSelect={() => router.push(`/u/${owner}`)}>View Artist's Profile</Menu.Item>,
-        viewer !== "owner" && <Menu.Item key="report" icon={Flag01Icon} onSelect={openReport}>Report Post</Menu.Item>,
+        ...post.artists.map((username, index) => username !== currentProfile && <Menu.Item
+            key={`artist-${username}`}
+            icon={UserIcon}
+            onSelect={() => router.push(`/u/${username}`)}
+        >{`See ${names[index] ?? username}'s Profile`}</Menu.Item>),
+        viewer !== "owner" && <Menu.Item key="report" icon={Flag01Icon} onSelect={report.open}>Report Post</Menu.Item>,
         viewer === "owner" && onDeleted && <Menu.Item key="delete" icon={Delete02Icon} onSelect={() => setConfirmingDelete(true)}>Delete Post</Menu.Item>,
     ].filter(Boolean);
 
     const dialogs = <>
-        {reporting && <Notification
-            label="Why are you reporting this post?"
-            modal
-            buttons={[
-                ...REPORT_REASONS.map((reason) => ({ label: reason, onClick: () => report(reason) })),
-                { label: "Cancel", variant: "secondary" as const },
-            ]}
-            onClose={() => setReporting(false)}
-        />}
+        {report.dialog}
 
         {confirmingDelete && <Notification
             label={`Delete "${post.title}"? This can't be undone.`}
@@ -138,11 +102,11 @@ export function usePostMenu(post: PostData, options: PostMenuOptions | undefined
             onClose={() => setConfirmingDelete(false)}
         />}
 
-        {result && <Notification
-            label={result.label}
-            icon={result.failed ? AlertCircleIcon : CheckmarkCircle02Icon}
-            destructive={result.failed}
-            onClose={() => setResult(null)}
+        {deleteError && <Notification
+            label={deleteError}
+            icon={AlertCircleIcon}
+            destructive
+            onClose={() => setDeleteError("")}
         />}
     </>;
 
