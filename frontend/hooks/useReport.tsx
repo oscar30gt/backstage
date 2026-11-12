@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { Notification } from "@/components/notification";
-import { useProfile } from "@/hooks/useProfile";
+import { useIsLoggedIn } from "@/hooks/useLoggedUser";
 import { ApiError } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
 
@@ -83,13 +83,13 @@ function reportError(e: unknown, noun: string): string {
 export function useReport({ noun, send, reasons = REPORT_REASONS, question, success }: ReportOptions): { open: () => void; dialog: ReactNode } {
 
     const router = useRouter();
-    const [me] = useProfile();
+    const loggedIn = useIsLoggedIn();
     const [picking, setPicking] = useState(false);
     // How the report went, once sent
     const [result, setResult] = useState<{ label: string; failed: boolean } | null>(null);
 
     function open() {
-        if (me === null) router.push("/login");
+        if (loggedIn === false) router.push("/login");
         else setPicking(true);
     }
 

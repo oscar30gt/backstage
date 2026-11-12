@@ -4,7 +4,7 @@ import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Notification } from "@/components/notification";
-import { useProfile } from "@/hooks/useProfile";
+import { useLoggedUsername } from "@/hooks/useLoggedUser";
 import { API, ApiError } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
 
@@ -99,9 +99,9 @@ async function loadMarks(concert: Concert, past: boolean, loggedIn: boolean): Pr
  */
 export function useConcertMarks(concert: Concert, past: boolean) {
 
-    const [me] = useProfile();
+    const me = useLoggedUsername();
     const loggedIn = me !== null && me !== undefined;
-    const key = `${concert.id}/${past}/${me?.username ?? me}`;
+    const key = `${concert.id}/${past}/${me}`;
     const [loaded, setLoaded] = useState<Marks & { key: string }>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");

@@ -34,7 +34,7 @@ export interface CommentThreadProps {
 export function CommentThread({ comment }: CommentThreadProps) {
 
     const { postOwner, added, deleted, opened, setOpened, replyTo } = useComments();
-    const [author] = useProfile(comment.author);
+    const author = useProfile(comment.author);
     const { items, dialogs } = useCommentMenu(comment);
 
     const open = opened.includes(comment.id);

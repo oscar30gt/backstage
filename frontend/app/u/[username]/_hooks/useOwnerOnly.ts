@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { type AccountRes } from "@/lib/api/types";
+import { useLoggedUser } from "@/hooks/useLoggedUser";
 
 /**
  * Options of `useOwnerOnly`.
@@ -24,17 +24,17 @@ export interface OwnerOnlyOptions {
  * Hook that keeps a private page of a profile, e.g. `/u/:username/settings`, for its owner: without a
  * session it goes to the login, and on someone else's username it goes to their own.
  *
- * @param me the logged in user, from `useProfile()`.
  * @param username owner of the page, from the URL.
  * @param page last part of the page's path, e.g. `"settings"`.
  * @returns whether the page can be shown.
  *
  * @example
- * const allowed = useOwnerOnly(me, username, "new", { artistOnly: true });
+ * const allowed = useOwnerOnly(username, "new", { artistOnly: true });
  */
-export function useOwnerOnly(me: AccountRes | null | undefined, username: string, page: string, { artistOnly = false, wait = false }: OwnerOnlyOptions = {}) {
+export function useOwnerOnly(username: string, page: string, { artistOnly = false, wait = false }: OwnerOnlyOptions = {}) {
 
     const router = useRouter();
+    const me = useLoggedUser();
 
     useEffect(() => {
         if (wait || me === undefined) return;

@@ -10,7 +10,7 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { Post, postData, PostSkeletons } from "@/components/post";
 import { Typography } from "@/components/typography";
-import { useProfile } from "@/hooks/useProfile";
+import { useLoggedUser } from "@/hooks/useLoggedUser";
 import { type UserRes } from "@/lib/api/types";
 
 import { useFeedPosts } from "./_hooks/useFeedPosts";
@@ -57,7 +57,7 @@ const FEED_SKELETONS = 6;
 
 export default function Page() {
 
-    const [profile] = useProfile();
+    const profile = useLoggedUser();
     const posts = useFeedPosts();
     // Posts deleted from here, hidden without loading the feed again
     const [deleted, setDeleted] = useState<number[]>([]);

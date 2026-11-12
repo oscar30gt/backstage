@@ -2,9 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 
-import { useProfile } from "@/hooks/useProfile";
-import { AccountCache } from "@/lib/accountCache";
-import { API } from "@/lib/api/endpoints";
+import { useLoggedUserSettings } from "@/hooks/useLoggedUser";
 
 /**
  * Settings of the logged in user, as the frontend uses them. Each one is its own first level
@@ -76,7 +74,7 @@ function readSettings(stored: Record<string, unknown>): Settings {
 
 /**
  * Hook that gives the settings of the logged in user. They come with the account (see
- * `useProfile`), so reading them makes no request of their own.
+ * `useLoggedUserSettings`), so reading them makes no request of their own.
  *
  * @returns the settings and how to change them, `undefined` while the account loads (or
  * without one).
@@ -87,36 +85,31 @@ function readSettings(stored: Record<string, unknown>): Settings {
  */
 export function useSettings(): SettingsStore | undefined {
 
-    const [me] = useProfile();
+    const [saved, editSettings] = useLoggedUserSettings();
 
     // Changes sent and not answered yet, in the order sent. They're shown over the account's
     // right away, so dropping one (when it fails) shows again what the backend has
     const [pending, setPending] = useState<PendingChange[]>([]);
 
-    // Every answer has all the settings: one older than the last one shown would undo it
+    // Identifies each pending change, to drop it once answered
     const sent = useRef(0);
-    const shown = useRef(0);
 
     const edit = useCallback(async (changes: Partial<Settings>) => {
         const id = ++sent.current;
         setPending((prev) => [...prev, { id, changes }]);
         try {
-            const { settings } = await API.editMySettings(changes);
-            if (id > shown.current) {
-                shown.current = id;
-                // Kept in the account, so they're up to date the next time they're opened
-                AccountCache.update({ settings });
-            }
+            // Kept in the account, so they're up to date the next time they're opened
+            await editSettings(changes);
         } finally {
             setPending((prev) => prev.filter((change) => change.id !== id));
         }
-    }, []);
+    }, [editSettings]);
 
     return useMemo<SettingsStore | undefined>(
-        () => me ? {
-            settings: readSettings(Object.assign({}, me.settings, ...pending.map((change) => change.changes))),
+        () => saved ? {
+            settings: readSettings(Object.assign({}, saved, ...pending.map((change) => change.changes))),
             edit,
         } : undefined,
-        [me, pending, edit]
+        [saved, pending, edit]
     );
 }

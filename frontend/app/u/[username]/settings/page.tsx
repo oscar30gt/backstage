@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { NavigationView } from "@/components/navigation";
-import { useProfile } from "@/hooks/useProfile";
+import { useIsAdmin, useIsArtist } from "@/hooks/useLoggedUser";
 import { errorMessage } from "@/lib/errors";
 import { Authentication } from "@/lib/supabase/authentication";
 
@@ -29,7 +29,7 @@ import { SettingsHome } from "./_components/SettingsHome";
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
  * `NavigationView`, kept in the URL: `?page=account`. Nothing waits for data: the home page
  * shows straight away, and each page loads what it needs with its own skeleton. The account
- * comes from `useProfile()`, already loaded when coming from another page. The Test page
+ * comes from `LoggedUserProvider`, already loaded when coming from another page. The Test page
  * holds the email form and the component tests.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
@@ -39,8 +39,9 @@ export default function Page() {
 
     const { username } = useParams<{ username: string; }>();
 
-    // undefined while loading, null when nobody is logged in
-    const [me] = useProfile();
+    // Roles: undefined while the account loads, false when nobody is logged in
+    const admin = useIsAdmin();
+    const artist = useIsArtist();
     const [error, setError] = useState("");
 
     // Coming back from linking Google or Spotify, or from an email change link.
@@ -58,17 +59,17 @@ export default function Page() {
 
     // Settings are private: everybody else is sent where they belong. The pages don't wait
     // for it, they only ever show the logged in user's own data
-    useOwnerOnly(me, username, "settings", { wait: !finished });
+    useOwnerOnly(username, "settings", { wait: !finished });
 
     // Pages of a role are kept while the roles load, so a link to one opens it straight away.
     // Once known, only for their roles: for anyone else, a link to them opens the settings instead
-    const isAdmin = me === undefined || !!me?.isAdmin;
-    const isArtist = me === undefined || !!me?.isArtist;
+    const isAdmin = admin ?? true;
+    const isArtist = artist ?? true;
 
     return (
         <div id="settings-page">
             <NavigationView root="settings" exitHref={`/u/${username}`} pages={{
-                settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={!!me?.isAdmin} isArtist={!!me?.isArtist} /> },
+                settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={!!admin} isArtist={!!artist} /> },
                 account: { title: "Account", content: <AccountSettings /> },
                 "set-password": { title: "Set Password", content: <PasswordSettings /> },
                 "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsSettings /> },

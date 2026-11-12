@@ -11,6 +11,7 @@ import { FormError } from "@/components/forms";
 import { Header, HeaderLogo, HeaderSpacer } from "@/components/layout";
 import { TabView } from "@/components/tab-view";
 import { Typography } from "@/components/typography";
+import { useLoggedUsername } from "@/hooks/useLoggedUser";
 import { useProfile } from "@/hooks/useProfile";
 import { type ArtistRes, type UserRes } from "@/lib/api/types";
 
@@ -229,8 +230,8 @@ export default function Page() {
 
     const { username } = useParams<{ username: string }>();
     // undefined while loading, null when there's no such user (or no session, for `me`)
-    const [profile] = useProfile(username);
-    const [me] = useProfile();
+    const profile = useProfile(username);
+    const me = useLoggedUsername();
     const artist = useArtistProfile(username);
 
     // Everything is waited for, so the page doesn't change from one profile to another
@@ -240,7 +241,7 @@ export default function Page() {
 
     if (profile === null) notFound();
 
-    const isOwn = me?.username === profile.username;
+    const isOwn = me === profile.username;
     const loggedIn = me !== null;
 
     if (artist) return isOwn

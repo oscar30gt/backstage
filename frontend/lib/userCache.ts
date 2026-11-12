@@ -3,7 +3,7 @@ import { type UserRes } from "./api/types";
 
 /**
  * Public profiles of other users, each loaded once and shared by every page (see
- * `useProfile(username)`), so a list showing the same user many times (e.g. the authors of
+ * `useProfile`), so a list showing the same user many times (e.g. the authors of
  * comments) asks for it only once. Static only.
  *
  * Browser only.
