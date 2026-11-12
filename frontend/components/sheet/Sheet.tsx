@@ -146,8 +146,8 @@ export interface SheetProps {
     footer?: ReactNode;
 
     /**
-     * Shows a handle on top: the sheet opens at medium height and can be dragged to a large
-     * one, back, or down to close it, and its content scrolls inside. Defaults to `false`: it's as
+     * Shows a handle on top: the sheet opens at large height (most of the screen) and can be
+     * dragged down to a medium one, back, or further down to close it, and its content scrolls inside. Defaults to `false`: it's as
      * tall as its content, which doesn't scroll, so keep it short (e.g. a small form).
      */
     resizable?: boolean;
@@ -181,7 +181,7 @@ export function Sheet({ title, children, footer, resizable = false, onClose }: S
     const dialog = useRef<HTMLDialogElement>(null);
     const panel = useRef<HTMLDivElement>(null);
     const titleId = useId();
-    const [size, setSize] = useState<SheetSize>("medium");
+    const [size, setSize] = useState<SheetSize>("large");
     // Sliding away: `onClose` is called once it's out of sight
     const [closing, setClosing] = useState(false);
 

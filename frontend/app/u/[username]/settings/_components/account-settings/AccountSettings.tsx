@@ -10,7 +10,7 @@ import { NavigationLink } from "@/components/navigation";
 import { Notification } from "@/components/notification";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
-import { useProfile } from "@/hooks/useProfile";
+import { useLoggedUserAvatar, useLoggedUserDisplayName } from "@/hooks/useLoggedUser";
 import { Account } from "@/lib/account";
 import { API } from "@/lib/api/endpoints";
 import { type ArtistRequestRes as Request } from "@/lib/api/types";
@@ -97,7 +97,7 @@ interface AvatarFormProps {
 
     /**
      * Saves a new picture (a URL, possibly local), or removes it with `null`. The form waits
-     * for it, and shows the current picture again if it throws. See `update` in `useProfile`.
+     * for it, and shows the current picture again if it throws. See `useLoggedUserAvatar`.
      */
     onSave: (avatarUrl: string | null) => Promise<unknown>;
 }
@@ -279,10 +279,11 @@ function DeleteAccountButton() {
 function ProfileSection() {
 
     // Already loaded when coming from another page
-    const [me, updateMe] = useProfile();
+    const [name, setName] = useLoggedUserDisplayName();
+    const [avatarUrl, setAvatar] = useLoggedUserAvatar();
     const user = useAuthUser();
 
-    if (!me || user === undefined) return <section aria-busy="true" aria-label="Loading profile">
+    if (name === undefined || avatarUrl === undefined || user === undefined) return <section aria-busy="true" aria-label="Loading profile">
         <Typography variant="subtitle" as="h2">Profile</Typography>
         <Skeleton text="caption" width="12rem" />
         <Skeleton textfield />
@@ -296,8 +297,8 @@ function ProfileSection() {
         <section>
             <Typography variant="subtitle" as="h2">Profile</Typography>
             {user?.email && <Typography variant="caption">{`Logged in as ${user.email}`}</Typography>}
-            <NameForm name={me.name} onSave={(name) => updateMe((prev) => ({ ...prev, name }))} />
-            <AvatarForm avatarUrl={me.avatarUrl} onSave={(avatarUrl) => updateMe((prev) => ({ ...prev, avatarUrl }))} />
+            <NameForm name={name} onSave={setName} />
+            <AvatarForm avatarUrl={avatarUrl} onSave={setAvatar} />
         </section>
     );
 }

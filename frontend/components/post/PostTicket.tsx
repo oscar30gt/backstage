@@ -25,6 +25,11 @@ export interface PostTicketProps {
     post: PostData;
 
     /**
+     * Names of its artists, e.g. `"A, B & C"` (see `PostData.artists`).
+     */
+    author: string;
+
+    /**
      * The `Menu.Item`s of its "..." menu. Without any, there's no menu.
      */
     menuItems?: ReactNode[];
@@ -51,10 +56,10 @@ export interface PostTicketProps {
  * It goes inside an `.backstage-post`, which gives it its shape and colors.
  *
  * @example
- * <article className="backstage-post"><PostTicket post={post} /></article>
- * <PostTicket post={post} onLike={like.toggle} popped={like.popped} onComments={openComments} />
+ * <article className="backstage-post"><PostTicket post={post} author={author} /></article>
+ * <PostTicket post={post} author={author} onLike={like.toggle} popped={like.popped} onComments={openComments} />
  */
-export function PostTicket({ post, menuItems = [], onLike, popped = false, onComments }: PostTicketProps) {
+export function PostTicket({ post, author, menuItems = [], onLike, popped = false, onComments }: PostTicketProps) {
 
     const kind = post.datesCount === 1 ? "Concert" : "Tour";
     const comments = <>
@@ -83,7 +88,7 @@ export function PostTicket({ post, menuItems = [], onLike, popped = false, onCom
             <img src={post.imageUrl || null} alt="" className="post-image" />
             <div className="post-info">
                 <p className="post-title">{post.title}</p>
-                <p className="post-author">{`${kind} — ${post.author}`}</p>
+                <p className="post-author">{`${kind} — ${author}`}</p>
                 <p className="post-dates">{datesText(post.datesCount)}</p>
             </div>
             <div className="post-stats">

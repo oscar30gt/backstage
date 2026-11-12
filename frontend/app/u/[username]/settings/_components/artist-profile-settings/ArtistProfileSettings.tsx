@@ -6,7 +6,7 @@ import { Button } from "@/components/buttons";
 import { FormError, Textfield } from "@/components/forms";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
-import { useProfile } from "@/hooks/useProfile";
+import { useIsArtist } from "@/hooks/useLoggedUser";
 import { API } from "@/lib/api/endpoints";
 import { type ArtistRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
@@ -114,13 +114,13 @@ function ArtistProfileFormSkeleton() {
  */
 export function ArtistProfileSettings() {
 
-    const [me] = useProfile();
+    const isArtist = useIsArtist();
 
     return (
         <div className="settings-page">
             <section>
                 <Typography variant="caption">This information is shown on your public artist profile.</Typography>
-                {me?.isArtist ? <ArtistProfileForm /> : <ArtistProfileFormSkeleton />}
+                {isArtist ? <ArtistProfileForm /> : <ArtistProfileFormSkeleton />}
             </section>
         </div>
     );

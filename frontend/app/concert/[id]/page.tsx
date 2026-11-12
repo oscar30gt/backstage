@@ -2,11 +2,11 @@
 
 import "./page.css";
 
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/buttons";
-import { BottomActions } from "@/components/layout";
+import { BottomActions, Header, HeaderLogo } from "@/components/layout";
 import { Typography } from "@/components/typography";
 import { Format } from "@/lib/format";
 
@@ -66,7 +66,7 @@ function ConcertPage({ concert }: ConcertPageProps) {
                 <ConcertDetails concert={concert} />
 
                 <section className="concert-description">
-                    {concert.description.map((paragraph, index) => <Typography key={index}>{paragraph}</Typography>)}
+                    <Typography className="concert-description-text">{concert.description}</Typography>
                     {concert.priceZones.length > 0 && <ul>
                         {concert.priceZones.map((zone) => <li key={zone}><Typography variant="label">{zone}</Typography></li>)}
                     </ul>}
@@ -98,18 +98,48 @@ function ConcertPage({ concert }: ConcertPageProps) {
 }
 
 /**
+ * Props for the `ConcertError` component.
+ */
+interface ConcertErrorProps {
+
+    /**
+     * Called by the Try Again button.
+     */
+    onRetry: () => void;
+}
+
+/**
+ * Shown when the concert couldn't be loaded, e.g. without connection: a way to try again.
+ */
+function ConcertError({ onRetry }: ConcertErrorProps) {
+
+    return (
+        <div id="concert-page">
+            <Header><HeaderLogo /></Header>
+            <main className="concert-error">
+                <Typography variant="subtitle" align="center">Couldn't load this concert.</Typography>
+                <Button label="Try Again" variant="secondary" onClick={onRetry} />
+            </main>
+        </div>
+    );
+}
+
+/**
  * Concert of a date, `/concert/:id?postId=`: its picture and title, going to it (or rating it
- * once it happened), its details, the artist and a map.
+ * once it happened), its details, the artist and a map. A date that doesn't exist is a 404.
  */
 export default function Page() {
 
     const { id } = useParams<{ id: string }>();
     const postId = useSearchParams().get("postId");
-    const concert = useConcert(Number(id), postId ? Number(postId) : null);
+    const { concert, retry } = useConcert(Number(id), postId ? Number(postId) : null);
 
     if (!concert) return <div id="concert-page">
         <ConcertSkeleton />
     </div>;
+
+    if (concert === "missing") notFound();
+    if (concert === "error") return <ConcertError onRetry={retry} />;
 
     // Keyed, so the marks and the sheet start over for another concert
     return <ConcertPage concert={concert} key={concert.id} />;

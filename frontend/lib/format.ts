@@ -17,6 +17,9 @@ export class Format {
     /** Month, day and year, e.g. `August 21, 2026`. */
     private static readonly FULL_DATE = new Intl.DateTimeFormat(Format.LOCALE, { month: "long", day: "numeric", year: "numeric" });
 
+    /** Month, day and year in numbers, e.g. `08/21/2026`. */
+    private static readonly NUMERIC_DATE = new Intl.DateTimeFormat(Format.LOCALE, { month: "2-digit", day: "2-digit", year: "numeric" });
+
     /** Hour and minutes, e.g. `8:00 PM`. */
     private static readonly TIME = new Intl.DateTimeFormat(Format.LOCALE, { hour: "numeric", minute: "2-digit" });
 
@@ -44,6 +47,21 @@ export class Format {
      */
     static fullDate(date: string | Date) {
         return Format.FULL_DATE.format(new Date(date));
+    }
+
+    /**
+     * Month, day and year of a date in numbers, e.g. `"08/21/2026"`.
+     */
+    static numericDate(date: string | Date) {
+        return Format.NUMERIC_DATE.format(new Date(date));
+    }
+
+    /**
+     * Names in a list, the last one after an `&`, e.g. `"A"`, `"A & B"` or `"A, B & C"`.
+     */
+    static names(names: string[]) {
+        if (names.length <= 1) return names[0] ?? "";
+        return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
     }
 
     /**

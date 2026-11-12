@@ -4,7 +4,7 @@ import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Notification } from "@/components/notification";
-import { useProfile } from "@/hooks/useProfile";
+import { useLoggedUsername } from "@/hooks/useLoggedUser";
 import { API, ApiError } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
 
@@ -35,9 +35,6 @@ interface Marks {
      */
     rating: number | null;
 }
-
-/** Counts of the demo concert, which isn't on the backend. */
-const DEMO_MARKS = { wannagos: 4_000_000, beens: 5, avgRating: 3.5 };
 
 /** Clear message for the errors a mark can run into, the rest keep the backend's message. */
 function markError(e: unknown): string {
@@ -70,8 +67,6 @@ async function loadBeens(dateId: number) {
  */
 async function loadMarks(concert: Concert, past: boolean, loggedIn: boolean): Promise<Marks> {
 
-    if (concert.demo) return { total: past ? DEMO_MARKS.beens : DEMO_MARKS.wannagos, avgRating: past ? DEMO_MARKS.avgRating : null, marked: false, rating: null };
-
     const none = { marked: false, rating: null };
     const [counts, mine] = await Promise.all([
         (past ? loadBeens(concert.id) : API.listWannaGos(concert.id, { limit: 1 }).then(({ total }) => ({ total, avgRating: null })))
@@ -87,7 +82,7 @@ async function loadMarks(concert: Concert, past: boolean, loggedIn: boolean): Pr
 /**
  * Hook that loads and changes the logged in user's mark on a concert: wanting to go before it
  * starts, having been (with an optional rating) after. Changes show at once and go back if the
- * backend fails; one is sent at a time. The demo concert only changes on screen.
+ * backend fails; one is sent at a time.
  *
  * @param concert the concert.
  * @param past whether it already happened.
@@ -104,9 +99,9 @@ async function loadMarks(concert: Concert, past: boolean, loggedIn: boolean): Pr
  */
 export function useConcertMarks(concert: Concert, past: boolean) {
 
-    const [me] = useProfile();
+    const me = useLoggedUsername();
     const loggedIn = me !== null && me !== undefined;
-    const key = `${concert.id}/${past}/${me?.username ?? me}`;
+    const key = `${concert.id}/${past}/${me}`;
     const [loaded, setLoaded] = useState<Marks & { key: string }>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -134,7 +129,6 @@ export function useConcertMarks(concert: Concert, past: boolean) {
         if (!marks || busy) return;
         const before = marks;
         patch(changes);
-        if (concert.demo) return;
 
         setBusy(true);
         try {

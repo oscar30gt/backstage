@@ -1,0 +1,64 @@
+.followers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-bottom: 1rem;
+}
+
+/* A follower: their avatar, and their name over their username */
+.follower {
+    align-items: center;
+    border-radius: 0.75rem;
+    color: inherit;
+    corner-shape: var(--backstage-corner-shape);
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.5rem 0.25rem;
+    text-decoration: none;
+    transition: filter 0.2s ease;
+
+    .backstage-avatar {
+        flex-shrink: 0;
+        width: 2.75rem;
+    }
+
+    .follower-names {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 0;
+
+        > .backstage-typography {
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        > .backstage-typography[data-variant="label"] {
+            font-weight: 600;
+        }
+    }
+}
+
+/* Only the links brighten when pointed at or pressed */
+a.follower {
+    @media (hover: hover) {
+        &:hover {
+            filter: brightness(1.25);
+        }
+    }
+
+    &:active {
+        filter: brightness(1.25);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--backstage-primary);
+        outline-offset: -2px;
+    }
+}
+
+.followers-status {
+    padding: 2rem 0;
+}

@@ -5,6 +5,9 @@ import "./post.css";
 import Link from "next/link";
 import { type CSSProperties, useRef, useState } from "react";
 
+import { useUserNames } from "@/hooks/useUserNames";
+import { Format } from "@/lib/format";
+
 import { CommentsSheet } from "./comments-sheet/CommentsSheet";
 import { FloatingPost } from "./floating-post/FloatingPost";
 import { usePostLike } from "./hooks/usePostLike";
@@ -18,7 +21,7 @@ import { datesText, PostTicket } from "./PostTicket";
 export interface PostProps {
 
     /**
-     * The post shown, e.g. `postData(post, author)` for one from the backend.
+     * The post shown, e.g. `postData(post)` for one from the backend.
      */
     post: PostData;
 
@@ -32,11 +35,12 @@ export interface PostProps {
 /**
  * A post on the page, as a ticket (see `PostTicket`) with a "..." menu (see `usePostMenu`), a
  * heart to like it (see `usePostLike`) and its comments count, which opens them (see `CommentsSheet`).
+ * Its artists show by name, e.g. `"A, B & C"` (see `useUserNames`).
  * With `post.dateIds`, pressing it opens its concert, or when it's a tour, lifts it out of the
  * page with its dates (see `FloatingPost`).
  *
  * @example
- * <Post post={postData(post, name)} menu={{ owner: post.owner, viewer: "user", linkToArtist: true }} />
+ * <Post post={postData(post)} menu={{ owner: post.owner, viewer: "user" }} />
  * <Post post={preview} />
  */
 export function Post({ post, menu }: PostProps) {
@@ -44,7 +48,9 @@ export function Post({ post, menu }: PostProps) {
     const article = useRef<HTMLElement>(null);
     // Width of the post when it floated out of the page, `null` while it's on it
     const [floatingWidth, setFloatingWidth] = useState<number | null>(null);
-    const { items, dialogs } = usePostMenu(post, menu);
+    const names = useUserNames(post.artists);
+    const author = Format.names(names);
+    const { items, dialogs } = usePostMenu(post, menu, names);
     const like = usePostLike(post, menu?.viewer);
     const [commenting, setCommenting] = useState(false);
     // Comments that reply to none written or deleted here since it loaded
@@ -74,6 +80,7 @@ export function Post({ post, menu }: PostProps) {
                 />}
                 <PostTicket
                     post={shown}
+                    author={author}
                     menuItems={items}
                     onLike={menu && like.toggle}
                     popped={like.popped}
@@ -91,7 +98,7 @@ export function Post({ post, menu }: PostProps) {
             >
                 {/* The same ticket, without a menu: there's nothing to press on it */}
                 <article className="backstage-post" style={style}>
-                    <PostTicket post={shown} />
+                    <PostTicket post={shown} author={author} />
                 </article>
             </FloatingPost>}
 

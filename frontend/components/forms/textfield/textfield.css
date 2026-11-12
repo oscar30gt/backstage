@@ -65,6 +65,30 @@
         font-size: var(--backstage-font-size-label);
     }
 
+    /* Several lines: as tall as its text, from one line up */
+    &[data-multiline] {
+        height: auto;
+        min-height: 2.5rem;
+    }
+
+    textarea {
+        background: transparent;
+        border: none;
+        color: var(--backstage-textfield-color);
+        display: block;
+        field-sizing: content;
+        font: inherit;
+        font-size: var(--backstage-font-size-label);
+        line-height: 1.5rem;
+        min-height: 2.5rem;
+        outline: none;
+        padding: 0.5rem;
+        /* Positioned so it paints above the light, like the input */
+        position: relative;
+        resize: none;
+        width: 100%;
+    }
+
     /* Resting state: on top of the input, showing the placeholder. Clicks go through to the input */
     label {
         position: absolute;
@@ -90,7 +114,7 @@
      * Filled (the input's empty placeholder is hidden, or `data-filled` for fields without an
      * input like `Select`) or autofilled: float above, showing the label
      */
-    input:not(:placeholder-shown) + label,
+    :is(input, textarea):not(:placeholder-shown) + label,
     input:-webkit-autofill + label,
     &[data-filled] > label {
         top: -1rem;
@@ -107,7 +131,7 @@
 
     /* No label (an explicit empty one): the placeholder stays in place and fades out once there's a value */
     &[data-placeholder-only] {
-        input:not(:placeholder-shown) + label,
+        :is(input, textarea):not(:placeholder-shown) + label,
         input:-webkit-autofill + label,
         &[data-filled] > label {
             opacity: 0;

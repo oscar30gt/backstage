@@ -60,6 +60,7 @@ export function usePostDraft() {
                 ageRating: details.ageRating === null ? null : Number(details.ageRating),
                 commentsEnabled,
                 dates: datesOf(dates).map(toDateBody),
+                mentions: details.mentions,
             });
             return post;
         } catch (e) {

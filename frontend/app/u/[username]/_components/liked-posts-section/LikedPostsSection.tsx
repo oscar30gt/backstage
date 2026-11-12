@@ -52,12 +52,11 @@ export function LikedPostsSection({ isOwn, username, loggedIn }: LikedPostsSecti
             <div className="liked-posts-list">
                 {posts.map((post) => <Post
                     key={post.id}
-                    post={postData(post, post.owner)}
+                    post={postData(post)}
                     menu={{
                         owner: post.owner,
                         // Your own posts among your likes can't be reported
                         viewer: isOwn && post.owner === username ? "owner" : loggedIn ? "user" : "guest",
-                        linkToArtist: true,
                     }}
                 />)}
                 {loadingMore && <PostSkeleton />}

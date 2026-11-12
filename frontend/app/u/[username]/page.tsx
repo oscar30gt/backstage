@@ -4,12 +4,14 @@ import "./page.css";
 
 import { Add01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { notFound, useParams } from "next/navigation";
+import { useState } from "react";
 
 import { IconButton } from "@/components/buttons";
 import { FormError } from "@/components/forms";
 import { Header, HeaderLogo, HeaderSpacer } from "@/components/layout";
 import { TabView } from "@/components/tab-view";
 import { Typography } from "@/components/typography";
+import { useLoggedUsername } from "@/hooks/useLoggedUser";
 import { useProfile } from "@/hooks/useProfile";
 import { type ArtistRes, type UserRes } from "@/lib/api/types";
 
@@ -17,6 +19,7 @@ import { AboutArtist } from "./_components/about-artist/AboutArtist";
 import { ArtistPosts } from "./_components/artist-posts/ArtistPosts";
 import { CloseToYou } from "./_components/close-to-you/CloseToYou";
 import { FollowButton } from "./_components/FollowButton";
+import { FollowersSheet } from "./_components/followers-sheet/FollowersSheet";
 import { FollowingSection } from "./_components/following-section/FollowingSection";
 import { LikedPostsSection } from "./_components/liked-posts-section/LikedPostsSection";
 import { NextDates } from "./_components/next-dates/NextDates";
@@ -90,7 +93,7 @@ function UserProfile({ profile, loggedIn }: UserProfileProps) {
             <Header>
                 <HeaderLogo />
                 <HeaderSpacer />
-                <ProfileMenu profile={profile} loggedIn={loggedIn} />
+                <ProfileMenu profile={profile} />
             </Header>
 
             <main>
@@ -121,11 +124,13 @@ export interface OwnArtistProfileProps {
 }
 
 /**
- * Your own artist profile: your activity and your announcements, in tabs.
+ * Your own artist profile: your activity and your announcements, in tabs. Only you can see who
+ * follows you, from the followers count.
  */
 function OwnArtistProfile({ profile, artist }: OwnArtistProfileProps) {
 
     const posts = useArtistPosts(profile.username);
+    const [showingFollowers, setShowingFollowers] = useState(false);
 
     return (
         <div id="profile-page">
@@ -137,7 +142,7 @@ function OwnArtistProfile({ profile, artist }: OwnArtistProfileProps) {
             </Header>
 
             <main>
-                <ProfileIdentity user={profile} followers={artist.followers} />
+                <ProfileIdentity user={profile} followers={artist.followers} onFollowersPress={() => setShowingFollowers(true)} />
                 <TabView label="Profile sections" className="profile-tabs" tabs={[
                     {
                         label: "Activity",
@@ -148,10 +153,12 @@ function OwnArtistProfile({ profile, artist }: OwnArtistProfileProps) {
                     },
                     {
                         label: "My announcements",
-                        content: <ArtistPosts posts={posts} artistName={profile.name} viewer="owner" />,
+                        content: <ArtistPosts posts={posts} username={profile.username} viewer="owner" />,
                     },
                 ]} />
             </main>
+
+            {showingFollowers && <FollowersSheet username={profile.username} onClose={() => setShowingFollowers(false)} />}
         </div>
     );
 }
@@ -193,7 +200,7 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
                 <HeaderLogo />
                 <HeaderSpacer />
                 <FollowButton follow={follow} />
-                <ProfileMenu profile={profile} loggedIn={loggedIn} />
+                <ProfileMenu profile={profile} />
             </Header>
 
             <main>
@@ -204,7 +211,7 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
                 <AboutArtist name={profile.name} biography={artist.biography} />
                 <section className="artist-section" aria-labelledby="latest-posts-heading">
                     <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
-                    <ArtistPosts posts={posts} artistName={profile.name} viewer={loggedIn ? "user" : "guest"} />
+                    <ArtistPosts posts={posts} username={profile.username} viewer={loggedIn ? "user" : "guest"} />
                 </section>
             </main>
         </div>
@@ -223,8 +230,8 @@ export default function Page() {
 
     const { username } = useParams<{ username: string }>();
     // undefined while loading, null when there's no such user (or no session, for `me`)
-    const [profile] = useProfile(username);
-    const [me] = useProfile();
+    const profile = useProfile(username);
+    const me = useLoggedUsername();
     const artist = useArtistProfile(username);
 
     // Everything is waited for, so the page doesn't change from one profile to another
@@ -234,7 +241,7 @@ export default function Page() {
 
     if (profile === null) notFound();
 
-    const isOwn = me?.username === profile.username;
+    const isOwn = me === profile.username;
     const loggedIn = me !== null;
 
     if (artist) return isOwn

@@ -30,9 +30,14 @@ export interface PostDetails {
     ageRating: string | null;
 
     /**
-     * Description of the post, may be empty.
+     * Description of the post, may be empty. It may have several lines.
      */
     description: string;
+
+    /**
+     * Usernames of the artists mentioned, in the order they were picked. Up to `MAX_MENTIONS`.
+     */
+    mentions: string[];
 }
 
 /**
@@ -134,12 +139,15 @@ export const AGE_RATING_OPTIONS = [
     { value: "18", label: "18+" },
 ];
 
+/** Most artists a post can mention, as the backend accepts. */
+export const MAX_MENTIONS = 20;
+
 /** Highest price accepted by the backend. */
 const MAX_PRICE = 32767;
 
 // ---- New ----
 
-export const EMPTY_DETAILS: PostDetails = { imageUrl: "", title: "", genre: null, ageRating: null, description: "" };
+export const EMPTY_DETAILS: PostDetails = { imageUrl: "", title: "", genre: null, ageRating: null, description: "", mentions: [] };
 
 /** Last `key` given to a date. */
 let lastKey = 0;

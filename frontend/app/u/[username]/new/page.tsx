@@ -6,7 +6,7 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useParams, useRouter } from "next/navigation";
 
 import { NavigationView } from "@/components/navigation";
-import { useProfile } from "@/hooks/useProfile";
+import { useLoggedUser } from "@/hooks/useLoggedUser";
 import { type PostRes } from "@/lib/api/types";
 
 import { useOwnerOnly } from "../_hooks/useOwnerOnly";
@@ -37,9 +37,9 @@ export default function Page() {
 
     const { username } = useParams<{ username: string }>();
     const router = useRouter();
-    const [me] = useProfile();
+    const me = useLoggedUser();
     const draft = usePostDraft();
-    const allowed = useOwnerOnly(me, username, "new", { artistOnly: true });
+    const allowed = useOwnerOnly(username, "new", { artistOnly: true });
 
     /** Posts it, then opens its concert, or the profile for a tour. */
     async function publish() {
@@ -56,7 +56,7 @@ export default function Page() {
             <NavigationView root="details" exitHref={`/u/${username}`} exitIcon={Cancel01Icon} pages={{
                 details: {
                     title: "New Post",
-                    content: <DetailsStep details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
+                    content: <DetailsStep me={me.username} details={draft.details} themeColor={draft.themeColor} onChange={(changes) => draft.setDetails((current) => ({ ...current, ...changes }))} />,
                 },
                 dates: {
                     title: "New Post",
