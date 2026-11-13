@@ -60,6 +60,17 @@ describe("reads", () => {
         expect(await tx(db => ConcertDAO.count(db, ALL))).toBe(0);
     });
 
+    it("finds the concerts with the given ids, leaving out missing ones and those of banned artists", async () => {
+        await givenArtistsAndVenues();
+        await givenPost(hugoPost, [ebroConcert, ebroConcert]);
+        await givenPost({ ...hugoPost, owner: "marco" });
+        const found = async () => (await tx(db => ConcertDAO.findAllById(db, [3, 1, 99]))).map(c => c.id).sort();
+        expect(await found()).toEqual([1, 3]);
+        expect(await tx(db => ConcertDAO.findAllById(db, []))).toEqual([]);
+        await tx(db => UserDAO.setBanned(db, "marco", true));
+        expect(await found()).toEqual([1]);
+    });
+
     it("lists concerts by start time, then id, limiting the page and starting it after a concert", async () => {
         await givenArtistsAndVenues();
         const late = { ...ebroConcert, startTime: "2027-02-01T20:00:00" };

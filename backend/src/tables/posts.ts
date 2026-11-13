@@ -1,5 +1,6 @@
 import type { Database } from "../lib/database.ts";
 import { PgPostDAO } from "./impl/postgres/posts.ts";
+import type { Coordinates } from "./venues.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -102,6 +103,23 @@ export type PostFilter = {
 
     /** Only the tours (several concerts) or the singles (one concert). Null to list both */
     type: "tour" | "single" | null;
+
+    // The filters of the concerts below are met by the same concert of the post, all of them together
+
+    /** Only the posts with a concert at a venue at most `maxDistance` meters away from `center`. Null for everywhere */
+    near?: { center: Coordinates; maxDistance: number } | null;
+
+    /** Only the posts with a concert starting on this day (YYYY-MM-DD, local time of the venue) or later. Null for no limit */
+    startsFrom?: string | null;
+
+    /** Only the posts with a concert starting on this day (YYYY-MM-DD, local time of the venue) or before. Null for no limit */
+    startsUntil?: string | null;
+
+    /** Only the posts with a concert whose most expensive ticket costs at least this. Null for no limit */
+    minPrice?: number | null;
+
+    /** Only the posts with a concert whose cheapest ticket costs at most this. Null for no limit */
+    maxPrice?: number | null;
 }
 
 /** A search of posts, one page at a time */
@@ -144,6 +162,13 @@ export interface PostDAO {
 
     /** Finds a post given its id, with its mentions and concerts, or null if there is none */
     findById(db: Database, id: number, includeBanned?: boolean, viewer?: string | null): Promise<PostDetails | null>;
+
+    /**
+     * Finds the posts with the given ids, with their mentions and concerts, in no particular order.
+     * Those that don't exist, or whose owner is banned, are left out.
+     * @returns the list of posts
+     */
+    findAllById(db: Database, ids: number[], viewer?: string | null): Promise<PostDetails[]>;
 
     /**
      * Lists the posts that match the search, with their mentions and concerts, one page at a time.

@@ -125,6 +125,13 @@ export interface UserDAO {
     findByAuthId(db: Database, authId: string, includeBanned?: boolean): Promise<UserVO | null>;
 
     /**
+     * Finds the users with the given usernames, in no particular order. Those that don't exist,
+     * or are banned, are left out.
+     * @returns the list of users
+     */
+    findAllByUsername(db: Database, usernames: string[]): Promise<UserVO[]>;
+
+    /**
      * Lists the users whose username or name contains the query, ignoring case, one page at a time.
      * @returns the list of users
      */

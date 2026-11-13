@@ -1,0 +1,92 @@
+/*
+ * The body is a one-row grid whose row goes from 0fr (closed) to 1fr (as tall as its content),
+ * which animates its height without knowing it. The content inside clips to that row and fades in.
+ */
+.backstage-collapsible {
+    --collapsible-duration: 350ms;
+    --collapsible-easing: cubic-bezier(0.32, 0.72, 0, 1);
+
+    .collapsible-header {
+        align-items: center;
+        background: none;
+        border: none;
+        border-radius: 10px;
+        color: var(--backstage-primary);
+        corner-shape: var(--backstage-corner-shape);
+        cursor: pointer;
+        display: flex;
+        gap: 0.75rem;
+        padding: 1rem 0.25rem;
+        text-align: left;
+        width: 100%;
+
+        > h3 {
+            flex: 1;
+            margin: 0;
+            min-width: 0;
+        }
+
+        > .backstage-icon {
+            flex-shrink: 0;
+            transition: rotate var(--collapsible-duration) var(--collapsible-easing);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: -2px;
+        }
+    }
+
+    .collapsible-summary {
+        color: var(--backstage-textfield-placeholder);
+        max-width: 50%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .collapsible-body {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows var(--collapsible-duration) var(--collapsible-easing);
+    }
+
+    .collapsible-content {
+        min-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        transition: opacity calc(var(--collapsible-duration) * 0.6) ease;
+    }
+
+    /* Padded inside the part that shrinks to nothing, which can't have padding of its own */
+    .collapsible-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 0.5rem 0.25rem 1.25rem;
+    }
+
+    &[data-open] {
+        .collapsible-header > .backstage-icon {
+            rotate: 180deg;
+        }
+
+        .collapsible-body {
+            grid-template-rows: 1fr;
+        }
+
+        .collapsible-content {
+            opacity: 1;
+            /* Lets the floating labels and the lists of the fields out once it's open */
+            overflow: visible;
+            transition: opacity var(--collapsible-duration) ease calc(var(--collapsible-duration) * 0.2), overflow 0s var(--collapsible-duration);
+            transition-behavior: allow-discrete;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backstage-collapsible {
+        --collapsible-duration: 0ms;
+    }
+}

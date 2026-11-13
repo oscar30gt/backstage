@@ -1,0 +1,133 @@
+/*
+ * The track is drawn by the wrapper: a faint line, filled in white from `--slider-from` to
+ * `--slider-to`. The thumbs are native range inputs stacked on it, with their own tracks hidden.
+ * With two of them, only their thumbs take presses, so both can be dragged.
+ */
+.backstage-slider {
+    --slider-thumb: 1.5rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+
+    .slider-header {
+        align-items: baseline;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+
+        > .backstage-typography {
+            font-weight: 500;
+        }
+    }
+
+    .slider-value {
+        color: var(--backstage-textfield-placeholder);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .slider-track {
+        height: var(--slider-thumb);
+        position: relative;
+
+        /* The line, filled between the ends. Inset by half a thumb, where the thumbs' centers reach */
+        &::before {
+            background:
+                linear-gradient(to right,
+                    #fff3 var(--slider-from), var(--backstage-primary) var(--slider-from),
+                    var(--backstage-primary) var(--slider-to), #fff3 var(--slider-to));
+            border-radius: 999px;
+            content: "";
+            height: 4px;
+            left: calc(var(--slider-thumb) / 2);
+            position: absolute;
+            right: calc(var(--slider-thumb) / 2);
+            top: 50%;
+            translate: 0 -50%;
+        }
+    }
+
+    input {
+        appearance: none;
+        background: none;
+        cursor: pointer;
+        height: 100%;
+        inset: 0;
+        margin: 0;
+        position: absolute;
+        width: 100%;
+        /* A horizontal drag moves the thumb, not the page */
+        touch-action: pan-y;
+
+        &::-webkit-slider-runnable-track {
+            background: none;
+            height: 100%;
+        }
+
+        &::-moz-range-track {
+            background: none;
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            background-color: var(--backstage-primary);
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 1px 6px #0008;
+            height: var(--slider-thumb);
+            pointer-events: auto;
+            transition: scale 150ms ease;
+            width: var(--slider-thumb);
+        }
+
+        &::-moz-range-thumb {
+            background-color: var(--backstage-primary);
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 1px 6px #0008;
+            height: var(--slider-thumb);
+            pointer-events: auto;
+            transition: scale 150ms ease;
+            width: var(--slider-thumb);
+        }
+
+        &:active::-webkit-slider-thumb {
+            scale: 1.15;
+        }
+
+        &:active::-moz-range-thumb {
+            scale: 1.15;
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::-webkit-slider-thumb {
+                outline: 2px solid var(--backstage-primary);
+                outline-offset: 3px;
+            }
+
+            &::-moz-range-thumb {
+                outline: 2px solid var(--backstage-primary);
+                outline-offset: 3px;
+            }
+        }
+    }
+
+    /* Two thumbs over each other: only the thumbs take presses */
+    &[data-range] input {
+        pointer-events: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backstage-slider input::-webkit-slider-thumb {
+        transition: none;
+    }
+
+    .backstage-slider input::-moz-range-thumb {
+        transition: none;
+    }
+}

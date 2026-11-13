@@ -28,7 +28,7 @@ export interface GenreBubbleProps {
     onToggle: () => void;
 }
 
-/** Pill that toggles a genre on and off while signing up. */
+/** Pill that toggles a genre on and off, e.g. while signing up or filtering the feed. */
 export function GenreBubble({ name, selected, disabled, onToggle }: GenreBubbleProps) {
 
     return (

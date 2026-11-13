@@ -1,5 +1,6 @@
 import { API, ApiError } from "./api/endpoints";
 import { type VenueRes } from "./api/types";
+import { PHOTON_URL } from "./geocoding";
 
 /**
  * A place found by the search.
@@ -36,9 +37,6 @@ export interface Place {
      */
     label: string;
 }
-
-/** Search endpoint of Photon. */
-const PHOTON_URL = "https://photon.komoot.io/api/";
 
 /** Most places a search gives. */
 const LIMIT = 8;

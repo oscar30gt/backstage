@@ -45,6 +45,14 @@ describe("reads", () => {
         expect(await tx(db => UserDAO.findByAuthId(db, NEWCOMER))).toBeNull();
     });
 
+    it("finds the users with the given usernames, leaving out missing and banned ones", async () => {
+        await givenUsers(oscar, marco, hugo);
+        await tx(db => UserDAO.setBanned(db, "marco", true));
+        const found = await tx(db => UserDAO.findAllByUsername(db, ["oscar", "marco", "hugo", "nobody"]));
+        expect(usernames(found).sort()).toEqual(["hugo", "oscar"]);
+        expect(await tx(db => UserDAO.findAllByUsername(db, []))).toEqual([]);
+    });
+
     it("lists every user sorted by username when there is no query", async () => {
         await givenUsers(oscar, marco, hugo);
         expect(usernames(await tx(db => everyone(db)))).toEqual(["hugo", "marco", "oscar"]);

@@ -69,6 +69,17 @@ describe("reads", () => {
         expect(await search({})).toEqual([]);
     });
 
+    it("finds the posts with the given ids, leaving out missing ones and those of banned artists", async () => {
+        await givenArtistsAndVenue();
+        const hugos = await givenPost(hugoPost);
+        const marcos = await givenPost({ ...hugoPost, owner: "marco" });
+        const found = async () => (await tx(db => PostDAO.findAllById(db, [marcos, hugos, 99]))).map(p => p.id).sort();
+        expect(await found()).toEqual([hugos, marcos]);
+        expect(await tx(db => PostDAO.findAllById(db, []))).toEqual([]);
+        await tx(db => UserDAO.setBanned(db, "marco", true));
+        expect(await found()).toEqual([hugos]);
+    });
+
     it("lists posts newest first, limiting the page and starting it after a post", async () => {
         await givenArtistsAndVenue();
         const first = await givenPost(hugoPost);

@@ -1,0 +1,1 @@
+export { GenreBubble } from "./GenreBubble";

@@ -5,6 +5,7 @@ import { type SubmitEvent, useState } from "react";
 import { SlideItem } from "@/components/animation";
 import { Button } from "@/components/buttons";
 import { FormError } from "@/components/forms";
+import { GenreBubble } from "@/components/genre-bubble";
 import { BottomActions } from "@/components/layout";
 import { Typography } from "@/components/typography";
 import { Account } from "@/lib/account";
@@ -13,7 +14,6 @@ import { errorMessage } from "@/lib/errors";
 import { GENRES } from "@/lib/genres";
 
 import { displayName, type FormStepProps, MAX_GENRES } from "../../_utils/flow";
-import { GenreBubble } from "../genre-bubble/GenreBubble";
 
 /** Gap in the stagger between bubbles: small, so they ripple in quickly. */
 const BUBBLE_STAGGER = 0.2;

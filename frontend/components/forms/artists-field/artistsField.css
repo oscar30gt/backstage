@@ -1,4 +1,4 @@
-.mentions-field {
+.backstage-artists-field {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -9,7 +9,7 @@
     }
 
     /* Picked artists, wrapping in rows */
-    .mentions-list {
+    .artists-field-list {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
@@ -18,7 +18,7 @@
         padding: 0;
     }
 
-    .mentions-item {
+    .artists-field-item {
         align-items: center;
         border: 1px solid var(--backstage-textfield-border);
         border-radius: 12px;

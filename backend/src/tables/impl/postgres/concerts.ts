@@ -46,6 +46,14 @@ export class PgConcertDAO implements ConcertDAO {
         );
     }
 
+    async findAllById(db: Database, ids: number[]): Promise<ConcertVO[]> {
+        if (ids.length === 0) return [];
+        return db.query<ConcertVO>(
+            `SELECT ${COLS} FROM concerts WHERE concerts.id = ANY($1::bigint[]) AND ${postNotBanned("concerts.post")}`,
+            [ids]
+        );
+    }
+
     async search(db: Database, search: ConcertSearch): Promise<ConcertVO[]> {
         // Times may repeat, so the page starts after the (start time, id) of the cursor concert
         return db.query<ConcertVO>(

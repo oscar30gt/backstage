@@ -380,4 +380,11 @@ export class API {
     static deleteReport(id: number) {
         return request<void>("DELETE", `/reports/${param(id)}`, { auth: "required" });
     }
+
+    // ---- Search ----
+
+    /** `GET /api/search`: one page of users, artists, posts and (around a point) dates, the most relevant first. */
+    static search(query: T.SearchQuery) {
+        return request<T.SearchResponse>("GET", "/search", { auth: "optional", query });
+    }
 }

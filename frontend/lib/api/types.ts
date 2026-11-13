@@ -851,6 +851,26 @@ export type ListPostsQuery = PageQuery<number> & {
 
     /** Only posts created this day (UTC) or earlier. */
     created_before?: Day;
+
+    // The filters below are met by the same date of the post, all of them together
+
+    /** Only posts with a date near this point. Send it with `max_distance`. */
+    location?: Coordinates;
+
+    /** How far from `location`, in meters. Send it with `location`. */
+    max_distance?: number;
+
+    /** Only posts with a date starting this day or later, local time of the venue. */
+    starts_after?: Day;
+
+    /** Only posts with a date starting this day or earlier, local time of the venue. */
+    starts_before?: Day;
+
+    /** Only posts with a date whose most expensive ticket costs at least this. */
+    min_price?: number;
+
+    /** Only posts with a date whose cheapest ticket costs at most this. */
+    max_price?: number;
 };
 
 /** Response of `API.listPosts`. */
@@ -1182,3 +1202,30 @@ export type ListReportsQuery = PageQuery<number> & {
 
 /** Response of `API.listReports`. */
 export type ListReportsResponse = Page<"reports", ReportRes, number>;
+
+// ---- Search ----
+
+/**
+ * A result of `API.search`: what it is, and the thing found, as the other endpoints give it.
+ * Artists come as users too: their artist profile is read by `API.getArtist`.
+ */
+export type SearchResult =
+    | { type: "user" | "artist"; user: UserRes }
+    | { type: "post"; post: PostRes }
+    | { type: "date"; date: DateRes };
+
+/** Query of `API.search`. */
+export type SearchQuery = PageQuery<number> & {
+
+    /** Text searched, 1 to 100 characters, ignoring case. */
+    q: string;
+
+    /** Point to look for upcoming dates around, e.g. where `q` is. Send it with `max_distance`. Without it, no dates. */
+    location?: Coordinates;
+
+    /** How far from `location`, in meters. Send it with `location`. */
+    max_distance?: number;
+};
+
+/** Response of `API.search`. Its cursor is the number of results shown so far. */
+export type SearchResponse = Page<"results", SearchResult, number>;
