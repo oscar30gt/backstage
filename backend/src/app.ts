@@ -6,6 +6,7 @@ import { commentsRouter } from "./routes/comments/index.ts";
 import { datesRouter } from "./routes/dates/index.ts";
 import { postsRouter } from "./routes/posts/index.ts";
 import { reportsRouter } from "./routes/reports/index.ts";
+import { searchRouter } from "./routes/search/index.ts";
 import { usersRouter } from "./routes/users/index.ts";
 import { venuesRouter } from "./routes/venues/index.ts";
 
@@ -23,6 +24,7 @@ app.use("/api/venues", venuesRouter);
 app.use("/api/dates", datesRouter);
 app.use("/api/comments", commentsRouter);
 app.use("/api/reports", reportsRouter);
+app.use("/api/search", searchRouter);
 
 // If we arrive here, the route does not exist. throw 404
 app.use(notFound);

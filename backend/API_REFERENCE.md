@@ -26,6 +26,7 @@ Banned users act as if they were not logged in: endpoints that require authoriza
 - [Comments](#comments)
 - [Been and wanna go](#been-and-wanna-go)
 - [Reports](#reports)
+- [Search](#search)
 
 ### Users
 
@@ -1267,6 +1268,12 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 - `max_age_rating` (query, optional): an integer. Only the posts without age rating, or with one up to this age, are listed.
 - `created_after` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or later are listed.
 - `created_before` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or earlier are listed. If it is before `created_after`, no post is listed.
+- `location` (query, optional): a point, as `lat,lng` in degrees (e.g. `40.4168,-3.7038`). Must be sent together with `max_distance`. Only the posts with a date at a venue at most `max_distance` meters away are listed.
+- `max_distance` (query, optional): how far from `location` the venue of a date can be, in meters. Must be sent together with `location`. Dates without venue are never near.
+- `starts_after` (query, optional): a date, `YYYY-MM-DD`. Only the posts with a date starting on this day or later, in the local time of its venue, are listed.
+- `starts_before` (query, optional): a date, `YYYY-MM-DD`. Only the posts with a date starting on this day or earlier, in the local time of its venue, are listed. Send the same day as `starts_after` for the posts with a date on that day.
+- `min_price` (query, optional): a non-negative integer. Only the posts with a date whose most expensive ticket (or its only price) costs at least this are listed.
+- `max_price` (query, optional): a non-negative integer. Only the posts with a date whose cheapest ticket (or its only price) costs at most this are listed. Dates without prices never match a price.
 - `limit` (query, optional): posts per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
 
@@ -1300,12 +1307,14 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 
 `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time; they are listed by `GET /api/posts/:id/dates`, and each one is found by `GET /api/dates/:id`. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either); they are listed by `GET /api/posts/:id/likes` (for the artist) and `GET /api/posts/:id/comments`. `liked` is `true` if the user making the request likes the post: it is always `false` without a token, or for banned users.
 
+The filters of the dates (`location` and `max_distance`, `starts_after`, `starts_before`, `min_price` and `max_price`) must all be met by the same date: a tour in Madrid in June and in Paris in December is not listed for Madrid in December.
+
 `total` is the number of posts that match, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page.
 
 ##### Response codes
 
 - `200`: returns one page of posts, how many match in total, and the cursor of the next page.
-- `400`: `limit` or `max_age_rating` is not an integer, `after` is not a positive integer, a date is not valid, `type` is not `tour` or `single`, or a parameter is sent more than once.
+- `400`: `limit` or `max_age_rating` is not an integer, `after` is not a positive integer, a date is not valid, `type` is not `tour` or `single`, `min_price` or `max_price` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 
 </details>
@@ -2640,6 +2649,93 @@ Deletes the report with the given id, once it is resolved.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is not an admin, or is banned.
 - `404`: there is no report with that id.
+
+</details>
+
+### Search
+
+Users, artists, posts and dates found together, by relevance.
+
+<details>
+<summary><h4>Search — <code>GET /api/search</code></h4></summary>
+
+Searches users, artists, posts and dates at once, one page at a time, the most relevant first. Users and artists are found by their username or name, and posts by their title or the names of their artists (the one that created them or those they mention). Dates are found by place: with `location` and `max_distance`, the upcoming dates (starting today or later) at venues that close are listed too, the closest first. Banned users and their content are left out, even for admins.
+
+What comes first: how well the text matches (the whole username, name or title, then those that start with it or have a word that does, then those that only contain it), then what the user making the request follows (artists, and their posts and dates), likes (posts) or wants to go to (dates), and then the most followed artists and the most liked posts.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to rank first what the user making the request follows, likes or wants to go to, and to know whether it likes each post.
+
+##### Parameters
+
+- `q` (query): the text searched, ignoring case, from 1 to 100 characters (spaces around it are not counted).
+- `location` (query, optional): the point to look for dates around, as `lat,lng` in degrees (e.g. `40.4168,-3.7038`), usually where the text searched is. Must be sent together with `max_distance`. Without it, no date is listed.
+- `max_distance` (query, optional): how far from `location` the venue of a date can be, in meters. Must be sent together with `location`. Dates without venue are left out.
+- `limit` (query, optional): results per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"results": [
+		{
+			"type": "artist", // or "user"
+			"user": {
+				"username": "travisscott",
+				"name": "Travis Scott",
+				"avatarUrl": "https://images.example.com/avatars/travisscott.jpg" // or null
+			}
+		},
+		{
+			"type": "post",
+			"post": {
+				"id": 7,
+				"title": "UTOPIA – Circus Maximus Tour: Madrid",
+				"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+				"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+				"themeColor": "#8c5a2b", // hex color
+				"genre": "hip hop", // lowercase, or null
+				"ageRating": null, // 0 to 99, or null
+				"commentsEnabled": true,
+				"owner": "travisscott",
+				"creationDate": "2024-05-14T10:00:00.000Z",
+				"mentions": [], // usernames of the mentioned artists, may be empty
+				"dates": [12, 13],
+				"likes": 312,
+				"comments": 27,
+				"liked": false // always false without a token
+			}
+		},
+		{
+			"type": "date",
+			"date": {
+				"id": 12,
+				"post": 7,
+				"venue": 5130,
+				"startTime": "2024-07-30T21:00:00", // local time of the venue
+				"endTime": null, // or the end time
+				"minPrice": 76, // or null
+				"maxPrice": 451, // or null
+				"ticketsUrl": "https://www.wizinkcenter.es" // or null
+			}
+		}
+	],
+	"total": 23,
+	"nextCursor": 20 // null on the last page
+}
+```
+
+Each result has a `type` and the thing found, as the other endpoints show it. `user` and `artist` results have the public profile of the user in `user`: `artist` ones are artists, whose artist profile is read with `GET /api/artists/:username`. `post` results have the post in `post`: its `owner` and `mentions` are usernames, `dates` the ids of its dates, `likes` and `comments` how many there are, and `liked` whether the user making the request likes it. `date` results have the date in `date`: `post` is the id of its post (read it with `GET /api/posts/:id`) and `venue` the id of its venue (read it with `GET /api/venues/:id`), and its times are in the local time of the venue.
+
+`total` is the number of results, counting every page. As the results are sorted by relevance, `nextCursor` is the number of results shown so far (this page and the previous ones), or `null` on the last page.
+
+##### Response codes
+
+- `200`: returns one page of results, how many there are in total, and the cursor of the next page.
+- `400`: `q` is missing, empty or longer than 100 characters, `limit` is not an integer, `after` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
 
 </details>
 

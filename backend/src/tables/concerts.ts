@@ -103,6 +103,13 @@ export interface ConcertDAO {
     findById(db: Database, id: number, includeBanned?: boolean): Promise<ConcertVO | null>;
 
     /**
+     * Finds the concerts with the given ids, in no particular order. Those that don't exist,
+     * or whose post is of a banned artist, are left out.
+     * @returns the list of concerts
+     */
+    findAllById(db: Database, ids: number[]): Promise<ConcertVO[]>;
+
+    /**
      * Lists the concerts that match the search, one page at a time.
      * A page after a concert that no longer exists is empty.
      * @returns the list of concerts

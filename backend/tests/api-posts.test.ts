@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { startApi } from "./utils/api.ts";
 import {
-    HUGO, MARCO, NEWCOMER, OSCAR, admin, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues,
+    HUGO, MARCO, NEWCOMER, OSCAR, admin, alto, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues,
     hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
@@ -81,6 +81,27 @@ describe("GET /posts", () => {
         expect(ids(await request("GET", "/posts?type=single&artists=hugo"))).toEqual([rock]);
     });
 
+    it("filters by the distance, start day and price of their dates, all met by the same date", async () => {
+        await givenWorld();
+        await givenVenues(alto);
+        const atEbro = { ...ebroConcert, minPrice: 20, maxPrice: 40 };
+        const atAlto = { ...ebroConcert, venue: 2, startTime: "2027-03-01T21:00:00", minPrice: 5, maxPrice: null };
+        const single = await givenPost(hugoPost, [atEbro]);
+        const tour = await givenPost(hugoPost, [atEbro, atAlto]);
+        const free = await givenPost(hugoPost, [{ ...atAlto, minPrice: null }]);
+
+        // ebro is in Zaragoza, alto about 66 km away
+        const nearEbro = "location=41.6488,-0.8891&max_distance=10000";
+        expect(ids(await request("GET", `/posts?${nearEbro}`))).toEqual([tour, single]);
+        expect(ids(await request("GET", "/posts?starts_after=2027-02-01"))).toEqual([free, tour]);
+        expect(ids(await request("GET", "/posts?starts_after=2027-01-15&starts_before=2027-01-15"))).toEqual([tour, single]);
+        expect(ids(await request("GET", "/posts?max_price=10"))).toEqual([tour]);
+        expect(ids(await request("GET", "/posts?min_price=30&max_price=50"))).toEqual([tour, single]);
+        // The tour has a date near ebro and another one in March, but not both at once
+        expect(ids(await request("GET", `/posts?${nearEbro}&starts_after=2027-02-01`))).toEqual([]);
+        expect(ids(await request("GET", `/posts?${nearEbro}&max_price=10`))).toEqual([]);
+    });
+
     it("hides the posts of banned artists, even from admins", async () => {
         await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
@@ -93,6 +114,7 @@ describe("GET /posts", () => {
         for (const query of [
             "limit=abc", "after=abc", "created_after=2026-02-30", "created_before=30-10-2026",
             "max_age_rating=adult", "type=album", "genres=a&genres=b",
+            "location=41,-0.8", "max_distance=1000", "starts_after=2027-13-01", "min_price=-1", "max_price=cheap",
         ]) {
             expect((await request("GET", `/posts?${query}`)).status, query).toBe(400);
         }

@@ -1,6 +1,7 @@
 import type { Database } from "../../../lib/database.ts";
 import type { LikedPostSearch, NewPost, PostDAO, PostDetails, PostFilter, PostSearch, PostVO } from "../../posts.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
+import { point } from "../../../utils/sql.ts";
 
 
 /** Columns of the "posts" table */
@@ -39,8 +40,11 @@ const LIKED = `likes liker JOIN posts ON posts.id = liker.post`;
 const LIKED_BY = `liker.username = $1 AND ${visible(false)}`;
 
 /**
- * The posts a filter matches, using the placeholders $1 to $6 (see `filterParams`).
- * Days are UTC: a post created on a day is created from its 00:00 until the next one.
+ * The posts a filter matches, using the placeholders $1 to $13 (see `filterParams`).
+ * Days of creation are UTC: a post created on a day is created from its 00:00 until the next one.
+ * The filters of the concerts ($7 to $13) are met by the same concert, which is only looked for when one is set.
+ * Its days are those of the venue, concerts without venue are never near a point, and those without prices
+ * never match a price: a concert costs from its cheapest ticket to its most expensive one.
  */
 const MATCHES =
     `($1::text[] IS NULL OR posts.owner = ANY($1)
@@ -51,11 +55,22 @@ const MATCHES =
      AND ($4::int IS NULL OR posts.age_rating IS NULL OR posts.age_rating <= $4)
      AND ($5::text[] IS NULL OR posts.genre = ANY($5))
      AND ($6::text IS NULL OR ($6 = 'tour') = ((SELECT count(*) FROM concerts c WHERE c.post = posts.id) > 1))
+     AND (($9::float8 IS NULL AND $10::date IS NULL AND $11::date IS NULL AND $12::int IS NULL AND $13::int IS NULL)
+          OR EXISTS (SELECT 1 FROM concerts c LEFT JOIN venues v ON v.id = c.venue
+                     WHERE c.post = posts.id
+                       AND ($9::float8 IS NULL OR ST_DWithin(v.coordinates, ${point("$7", "$8")}, $9))
+                       AND ($10::date IS NULL OR c.start_time >= $10::date)
+                       AND ($11::date IS NULL OR c.start_time < $11::date + 1)
+                       AND ($12::int IS NULL OR COALESCE(c.max_price, c.min_price) >= $12)
+                       AND ($13::int IS NULL OR COALESCE(c.min_price, c.max_price) <= $13)))
      AND ${visible(false)}`;
 
-/** The values of the placeholders $1 to $6 of `MATCHES` */
-const filterParams = (filter: PostFilter): unknown[] =>
-    [filter.artists, filter.createdFrom, filter.createdUntil, filter.maxAgeRating, filter.genres, filter.type];
+/** The values of the placeholders $1 to $13 of `MATCHES` */
+const filterParams = (filter: PostFilter): unknown[] => [
+    filter.artists, filter.createdFrom, filter.createdUntil, filter.maxAgeRating, filter.genres, filter.type,
+    filter.near?.center.latitude ?? null, filter.near?.center.longitude ?? null, filter.near?.maxDistance ?? null,
+    filter.startsFrom ?? null, filter.startsUntil ?? null, filter.minPrice ?? null, filter.maxPrice ?? null,
+];
 
 /** PostgreSQL implementation of `PostDAO`. */
 export class PgPostDAO implements PostDAO {
@@ -69,11 +84,19 @@ export class PgPostDAO implements PostDAO {
         );
     }
 
+    async findAllById(db: Database, ids: number[], viewer: string | null = null): Promise<PostDetails[]> {
+        if (ids.length === 0) return [];
+        return db.query<PostDetails>(
+            `SELECT ${DETAILS} FROM posts ${joinViewerLike(2)} WHERE posts.id = ANY($1::bigint[]) AND ${visible(false)}`,
+            [ids, viewer]
+        );
+    }
+
     async search(db: Database, search: PostSearch, viewer: string | null = null): Promise<PostDetails[]> {
         return db.query<PostDetails>(
-            `SELECT ${DETAILS} FROM posts ${joinViewerLike(9)}
-             WHERE ${MATCHES} AND ($7::bigint IS NULL OR posts.id < $7)
-             ORDER BY posts.id DESC LIMIT $8`,
+            `SELECT ${DETAILS} FROM posts ${joinViewerLike(16)}
+             WHERE ${MATCHES} AND ($14::bigint IS NULL OR posts.id < $14)
+             ORDER BY posts.id DESC LIMIT $15`,
             [...filterParams(search), search.after, search.limit, viewer]
         );
     }

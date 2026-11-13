@@ -11,6 +11,7 @@ import { MentionDAO } from "../../tables/mentions.ts";
 import { toGenres } from "../artists/helpers.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery } from "../pagination.ts";
 import { findMe, findViewer } from "../users/helpers.ts";
+import { parseNear } from "../venues/helpers.ts";
 import { readNewPost, toPostPage, toPostRes } from "./helpers.ts";
 import * as comments from "./id/comments.ts";
 import * as dates from "./id/dates.ts";
@@ -23,14 +24,30 @@ import * as report from "./id/report.ts";
 const TYPES = ["tour", "single"];
 
 /**
+ * A price parameter: a non-negative integer.
+ * @param name the name of the parameter, for the error
+ * @returns the price, or null if missing
+ * @throws HttpError 400 if it is not a non-negative integer
+ */
+function parsePrice(value: string | undefined, name: string): number | null {
+    if (value === undefined) return null;
+    const price = value.trim() === "" ? NaN : Number(value);
+    if (!Number.isInteger(price) || price < 0) throw new HttpError(BAD_REQUEST_400, `${name} must be a non-negative integer`);
+    return price;
+}
+
+/**
  * Lists posts, newest first, one page at a time (limit, after), filtered by artists, creation day
- * (created_after, created_before), age rating, genres and type. total counts the matches on every page.
+ * (created_after, created_before), age rating, genres and type, and by their dates: distance (location,
+ * max_distance), start day (starts_after, starts_before) and price (min_price, max_price), all of them
+ * met by the same date. total counts the matches on every page.
  * The posts of banned artists are hidden from everyone, admins included.
  * liked tells whether the user making the request likes each post.
  */
 export const GET: RequestHandler = async (req, res) => {
     const query = readQuery(req.query,
-        "limit", "after", "artists", "created_after", "created_before", "max_age_rating", "genres", "type");
+        "limit", "after", "artists", "created_after", "created_before", "max_age_rating", "genres", "type",
+        "location", "max_distance", "starts_after", "starts_before", "min_price", "max_price");
     const pageSize = parseLimit(query.limit);
     const afterId = parseAfterId(query.after);
 
@@ -47,6 +64,11 @@ export const GET: RequestHandler = async (req, res) => {
         maxAgeRating,
         genres: genres.length > 0 ? genres : null,
         type: (query.type ?? null) as PostFilter["type"],
+        near: parseNear(query.location, query.max_distance),
+        startsFrom: parseDay(query.starts_after, "starts_after"),
+        startsUntil: parseDay(query.starts_before, "starts_before"),
+        minPrice: parsePrice(query.min_price, "min_price"),
+        maxPrice: parsePrice(query.max_price, "max_price"),
     };
 
     const page = await Database.transaction(async db => {

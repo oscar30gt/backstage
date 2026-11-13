@@ -47,6 +47,14 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
+    async findAllByUsername(db: Database, usernames: string[]): Promise<UserVO[]> {
+        if (usernames.length === 0) return [];
+        return db.query<UserVO>(
+            `SELECT ${COLS} FROM users WHERE username = ANY($1::text[]) AND ${visible(false)}`,
+            [usernames]
+        );
+    }
+
     async search(db: Database, search: UserSearch, includeBanned = false): Promise<UserVO[]> {
         return db.query<UserVO>(
             `SELECT ${COLS} FROM users
