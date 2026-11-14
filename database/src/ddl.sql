@@ -16,25 +16,35 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
+-- Types
+-- ---------------------------------------------------------------------------
+
+-- URLs (avatars, banners, tickets): text of at most 512 characters. Shared by every URL column,
+-- so they all have the same limit. A violation reports the constraint url_length, not the column.
+CREATE DOMAIN url AS text CONSTRAINT url_length CHECK (char_length(VALUE) <= 512);
+
+-- ---------------------------------------------------------------------------
 -- Users and artists
 -- ---------------------------------------------------------------------------
 
 -- All app users, including artists.
 -- Authentication is handled via Supabase Auth, which generates a unique auth_id for each user.
 CREATE TABLE users (
-    username            text PRIMARY KEY, -- Immutable, lowercase, 3-30 letters/digits/underscores
+    username            text PRIMARY KEY, -- Immutable (no cascade needed)
     name                text NOT NULL,
-    avatar_url          text,
+    avatar_url          url,
     auth_id             uuid NOT NULL UNIQUE,
     settings            jsonb NOT NULL DEFAULT '{}'::jsonb,
     artist_request_date timestamptz,
     artist_request_pending boolean NOT NULL DEFAULT false,
     is_admin  boolean NOT NULL DEFAULT false,
     is_banned boolean NOT NULL DEFAULT false,
+
+    -- Usernames must be lowercase, 3-30 characters, and only contain letters, digits and underscores.
     CONSTRAINT users_username_format CHECK (username ~ '^[a-z0-9_]{3,30}$'),
-    CONSTRAINT users_name_length CHECK (char_length(name) <= 50),
-    CONSTRAINT users_avatar_url_length CHECK (char_length(avatar_url) <= 2048),
-    -- Settings are a JSON object of at most 4 KB, so a user cannot fill the database with them
+    -- Limit display names to 60 characters
+    CONSTRAINT users_name_length CHECK (char_length(name) <= 60),
+    -- Limit settings to 4 KB and ensure it is a JSON object.
     CONSTRAINT users_settings_size CHECK (jsonb_typeof(settings) = 'object' AND octet_length(settings::text) <= 4096),
     -- A pending request always has a date
     CONSTRAINT users_artist_request_pending CHECK (NOT artist_request_pending OR artist_request_date IS NOT NULL)
@@ -59,7 +69,7 @@ CREATE TABLE following (
 );
 
 -- --------------------------------------------------------------------------
--- Posts, venues and concerts
+-- Posts and concerts
 -- ---------------------------------------------------------------------------
 
 -- Posts created by artists. A post announces one concert (single) or several (tour).
@@ -68,7 +78,7 @@ CREATE TABLE posts (
     id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title            text NOT NULL,
     description      text,
-    banner_url       text,
+    banner_url       url,
     theme_color      text NOT NULL DEFAULT '#000000',
     genre            text,
     age_rating       smallint,
@@ -77,27 +87,27 @@ CREATE TABLE posts (
     creation_date    timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Places where concerts take place. Coordinates are stored as a
--- geography point so distances are computed in meters.
--- Ids are not generated: they come from the external API the venue is taken from.
-CREATE TABLE venues (
-    id          bigint PRIMARY KEY,
-    name        text NOT NULL,
-    coordinates geography(Point, 4326) NOT NULL
-);
-
--- Individual concert dates of a post (1:N). Deleting a venue keeps its concerts.
+-- Individual concert dates of a post (1:N). The venue is stored in the concert itself, as it comes
+-- from an external API (Photon), or is typed by the artist when the API doesn't have it.
+-- Coordinates are stored as a geography point so distances are computed in meters.
 CREATE TABLE concerts (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     post        bigint NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    venue       bigint REFERENCES venues(id) ON DELETE SET NULL,
     start_time  timestamp NOT NULL, -- Dates are relative to the venue's timezone so everyone sees the same time.
     end_time    timestamp,
     min_price   smallint,
     max_price   smallint,
-    tickets_url text,
+    tickets_url url,
+
+    -- Venue info
+    venue_name     text NOT NULL,          -- shown everywhere, required
+    venue_location geography(Point, 4326), -- null for custom venues: no map, never near a point
+    venue_meta     jsonb,                  -- display-only extras from the external API, e.g. {osmId, city, country}
+
     -- A concert cannot end before it starts
-    CONSTRAINT concerts_end_after_start CHECK (end_time IS NULL OR end_time >= start_time)
+    CONSTRAINT concerts_end_after_start CHECK (end_time IS NULL OR end_time >= start_time),
+    -- Limit venue_meta to 1 KB and ensure it is a JSON object.
+    CONSTRAINT concerts_venue_meta CHECK (venue_meta IS NULL OR (jsonb_typeof(venue_meta) = 'object' AND octet_length(venue_meta::text) <= 1024))
 );
 
 -- ---------------------------------------------------------------------------
@@ -177,20 +187,19 @@ CREATE TABLE wanna_go (
 -- only helps lookups by its first column, so the second column of each N:M table
 -- gets its own index. The rest support foreign key joins and frequent filters.
 
-CREATE INDEX idx_posts_owner             ON posts(owner);               -- findByOwner, findByArtist
-CREATE INDEX idx_posts_genre             ON posts(genre);               -- genres filter of posts
-CREATE INDEX idx_concerts_post           ON concerts(post);             -- findByPost, findSingle, findTours
-CREATE INDEX idx_concerts_venue          ON concerts(venue);            -- ON DELETE SET NULL of venues
-CREATE INDEX idx_comments_author         ON comments(author);           -- ON DELETE CASCADE of users
-CREATE INDEX idx_comments_post           ON comments(post);             -- comments of a post
-CREATE INDEX idx_comments_parent         ON comments(parent);           -- replies to a comment
-CREATE INDEX idx_likes_post              ON likes(post);                -- likes of a post, countByPost
-CREATE INDEX idx_mentions_artist         ON mentions(artist);           -- findByArtist, findByMentioned
+CREATE INDEX idx_posts_owner             ON posts(owner);
+CREATE INDEX idx_posts_genre             ON posts(genre);
+CREATE INDEX idx_concerts_post           ON concerts(post);
+CREATE INDEX idx_concerts_venue_location ON concerts USING GIST (venue_location);
+CREATE INDEX idx_comments_author         ON comments(author);
+CREATE INDEX idx_comments_post           ON comments(post);
+CREATE INDEX idx_comments_parent         ON comments(parent);
+CREATE INDEX idx_likes_post              ON likes(post);
+CREATE INDEX idx_mentions_artist         ON mentions(artist);
 CREATE INDEX idx_reports_reported_user   ON reports(reported_user);
 CREATE INDEX idx_reports_post            ON reports(post);
 CREATE INDEX idx_reports_comment         ON reports(comment);
 CREATE INDEX idx_reports_concert         ON reports(concert);
-CREATE INDEX idx_been_concert            ON been(concert);              -- attendees of a concert
-CREATE INDEX idx_wanna_go_concert        ON wanna_go(concert);          -- interested users of a concert
-CREATE INDEX idx_following_artist        ON following(artist);          -- followers of an artist
-CREATE INDEX idx_venues_coordinates      ON venues USING GIST(coordinates); -- spatial queries
+CREATE INDEX idx_been_concert            ON been(concert);
+CREATE INDEX idx_wanna_go_concert        ON wanna_go(concert);
+CREATE INDEX idx_following_artist        ON following(artist);

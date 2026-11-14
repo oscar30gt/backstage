@@ -12,7 +12,6 @@ import { useUserNames } from "@/hooks/useUserNames";
 import { type DateRes, type PostRes, type SearchResult, type UserRes } from "@/lib/api/types";
 import { Format } from "@/lib/format";
 import { PostCache } from "@/lib/postCache";
-import { VenueCache } from "@/lib/venueCache";
 
 // ---- Row ----
 
@@ -97,24 +96,21 @@ function PostResult({ post, onOpen }: { post: PostRes; onOpen: () => void }) {
 /** A date: the title of its post, its day and its venue, leading to its concert. */
 function DateResult({ date, onOpen }: { date: DateRes; onOpen: () => void }) {
 
-    // Of its post and venue, which come as ids, `undefined` while they load
+    // Of its post, which comes as an id, `undefined` while it loads
     const [title, setTitle] = useState<string>();
-    const [venue, setVenue] = useState<string | null>();
 
     useEffect(() => {
         let current = true;
         PostCache.load(date.post).then((post) => { if (current) setTitle(post?.title ?? "Concert"); });
-        if (date.venue === null) setVenue(null);
-        else VenueCache.load(date.venue).then((loaded) => { if (current) setVenue(loaded?.name ?? null); });
         return () => { current = false; };
-    }, [date.post, date.venue]);
+    }, [date.post]);
 
     const day = Format.day(date.startTime);
     return <ResultRow
         href={`/concert/${date.id}?postId=${date.post}`}
         picture={<span className="search-result-icon"><Icon icon={Calendar03Icon} /></span>}
         title={title ?? day}
-        detail={title === undefined ? "" : venue ? `${day} · ${venue}` : day}
+        detail={title === undefined ? "" : `${day} · ${date.venue.name}`}
         onOpen={onOpen}
     />;
 }

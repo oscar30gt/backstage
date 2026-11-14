@@ -1,4 +1,4 @@
-import { type CreatePostDateBody } from "@/lib/api/types";
+import { type CreatePostDateBody, type CreateVenueBody } from "@/lib/api/types";
 import { Format } from "@/lib/format";
 import { GENRES } from "@/lib/genres";
 
@@ -46,7 +46,7 @@ export interface PostDetails {
 export interface DraftVenue {
 
     /**
-     * Id of the venue in the backend.
+     * Id of the place it was picked from, to tell it apart among the options.
      */
     id: number;
 
@@ -59,6 +59,11 @@ export interface DraftVenue {
      * City it's in, when the search knows it.
      */
     city: string | null;
+
+    /**
+     * The venue as the backend takes it.
+     */
+    body: CreateVenueBody;
 }
 
 /**
@@ -203,7 +208,7 @@ export function datesError(dates: PostDates): string | null {
 /** The date as the backend takes it. Only for dates without `dateError`. */
 export function toDateBody(date: DateDraft): CreatePostDateBody {
     return {
-        venue: date.venue!.id,
+        venue: date.venue!.body,
         startTime: `${date.date}T${date.startTime}`,
         endTime: date.endTime ? `${date.date}T${date.endTime}` : null,
         minPrice: date.minPrice ? Number(date.minPrice) : null,

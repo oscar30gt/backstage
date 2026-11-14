@@ -97,7 +97,7 @@ export function FloatingPost({ postId, title, datesCount, source, width, childre
     const headingId = useId();
     // Going back to the page: `onClose` is called once it's there
     const [closing, setClosing] = useState(false);
-    const { dates, venues } = usePostDates(postId);
+    const { dates } = usePostDates(postId);
 
     useScrollLock();
 
@@ -170,11 +170,7 @@ export function FloatingPost({ postId, title, datesCount, source, width, childre
                         ? <Typography variant="caption">Couldn't load the dates.</Typography>
                         : dates === undefined
                             ? Array.from({ length: datesCount }, (_, i) => <FloatingPostDateSkeleton key={i} />)
-                            : dates.map((date) => <FloatingPostDate
-                                key={date.id}
-                                date={date}
-                                venue={date.venue === null ? undefined : venues[date.venue]}
-                            />)}
+                            : dates.map((date) => <FloatingPostDate key={date.id} date={date} />)}
                 </section>
             </div>
         </dialog>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { errorMessage } from "@/lib/errors";
-import { type Place, saveVenue, searchPlaces } from "@/lib/venues";
+import { type Place, searchPlaces, toVenue } from "@/lib/venues";
 
 import { type DraftVenue } from "../_utils/draft";
 
@@ -12,14 +12,14 @@ const DEBOUNCE_MS = 300;
 const MIN_CHARS = 3;
 
 /**
- * Hook that searches venues for a field: places matching what's typed, and saving the one picked.
+ * Hook that searches venues for a field: places matching what's typed, and the venue of the one picked.
  *
  * @returns
  * - `places`: results of the last search.
  * - `searching`: while a search is on its way.
- * - `error`: why the last search or save failed, empty if they didn't.
+ * - `error`: why the last search failed, empty if it didn't.
  * - `search`: looks up a text, a moment after the last call. Texts under `MIN_CHARS` aren't searched.
- * - `pick`: saves the place with that id as a venue, `null` if it couldn't be.
+ * - `pick`: the venue of the place with that id, `null` if it isn't among the results.
  *
  * @example
  * const venues = useVenueSearch();
@@ -65,17 +65,9 @@ export function useVenueSearch() {
         }, DEBOUNCE_MS);
     }
 
-    async function pick(id: number): Promise<DraftVenue | null> {
+    function pick(id: number): DraftVenue | null {
         const place = places.find((place) => place.id === id);
-        if (!place) return null;
-        setError("");
-        try {
-            const venue = await saveVenue(place);
-            return { id: venue.id, name: venue.name, city: place.city };
-        } catch (e) {
-            setError(errorMessage(e));
-            return null;
-        }
+        return place ? { id: place.id, name: place.name, city: place.city, body: toVenue(place) } : null;
     }
 
     return { places, searching, error, search, pick };

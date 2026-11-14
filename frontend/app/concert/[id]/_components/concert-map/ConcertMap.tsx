@@ -1,6 +1,6 @@
 import "./concertMap.css";
 
-import { type Concert } from "../../_hooks/useConcert";
+import { type LocationRes } from "@/lib/api/types";
 
 /**
  * Props for the `ConcertMap` component.
@@ -13,25 +13,20 @@ export interface ConcertMapProps {
     venueName: string;
 
     /**
-     * Address of the venue, searched when there's no `location`.
+     * Coordinates of the venue. Custom venues have none, and show no map.
      */
-    venueAddress: string;
-
-    /**
-     * Coordinates of the venue, `null` if they aren't known.
-     */
-    location: Concert["location"];
+    location: LocationRes;
 }
 
 /**
  * Google Maps around the venue of a concert.
  *
  * @example
- * <ConcertMap venueName={concert.venueName} venueAddress={concert.venueAddress} location={concert.location} />
+ * {concert.location && <ConcertMap venueName={concert.venueName} location={concert.location} />}
  */
-export function ConcertMap({ venueName, venueAddress, location }: ConcertMapProps) {
+export function ConcertMap({ venueName, location }: ConcertMapProps) {
 
-    const query = location ? `${location.lat},${location.lng}` : encodeURIComponent(`${venueName}, ${venueAddress}`);
+    const query = `${location.lat},${location.lng}`;
 
     return (
         <div className="concert-map">

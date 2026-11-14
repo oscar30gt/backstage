@@ -70,12 +70,12 @@ export interface Concert {
     venueName: string;
 
     /**
-     * Address of the venue, to find it on the map when there's no `location`.
+     * City and country of the venue, to find it on Google Maps when there's no `location`. Empty if they aren't known.
      */
     venueAddress: string;
 
     /**
-     * Coordinates of the venue, `null` if they aren't known.
+     * Coordinates of the venue, `null` for a custom venue: then there's no map.
      */
     location: { lat: number; lng: number } | null;
 
@@ -112,8 +112,8 @@ const orMissing = <T>(request: Promise<T>) => request.catch((e) => {
 });
 
 /**
- * Loads a concert: its date and its post (at once, when the post is known), and then its venue
- * and artist.
+ * Loads a concert: its date and its post (at once, when the post is known), and then its artist.
+ * The venue comes with the date.
  *
  * @param dateId id of the date.
  * @param postId id of its post, if known. Without it, or if it isn't the date's, the date's is loaded after it.
@@ -134,13 +134,13 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
     if (!post) return null;
 
     const owner = post.owner;
-    const [venue, artist, user] = await Promise.all([
-        date.venue ? orNull(API.getVenue(date.venue)).then((res) => res?.venue ?? null) : null,
+    const [artist, user] = await Promise.all([
         orNull(API.getArtist(owner)).then((res) => res?.artist ?? null),
         orNull(API.getUser(owner)).then((res) => res?.user ?? null),
     ]);
 
-    const venueName = venue?.name ?? "Venue TBA";
+    const { name: venueName, location, meta } = date.venue;
+
     return {
         id: date.id,
         title: post.title,
@@ -154,8 +154,8 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
         minPrice: date.minPrice,
         maxPrice: date.maxPrice,
         venueName,
-        venueAddress: venueName,
-        location: venue?.location ?? null,
+        venueAddress: [meta?.city, meta?.country].filter(Boolean).join(", "),
+        location,
         ticketsUrl: date.ticketsUrl,
         bannerUrl: post.bannerUrl,
         description: post.description?.trim() || "No additional description provided for this show.",

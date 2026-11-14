@@ -15,11 +15,6 @@ export interface FloatingPostDateProps {
      * The date shown.
      */
     date: DateRes;
-
-    /**
-     * Name of its venue, `undefined` while it isn't known.
-     */
-    venue: string | undefined;
 }
 
 /**
@@ -27,9 +22,9 @@ export interface FloatingPostDateProps {
  * tickets if there's anywhere. Past ones are dimmed. Styled in floatingPost.css.
  *
  * @example
- * <FloatingPostDate date={date} venue={venues[date.venue]} />
+ * <FloatingPostDate date={date} />
  */
-export function FloatingPostDate({ date, venue }: FloatingPostDateProps) {
+export function FloatingPostDate({ date }: FloatingPostDateProps) {
 
     const past = new Date(date.startTime).getTime() < Date.now();
 
@@ -37,7 +32,7 @@ export function FloatingPostDate({ date, venue }: FloatingPostDateProps) {
         <div className="floating-post-date" data-past={past || undefined}>
             <Link href={`/concert/${date.id}?postId=${date.post}`}>
                 <Typography variant="subtitle" bold>{Format.day(date.startTime)}</Typography>
-                <Typography variant="body">{date.venue === null ? "Venue to be announced" : venue ?? ""}</Typography>
+                <Typography variant="body">{date.venue.name}</Typography>
             </Link>
             {date.ticketsUrl && <Button label="Buy Tickets" href={date.ticketsUrl} target="_blank" size="small" />}
         </div>

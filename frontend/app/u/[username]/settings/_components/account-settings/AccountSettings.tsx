@@ -20,7 +20,7 @@ import { useAuthUser } from "../../_hooks/useAuthUser";
 // ---- Name ----
 
 /** Longest name the backend accepts. */
-const MAX_NAME_LENGTH = 50;
+const MAX_NAME_LENGTH = 60;
 
 /**
  * Props for the `NameForm` component.

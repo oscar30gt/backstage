@@ -191,7 +191,7 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
 
     const follow = useFollowArtist(profile.username, loggedIn, artist.followers);
     const posts = useArtistPosts(profile.username);
-    const { dates, venues } = useUpcomingDates(posts);
+    const { dates } = useUpcomingDates(posts);
     useScrollTint(profile.avatarUrl);
 
     return (
@@ -206,8 +206,8 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
             <main>
                 <ProfileIdentity user={profile} followers={follow.followers} />
                 <FormError message={follow.error} className="artist-follow-error" />
-                <CloseToYou dates={dates} venues={venues} city={artist.city} />
-                <NextDates dates={dates} venues={venues} city={artist.city} />
+                <CloseToYou dates={dates} />
+                <NextDates dates={dates} />
                 <AboutArtist name={profile.name} biography={artist.biography} />
                 <section className="artist-section" aria-labelledby="latest-posts-heading">
                     <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>

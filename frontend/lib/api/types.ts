@@ -113,14 +113,31 @@ export type LocationRes = {
 };
 
 /**
- * A place where concerts take place.
+ * Display-only extras of a venue, as this app saves them from Photon. The backend keeps any JSON
+ * object of at most 1 KB, so every field may be missing.
  */
-export type VenueRes = {
+export type VenueMeta = {
 
     /**
-     * Its id in the external API it is taken from.
+     * Its OpenStreetMap id.
      */
-    id: number;
+    osmId?: number;
+
+    /**
+     * City it's in, `null` when Photon doesn't know it.
+     */
+    city?: string | null;
+
+    /**
+     * Country it's in, `null` when Photon doesn't know it.
+     */
+    country?: string | null;
+};
+
+/**
+ * The place where a date takes place, stored with the date itself.
+ */
+export type VenueRes = {
 
     /**
      * Name of the place.
@@ -128,9 +145,14 @@ export type VenueRes = {
     name: string;
 
     /**
-     * Where it is.
+     * Where it is, `null` for a custom venue (typed by the artist): no map, never near a point.
      */
-    location: LocationRes;
+    location: LocationRes | null;
+
+    /**
+     * Extras saved with it, `null` if none.
+     */
+    meta: VenueMeta | null;
 };
 
 /**
@@ -230,9 +252,9 @@ export type DateRes = {
     post: number;
 
     /**
-     * Id of its venue, or `null` if the venue was deleted.
+     * Where it takes place.
      */
-    venue: number | null;
+    venue: VenueRes;
 
     /**
      * Local time of the venue, without time zone, e.g. `2024-07-30T21:00:00`.
@@ -471,12 +493,12 @@ export type SignUpBody = {
     username: string;
 
     /**
-     * Up to 50 characters.
+     * Up to 60 characters.
      */
     name: string;
 
     /**
-     * Up to 2048 characters, or `null` (the default) for none.
+     * Up to 512 characters, or `null` (the default) for none.
      */
     avatarUrl?: string | null;
 };
@@ -536,12 +558,12 @@ export type GetMyProfileResponse = {
 export type EditMyProfileBody = {
 
     /**
-     * New display name, up to 50 characters.
+     * New display name, up to 60 characters.
      */
     name?: string;
 
     /**
-     * New picture URL, up to 2048 characters, or `null` to remove it.
+     * New picture URL, up to 512 characters, or `null` to remove it.
      */
     avatarUrl?: string | null;
 };
@@ -771,64 +793,6 @@ export type GetFollowersQuery = PageQuery<string>;
 /** Response of `API.getFollowers`: the artist gets a page of its followers, anyone else only how many. */
 export type GetFollowersResponse = Page<"followers", UserRes, string> | Count;
 
-// ---- Venues ----
-
-/** Query of `API.listVenues`. */
-export type ListVenuesQuery = PageQuery<number> & {
-
-    /** Point to search around. Send it with `max_distance`. */
-    location?: Coordinates;
-
-    /** How far from `location`, in meters. Send it with `location`. */
-    max_distance?: number;
-};
-
-/** Response of `API.listVenues`. */
-export type ListVenuesResponse = Page<"venues", VenueRes, number>;
-
-/**
- * Body of `API.createVenue`.
- */
-export type CreateVenueBody = {
-
-    /**
-     * Positive integer, its id in the external API.
-     */
-    id: number;
-
-    /**
-     * Name of the place.
-     */
-    name: string;
-
-    /**
-     * `lat` from -90 to 90, `lng` from -180 to 180.
-     */
-    location: LocationRes;
-};
-
-/**
- * Response of `API.createVenue`.
- */
-export type CreateVenueResponse = {
-
-    /**
-     * The new venue.
-     */
-    venue: VenueRes;
-};
-
-/**
- * Response of `API.getVenue`.
- */
-export type GetVenueResponse = {
-
-    /**
-     * The venue.
-     */
-    venue: VenueRes;
-};
-
 // ---- Posts ----
 
 /** Query of `API.listPosts`. */
@@ -877,14 +841,35 @@ export type ListPostsQuery = PageQuery<number> & {
 export type ListPostsResponse = Page<"posts", PostRes, number>;
 
 /**
+ * The venue of a date of a new post, in `CreatePostDateBody`.
+ */
+export type CreateVenueBody = {
+
+    /**
+     * Name of the place, up to 200 characters.
+     */
+    name: string;
+
+    /**
+     * `lat` from -90 to 90, `lng` from -180 to 180, or `null` (the default) for a custom venue.
+     */
+    location?: LocationRes | null;
+
+    /**
+     * A JSON object of at most 1 KB, or `null` (the default).
+     */
+    meta?: VenueMeta | null;
+};
+
+/**
  * A date of a new post, in `CreatePostBody`.
  */
 export type CreatePostDateBody = {
 
     /**
-     * Id of an existing venue.
+     * Where it takes place: `name` up to 200 characters, `location` and `meta` (up to 1 KB) optional.
      */
-    venue: number;
+    venue: CreateVenueBody;
 
     /**
      * `YYYY-MM-DDTHH:MM[:SS]`, local time of the venue.
@@ -907,7 +892,7 @@ export type CreatePostDateBody = {
     maxPrice?: number | null;
 
     /**
-     * Up to 2048 characters, or `null`.
+     * Up to 512 characters, or `null`.
      */
     ticketsUrl?: string | null;
 };
@@ -938,7 +923,7 @@ export type CreatePostBody = {
     description?: string | null;
 
     /**
-     * Up to 2048 characters, or `null`.
+     * Up to 512 characters, or `null`.
      */
     bannerUrl?: string | null;
 
@@ -989,9 +974,6 @@ export type GetPostResponse = {
 
 /** Query of `API.listDates`. */
 export type ListDatesQuery = PageQuery<number> & {
-
-    /** Only dates at this venue. */
-    venue?: number;
 
     /** Point to search around. Send it with `max_distance`. */
     location?: Coordinates;

@@ -9,16 +9,15 @@ import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
 import { Format } from "@/lib/format";
 
-import { venueName } from "../../_utils/dates";
 import { type NextDatesProps } from "../next-dates/NextDates";
 
 /**
  * The soonest date of an artist, highlighted. Nothing if there are none.
  *
  * @example
- * <CloseToYou dates={dates} venues={venues} city={artist.city} />
+ * <CloseToYou dates={dates} />
  */
-export function CloseToYou({ dates, venues, city }: NextDatesProps) {
+export function CloseToYou({ dates }: NextDatesProps) {
 
     if (dates === undefined) return <section className="close-to-you" aria-busy="true" aria-label="Loading the closest date">
         <div>
@@ -37,7 +36,7 @@ export function CloseToYou({ dates, venues, city }: NextDatesProps) {
             <Link href={`/concert/${date.id}?postId=${date.post}`}>
                 <Typography variant="caption" className="close-to-you-kicker">CLOSE TO YOU</Typography>
                 <Typography variant="subtitle" className="close-to-you-date">{Format.day(date.startTime)}</Typography>
-                <Typography variant="caption" className="close-to-you-venue">{venueName(date, venues, city)}</Typography>
+                <Typography variant="caption" className="close-to-you-venue">{date.venue.name}</Typography>
             </Link>
             {date.ticketsUrl && <Button label="Buy Tickets" href={date.ticketsUrl} target="_blank" size="small" />}
         </section>

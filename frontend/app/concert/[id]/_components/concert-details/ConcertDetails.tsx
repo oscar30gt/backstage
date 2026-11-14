@@ -42,7 +42,7 @@ function timeLabel(start: string, end: string | null) {
  */
 function mapsUrl({ venueName, venueAddress, location }: Concert) {
 
-    const query = location ? `${location.lat},${location.lng}` : `${venueName}, ${venueAddress}`;
+    const query = location ? `${location.lat},${location.lng}` : [venueName, venueAddress].filter(Boolean).join(", ");
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 

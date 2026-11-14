@@ -187,28 +187,6 @@ export class API {
         return request<T.GetFollowersResponse>("GET", `/artists/${param(username)}/followers`, { auth: "optional", query });
     }
 
-    // ---- Venues ----
-
-    /** `GET /api/venues`: one page of venues, sorted by name. */
-    static listVenues(query: T.ListVenuesQuery = {}) {
-        return request<T.ListVenuesResponse>("GET", "/venues", { query });
-    }
-
-    /** `POST /api/venues` 🔑: creates a venue, with its id in the external API. */
-    static createVenue(body: T.CreateVenueBody) {
-        return request<T.CreateVenueResponse>("POST", "/venues", { auth: "required", body });
-    }
-
-    /** `GET /api/venues/:id`: a venue. */
-    static getVenue(id: number) {
-        return request<T.GetVenueResponse>("GET", `/venues/${param(id)}`);
-    }
-
-    /** `DELETE /api/venues/:id` 🛡️: deletes a venue. Its dates are kept, without venue. */
-    static deleteVenue(id: number) {
-        return request<void>("DELETE", `/venues/${param(id)}`, { auth: "required" });
-    }
-
     // ---- Posts ----
 
     /** `GET /api/posts`: one page of posts, newest first. */

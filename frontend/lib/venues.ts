@@ -1,5 +1,4 @@
-import { API, ApiError } from "./api/endpoints";
-import { type VenueRes } from "./api/types";
+import { type CreateVenueBody } from "./api/types";
 import { PHOTON_URL } from "./geocoding";
 
 /**
@@ -8,7 +7,7 @@ import { PHOTON_URL } from "./geocoding";
 export interface Place {
 
     /**
-     * Its OpenStreetMap id, also the id of the venue once saved.
+     * Its OpenStreetMap id, saved in the meta of the venue.
      */
     id: number;
 
@@ -21,6 +20,11 @@ export interface Place {
      * City it's in, `null` when Photon doesn't know it.
      */
     city: string | null;
+
+    /**
+     * Country it's in, `null` when Photon doesn't know it.
+     */
+    country: string | null;
 
     /**
      * Latitude.
@@ -89,6 +93,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
             id: place.osm_id,
             name: place.name,
             city,
+            country: place.country ?? null,
             lat: geometry.coordinates[1],
             lng: geometry.coordinates[0],
             label: where ? `${place.name}, ${where}` : place.name,
@@ -97,15 +102,13 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
 }
 
 /**
- * The venue of a place: saved now, or the one already saved if someone did before.
+ * The venue of a date at a place, as the backend takes it: its name, where it is and the extras
+ * shown with it.
  */
-export async function saveVenue(place: Place): Promise<VenueRes> {
-    try {
-        const { venue } = await API.createVenue({ id: place.id, name: place.name, location: { lat: place.lat, lng: place.lng } });
-        return venue;
-    } catch (e) {
-        if (!(e instanceof ApiError && e.status === 409)) throw e;
-        const { venue } = await API.getVenue(place.id);
-        return venue;
-    }
+export function toVenue(place: Place): CreateVenueBody {
+    return {
+        name: place.name,
+        location: { lat: place.lat, lng: place.lng },
+        meta: { osmId: place.id, city: place.city, country: place.country },
+    };
 }

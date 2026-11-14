@@ -40,9 +40,9 @@ export function DateFields({ date, onChange }: DateFieldsProps) {
             .map((place) => ({ value: String(place.id), label: place.label })),
     ];
 
-    /** Saves the picked place as a venue, then sets it. */
-    async function pickVenue(id: string) {
-        const venue = await venues.pick(Number(id));
+    /** Sets the venue of the picked place. */
+    function pickVenue(id: string) {
+        const venue = venues.pick(Number(id));
         if (venue) onChange({ venue });
     }
 
