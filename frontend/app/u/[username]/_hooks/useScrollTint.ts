@@ -8,7 +8,8 @@ const MAX_BLACK = 50;
 /**
  * Hook that tints the page background with a picture's theme color (`themeColor`), and darkens
  * it as the page scrolls: the plain color at the top, mixed with `MAX_BLACK`% black once
- * scrolled one screen height down.
+ * scrolled one screen height down. The color is also set on the body as
+ * `--backstage-page-background`, for what has to blend into it (e.g. a fade).
  *
  * Without a picture, or until its color is read (or if it can't be), the background stays as
  * it is. It's put back when the component unmounts.
@@ -41,7 +42,9 @@ export function useScrollTint(pictureUrl: string | null | undefined) {
         function paint() {
             frame = 0;
             const black = Math.min(window.scrollY / window.innerHeight, 1) * MAX_BLACK;
-            body.style.backgroundColor = `color-mix(in srgb, ${color}, black ${black.toFixed(1)}%)`;
+            const tint = `color-mix(in srgb, ${color}, black ${black.toFixed(1)}%)`;
+            body.style.backgroundColor = tint;
+            body.style.setProperty("--backstage-page-background", tint);
         }
         function schedule() {
             if (!frame) frame = requestAnimationFrame(paint);
@@ -56,6 +59,7 @@ export function useScrollTint(pictureUrl: string | null | undefined) {
             window.removeEventListener("resize", schedule);
             cancelAnimationFrame(frame);
             body.style.backgroundColor = "";
+            body.style.removeProperty("--backstage-page-background");
         };
     }, [color]);
 }
