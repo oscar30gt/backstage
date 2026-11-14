@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { startApi } from "./utils/api.ts";
 import {
-    OSCAR, admin, alto, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues, hugo, hugoArtist, hugoPost, marco, marcoArtist,
+    OSCAR, admin, alto, ebroConcert, givenArtists, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, plaza,
 } from "./utils/sample-data.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
@@ -12,16 +12,18 @@ vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 useTestDatabase(import.meta.url);
 const request = startApi();
 
-/** hugo and marco as artists, and the venues ebro and alto */
+/** hugo and marco as artists */
 async function givenWorld(): Promise<void> {
     await givenUsers(hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
-    await givenVenues(ebro, alto);
 }
+
+/** What the API should answer about the venue ebro */
+const ebroVenue = { name: "Sala del Ebro", location: { lat: 41.6488, lng: -0.8891 }, meta: { osmId: 1, city: "Zaragoza", country: "Spain" } };
 
 /** What the API should answer about a date made from ebroConcert */
 const ebroDate = (id: number, post: number) => ({
-    id, post, venue: 1, startTime: "2027-01-15T21:00:00", endTime: null, minPrice: null, maxPrice: null, ticketsUrl: null,
+    id, post, venue: ebroVenue, startTime: "2027-01-15T21:00:00", endTime: null, minPrice: null, maxPrice: null, ticketsUrl: null,
 });
 
 const ids = (res: { body: { dates: { id: number }[] } }) => res.body.dates.map(d => d.id);
@@ -46,27 +48,26 @@ describe("GET /dates", () => {
         expect([ids(second), second.body.total, second.body.nextCursor]).toEqual([[2], 2, null]);
     });
 
-    it("filters by venue, distance and start day", async () => {
+    it("filters by distance and start day, leaving custom venues out of the distance filter", async () => {
         await givenWorld();
-        await givenPost(hugoPost, [ebroConcert, { ...ebroConcert, venue: 2, startTime: "2027-01-16T20:00:00" }]);
-        expect(ids(await request("GET", "/dates?venue=2"))).toEqual([2]);
+        await givenPost(hugoPost, [ebroConcert, { ...ebroConcert, venue: alto, startTime: "2027-01-16T20:00:00" }, { ...ebroConcert, venue: plaza }]);
         expect(ids(await request("GET", "/dates?location=41.6488,-0.8891&max_distance=1000"))).toEqual([1]);
+        expect(ids(await request("GET", "/dates?location=41.6488,-0.8891&max_distance=10000000"))).toEqual([1, 2]);
         expect(ids(await request("GET", "/dates?starts_after=2027-01-16"))).toEqual([2]);
-        expect(ids(await request("GET", "/dates?starts_before=2027-01-15"))).toEqual([1]);
+        expect(ids(await request("GET", "/dates?starts_before=2027-01-15"))).toEqual([1, 3]);
     });
 
     it("hides the dates of the posts of banned artists, even from admins", async () => {
         await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         await givenPost(hugoPost);
         expect((await request("GET", "/dates", { token: OSCAR })).body).toEqual({ dates: [], total: 0, nextCursor: null });
     });
 
     it("answers 400 if a parameter is not valid, or one is repeated", async () => {
         for (const query of [
-            "limit=abc", "after=abc", "venue=abc", "venue=0", "location=41,0", "max_distance=10",
-            "starts_after=2027-02-30", "starts_before=tomorrow", "venue=1&venue=2",
+            "limit=abc", "after=abc", "location=41,0", "max_distance=10",
+            "starts_after=2027-02-30", "starts_before=tomorrow", "limit=1&limit=2",
         ]) {
             expect((await request("GET", `/dates?${query}`)).status, query).toBe(400);
         }
@@ -75,20 +76,17 @@ describe("GET /dates", () => {
 
 describe("GET /dates/:id", () => {
 
-    it("returns the date, with the id of its venue, or null once the venue is deleted", async () => {
-        await givenUsers(admin, hugo);
+    it("returns the date, with its venue, and a custom venue without location nor meta", async () => {
+        await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
-        const post = await givenPost(hugoPost);
+        const post = await givenPost(hugoPost, [ebroConcert, { ...ebroConcert, venue: plaza }]);
         expect(await request("GET", "/dates/1")).toEqual({ status: 200, body: { date: ebroDate(1, post) } });
-        await request("DELETE", "/venues/1", { token: OSCAR });
-        expect((await request("GET", "/dates/1")).body).toEqual({ date: { ...ebroDate(1, post), venue: null } });
+        expect((await request("GET", "/dates/2")).body).toEqual({ date: { ...ebroDate(2, post), venue: { name: "Bar de la plaza", location: null, meta: null } } });
     });
 
     it("answers 404 if there is no such date, the id is not valid, or its artist is banned", async () => {
         await givenUsers({ ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         await givenPost(hugoPost);
         for (const path of ["/dates/1", "/dates/9", "/dates/abc"]) {
             expect(await request("GET", path), path).toEqual({ status: 404, body: { error: "Date not found" } });
@@ -98,7 +96,6 @@ describe("GET /dates/:id", () => {
     it("finds the dates of banned artists for admins", async () => {
         await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         const post = await givenPost(hugoPost);
         expect(await request("GET", "/dates/1", { token: OSCAR })).toEqual({ status: 200, body: { date: ebroDate(1, post) } });
     });
@@ -124,7 +121,6 @@ describe("GET /posts/:id/dates", () => {
     it("answers 404 if there is no such post, or its artist is banned", async () => {
         await givenUsers({ ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         const post = await givenPost(hugoPost);
         for (const path of [`/posts/${post}/dates`, "/posts/9/dates", "/posts/abc/dates"]) {
             expect(await request("GET", path), path).toEqual({ status: 404, body: { error: "Post not found" } });

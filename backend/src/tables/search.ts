@@ -1,6 +1,6 @@
 import type { Database } from "../lib/database.ts";
 import { PgSearchDAO } from "./impl/postgres/search.ts";
-import type { Coordinates } from "./venues.ts";
+import type { Coordinates } from "./concerts.ts";
 
 
 // -------- Search ---------------------------------------------------------------------

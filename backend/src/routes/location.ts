@@ -1,9 +1,8 @@
-// Helpers shared by the routes under /api/venues. Not a route: it only converts, validates and finds venues.
+// Helpers for the routes that show or take locations. Not a route: it only converts and validates points.
+// A point is shown and taken as { lat, lng } in bodies, and as lat,lng in queries.
 
-import type { Database } from "../../lib/database.ts";
-import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { VenueDAO, type Coordinates, type VenueVO } from "../../tables/venues.ts";
-import { parseId } from "../pagination.ts";
+import { BAD_REQUEST_400, HttpError } from "../middleware/errors.ts";
+import type { Coordinates } from "../tables/concerts.ts";
 
 
 // -------- Responses ------------------------------------------------------------------
@@ -18,19 +17,10 @@ export type LocationRes = {
 };
 
 /**
- * What the API shows of a venue.
+ * Converts Coordinates to what the API shows of a point.
  */
-export type VenueRes = {
-    id: number;
-    name: string;
-    location: LocationRes;
-};
-
-/**
- * Converts a VenueVO to what the API shows of a venue.
- */
-export function toVenueRes({ id, name, coordinates }: VenueVO): VenueRes {
-    return { id, name, location: { lat: coordinates.latitude, lng: coordinates.longitude } };
+export function toLocationRes({ latitude, longitude }: Coordinates): LocationRes {
+    return { lat: latitude, lng: longitude };
 }
 
 // -------- Validation -----------------------------------------------------------------
@@ -43,11 +33,12 @@ const isLocation = (lat: unknown, lng: unknown): boolean =>
 
 /**
  * Reads a location sent in a body, as `{ "lat": number, "lng": number }`.
+ * @param field name of the field in the error message
  * @throws HttpError 400 if it is not one
  */
-export function readLocation(value: unknown): Coordinates {
+export function readLocation(value: unknown, field = "location"): Coordinates {
     const { lat, lng } = (typeof value === "object" && value !== null ? value : {}) as { lat?: unknown; lng?: unknown };
-    if (!isLocation(lat, lng)) throw new HttpError(BAD_REQUEST_400, "location must be { lat, lng }, with lat from -90 to 90 and lng from -180 to 180");
+    if (!isLocation(lat, lng)) throw new HttpError(BAD_REQUEST_400, `${field} must be { lat, lng }, with lat from -90 to 90 and lng from -180 to 180`);
     return { latitude: lat as number, longitude: lng as number };
 }
 
@@ -68,17 +59,4 @@ export function parseNear(location: string | undefined, maxDistance: string | un
     if (!(distance >= 0) || !Number.isFinite(distance)) throw new HttpError(BAD_REQUEST_400, "max_distance must be a non-negative number of meters");
 
     return { center: { latitude: lat, longitude: lng }, maxDistance: distance };
-}
-
-// -------- Venues of the request ------------------------------------------------------
-
-/**
- * The venue in the path. Used by the routes under /api/venues/:id.
- * @throws HttpError 404 if there is no such venue, or the id is not a positive integer
- */
-export async function findVenue(db: Database, id: string): Promise<VenueVO> {
-    const venueId = parseId(id);
-    const venue = venueId === null ? null : await VenueDAO.findById(db, venueId);
-    if (!venue) throw new HttpError(NOT_FOUND_404, "Venue not found");
-    return venue;
 }

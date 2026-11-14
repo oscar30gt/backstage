@@ -15,8 +15,8 @@ import { PgUserDAO } from "./impl/postgres/users.ts";
  * | Column                 | Type        | Constraints                  |
  * | ---------------------- | ----------- | ---------------------------- |
  * | username               | text        | Primary                      |
- * | name                   | text        | Up to 50 chars               |
- * | avatar_url             | text        | Nullable, up to 2048 chars   |
+ * | name                   | text        | Up to 60 chars               |
+ * | avatar_url             | url         | Nullable, up to 512 chars    |
  * | auth_id                | uuid        | Unique                       |
  * | settings               | jsonb       | Default {}, object up to 4KB |
  * | artist_request_date    | timestamptz | Nullable, set if pending     |

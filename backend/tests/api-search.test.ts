@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { startApi } from "./utils/api.ts";
 import {
-    OSCAR, alto, ebro, ebroConcert, givenArtists, givenFollows, givenPost, givenUsers, givenVenues,
-    hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
+    OSCAR, alto, ebroConcert, givenArtists, givenFollows, givenPost, givenUsers,
+    hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar, plaza,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { UserDAO } from "../src/tables/users.ts";
@@ -15,11 +15,10 @@ vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 useTestDatabase(import.meta.url);
 const request = startApi();
 
-/** oscar as a fan, hugo and marco as artists, and the venues ebro and alto */
+/** oscar as a fan, hugo and marco as artists */
 async function givenWorld(): Promise<void> {
     await givenUsers(oscar, hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
-    await givenVenues(ebro, alto);
 }
 
 type Result = { type: string; user?: { username: string }; post?: { id: number }; date?: { id: number } };
@@ -65,13 +64,13 @@ describe("GET /search", () => {
     it("finds the upcoming dates around a point, the closest first, only with a distance", async () => {
         await givenWorld();
         const past = { ...ebroConcert, startTime: "2020-01-15T21:00:00" };
-        // Dates 1 (past), 2 (at ebro) and 3 (at alto, about 66 km away)
-        await givenPost({ ...hugoPost, title: "Gira" }, [past, ebroConcert, { ...ebroConcert, venue: 2 }]);
+        // Dates 1 (past), 2 (at ebro), 3 (at alto, about 66 km away) and 4 (at a custom venue, never near)
+        await givenPost({ ...hugoPost, title: "Gira" }, [past, ebroConcert, { ...ebroConcert, venue: alto }, { ...ebroConcert, venue: plaza }]);
         const atEbro = "location=41.6488,-0.8891";
 
         const res = await request("GET", `/search?q=zaragoza&${atEbro}&max_distance=100000`);
         expect(keys(res)).toEqual(["date 2", "date 3"]);
-        expect(res.body.results[0]).toEqual({ type: "date", date: expect.objectContaining({ id: 2, venue: 1, startTime: "2027-01-15T21:00:00" }) });
+        expect(res.body.results[0]).toEqual({ type: "date", date: expect.objectContaining({ id: 2, venue: expect.objectContaining({ name: "Sala del Ebro" }), startTime: "2027-01-15T21:00:00" }) });
         expect(keys(await request("GET", `/search?q=zaragoza&${atEbro}&max_distance=10000`))).toEqual(["date 2"]);
         expect(keys(await request("GET", "/search?q=zaragoza"))).toEqual([]);
     });

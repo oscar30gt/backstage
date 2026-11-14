@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { startApi } from "./utils/api.ts";
 import {
-    HUGO, MARCO, NEWCOMER, OSCAR, admin, alto, ebro, ebroConcert, givenArtists, givenPost, givenUsers, givenVenues,
+    HUGO, MARCO, NEWCOMER, OSCAR, admin, alto, ebroConcert, givenArtists, givenPost, givenUsers,
     hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
@@ -15,11 +15,10 @@ vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 const testDb = useTestDatabase(import.meta.url);
 const request = startApi();
 
-/** oscar as a fan, hugo and marco as artists, and the venue ebro */
+/** oscar as a fan, hugo and marco as artists */
 async function givenWorld(): Promise<void> {
     await givenUsers(oscar, hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
-    await givenVenues(ebro);
 }
 
 /** What the API should answer about hugoPost, with the given id and date ids (by default, one date with the id of the post) */
@@ -83,9 +82,8 @@ describe("GET /posts", () => {
 
     it("filters by the distance, start day and price of their dates, all met by the same date", async () => {
         await givenWorld();
-        await givenVenues(alto);
         const atEbro = { ...ebroConcert, minPrice: 20, maxPrice: 40 };
-        const atAlto = { ...ebroConcert, venue: 2, startTime: "2027-03-01T21:00:00", minPrice: 5, maxPrice: null };
+        const atAlto = { ...ebroConcert, venue: alto, startTime: "2027-03-01T21:00:00", minPrice: 5, maxPrice: null };
         const single = await givenPost(hugoPost, [atEbro]);
         const tour = await givenPost(hugoPost, [atEbro, atAlto]);
         const free = await givenPost(hugoPost, [{ ...atAlto, minPrice: null }]);
@@ -105,7 +103,6 @@ describe("GET /posts", () => {
     it("hides the posts of banned artists, even from admins", async () => {
         await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         await givenPost(hugoPost);
         expect((await request("GET", "/posts", { token: OSCAR })).body).toEqual({ posts: [], total: 0, nextCursor: null });
     });
@@ -123,12 +120,15 @@ describe("GET /posts", () => {
 
 describe("POST /posts", () => {
 
+    /** The venue ebro, as the API takes it */
+    const venue = { name: "Sala del Ebro", location: { lat: 41.6488, lng: -0.8891 }, meta: { osmId: 1, city: "Zaragoza", country: "Spain" } };
+
     const body = {
         title: "Gira de otoño", description: "Two dates across Aragón.", bannerUrl: "https://example.com/gira.png",
         themeColor: "#1a2b3c", genre: " Indie ", ageRating: 16, commentsEnabled: false, mentions: ["marco"],
         dates: [
-            { venue: 1, startTime: "2027-03-08T20:00:00Z", endTime: "2027-03-08T22:00", minPrice: 15, maxPrice: 30, ticketsUrl: "https://example.com/t" },
-            { venue: 1, startTime: "2027-03-01T20:00:00" },
+            { venue, startTime: "2027-03-08T20:00:00Z", endTime: "2027-03-08T22:00", minPrice: 15, maxPrice: 30, ticketsUrl: "https://example.com/t" },
+            { venue: { name: "Bar de la plaza" }, startTime: "2027-03-01T20:00:00" },
         ],
     };
 
@@ -142,6 +142,9 @@ describe("POST /posts", () => {
         };
         expect(res).toEqual({ status: 201, body: { post } });
         expect((await request("GET", "/posts/1")).body).toEqual({ post });
+        expect((await request("GET", "/dates/1")).body.date.venue).toEqual(venue);
+        // A custom venue, without location nor meta
+        expect((await request("GET", "/dates/2")).body.date.venue).toEqual({ name: "Bar de la plaza", location: null, meta: null });
 
         // The time zone is dropped: times are the local time of the venue
         const { rows } = await testDb.admin.query(`SELECT to_char(start_time, 'YYYY-MM-DD HH24:MI') AS start FROM sisinf_dev.concerts WHERE id = 1`);
@@ -150,7 +153,7 @@ describe("POST /posts", () => {
 
     it("fills the optional fields with their defaults", async () => {
         await givenWorld();
-        const res = await request("POST", "/posts", { token: HUGO, body: { title: "Hugo en directo", themeColor: "#000000", dates: [{ venue: 1, startTime: "2027-01-15T21:00" }] } });
+        const res = await request("POST", "/posts", { token: HUGO, body: { title: "Hugo en directo", themeColor: "#000000", dates: [{ venue, startTime: "2027-01-15T21:00" }] } });
         expect(res).toEqual({ status: 201, body: { post: hugoPostRes(1) } });
     });
 
@@ -158,15 +161,20 @@ describe("POST /posts", () => {
         await givenWorld();
         const date = body.dates[1];
         for (const changes of [
-            { title: undefined }, { title: "" }, { description: "" }, { bannerUrl: "x".repeat(2049) }, { themeColor: "black" },
+            { title: undefined }, { title: "" }, { description: "" }, { bannerUrl: "x".repeat(513) }, { themeColor: "black" },
             { themeColor: "#12345" }, { genre: 5 }, { ageRating: -1 }, { ageRating: 100 }, { ageRating: 1.5 }, { commentsEnabled: "no" },
             { mentions: "marco" }, { mentions: [""] }, { mentions: Array(21).fill("marco") },
             { dates: undefined }, { dates: [] }, { dates: Array(101).fill(date) }, { dates: [{ ...date, venue: undefined }] },
-            { dates: [{ ...date, venue: "1" }] }, { dates: [{ ...date, startTime: undefined }] },
+            { dates: [{ ...date, venue: 1 }] }, { dates: [{ ...date, venue: "Sala" }] }, { dates: [{ ...date, venue: [venue] }] },
+            { dates: [{ ...date, venue: { ...venue, name: undefined } }] }, { dates: [{ ...date, venue: { ...venue, name: "" } }] },
+            { dates: [{ ...date, venue: { ...venue, name: "x".repeat(201) } }] }, { dates: [{ ...date, venue: { ...venue, location: { lat: 91, lng: 0 } } }] },
+            { dates: [{ ...date, venue: { ...venue, location: "41,0" } }] }, { dates: [{ ...date, venue: { ...venue, meta: "osm" } }] },
+            { dates: [{ ...date, venue: { ...venue, meta: [1] } }] }, { dates: [{ ...date, venue: { ...venue, meta: { note: "x".repeat(1024) } } }] },
+            { dates: [{ ...date, startTime: undefined }] },
             { dates: [{ ...date, startTime: "2027-02-30T20:00" }] }, { dates: [{ ...date, startTime: "tomorrow" }] },
             { dates: [{ ...date, endTime: "2027-03-01T19:00" }] }, { dates: [{ ...date, minPrice: -1 }] },
             { dates: [{ ...date, maxPrice: 40000 }] }, { dates: [{ ...date, minPrice: 30, maxPrice: 15 }] },
-            { dates: [{ ...date, ticketsUrl: "" }] }, { mentions: ["hugo"] },
+            { dates: [{ ...date, ticketsUrl: "" }] }, { dates: [{ ...date, ticketsUrl: "x".repeat(513) }] }, { mentions: ["hugo"] },
         ]) {
             const res = await request("POST", "/posts", { token: HUGO, body: { ...body, ...changes } });
             expect(res.status, JSON.stringify(changes).slice(0, 100)).toBe(400);
@@ -184,10 +192,22 @@ describe("POST /posts", () => {
         expect((await request("POST", "/posts", { token: NEWCOMER, body })).status).toBe(404);
     });
 
-    it("answers 404 if a venue or a mentioned artist does not exist, creating nothing", async () => {
+    it("accepts URLs of up to 512 characters", async () => {
         await givenWorld();
-        expect(await request("POST", "/posts", { token: HUGO, body: { ...body, dates: [{ ...body.dates[0], venue: 9 }] } }))
-            .toEqual({ status: 404, body: { error: "Venue not found" } });
+        const url = "https://example.com/" + "x".repeat(512 - "https://example.com/".length);
+        const dates = [{ ...body.dates[0], ticketsUrl: url }];
+        expect((await request("POST", "/posts", { token: HUGO, body: { ...body, bannerUrl: url, dates } })).status).toBe(201);
+    });
+
+    it("answers 400 with a message if a venue meta is above 1 KB", async () => {
+        await givenWorld();
+        const dates = [{ ...body.dates[0], venue: { ...venue, meta: { note: "x".repeat(1024) } } }];
+        expect(await request("POST", "/posts", { token: HUGO, body: { ...body, dates } }))
+            .toEqual({ status: 400, body: { error: "venue.meta must be a JSON object of at most 1 KB" } });
+    });
+
+    it("answers 404 if a mentioned artist does not exist, creating nothing", async () => {
+        await givenWorld();
         for (const mentions of [["nobody"], ["oscar"]]) {
             expect(await request("POST", "/posts", { token: HUGO, body: { ...body, mentions } }), mentions[0])
                 .toEqual({ status: 404, body: { error: "Mentioned artist not found" } });
@@ -216,7 +236,6 @@ describe("GET /posts/:id", () => {
     it("answers 404 if there is no such post, the id is not valid, or its owner is banned", async () => {
         await givenUsers(marco, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         const id = await givenPost(hugoPost);
         for (const path of [`/posts/${id}`, "/posts/9", "/posts/abc"]) {
             expect(await request("GET", path, { token: MARCO }), path).toEqual({ status: 404, body: { error: "Post not found" } });
@@ -226,7 +245,6 @@ describe("GET /posts/:id", () => {
     it("finds the posts of banned artists for admins", async () => {
         await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         const id = await givenPost(hugoPost);
         expect(await request("GET", `/posts/${id}`, { token: OSCAR })).toEqual({ status: 200, body: { post: hugoPostRes(id) } });
     });
@@ -244,7 +262,6 @@ describe("DELETE /posts/:id", () => {
     it("deletes any post for admins, even of banned artists", async () => {
         await givenUsers(admin, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         const id = await givenPost(hugoPost);
         expect((await request("DELETE", `/posts/${id}`, { token: OSCAR })).status).toBe(204);
     });
@@ -261,7 +278,6 @@ describe("DELETE /posts/:id", () => {
     it("answers 401 without token, 403 to banned users and 404 if the user has not signed up", async () => {
         await givenUsers({ ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        await givenVenues(ebro);
         const id = await givenPost(hugoPost);
         expect((await request("DELETE", `/posts/${id}`)).status).toBe(401);
         expect((await request("DELETE", `/posts/${id}`, { token: HUGO })).status).toBe(403);

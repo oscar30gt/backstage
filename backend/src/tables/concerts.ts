@@ -1,30 +1,59 @@
 import type { Database } from "../lib/database.ts";
 import { PgConcertDAO } from "./impl/postgres/concerts.ts";
-import type { Coordinates } from "./venues.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
 
 
 /**
+ * A geographic point, in degrees.
+ */
+export interface Coordinates {
+
+    /** Latitude, between -90 and 90 */
+    latitude: number;
+
+    /** Longitude, between -180 and 180 */
+    longitude: number;
+}
+
+/**
+ * Where a concert takes place. Stored in the concert itself, as it comes from an external API
+ * (Photon), or is typed by the artist when the API doesn't have it (a custom venue, without location nor meta).
+ */
+export type VenueInfo = {
+
+    /** Name of the venue */
+    name: string;
+
+    /** Location of the venue, null for custom venues (never near a point) */
+    location: Coordinates | null;
+
+    /** Display-only extras from the external API (a JSON object of at most 1 KB), null if none */
+    meta: Record<string, unknown> | null;
+}
+
+/**
  * Value Object (VO) interface for rows in the "concerts" table.
  *
- * Individual concert dates of a post (1:N). Deleting a venue keeps its concerts.
+ * Individual concert dates of a post (1:N), with the venue where they take place.
  * A concert cannot end before it starts.
  *
  * Times are the local time of the venue, without time zone, so everyone sees the same time.
  * They are kept as text (YYYY-MM-DDTHH:MM:SS): a Date would move them to the time zone of the server.
  *
- * | Column      | Type      | Constraints             |
- * | ----------- | --------- | ----------------------- |
- * | id          | int8      | Primary, Identity       |
- * | post        | int8      | FK posts(id)            |
- * | venue       | int8      | FK venues(id), Nullable |
- * | start_time  | timestamp |                         |
- * | end_time    | timestamp | Nullable, >= start_time |
- * | min_price   | smallint  | Nullable                |
- * | max_price   | smallint  | Nullable                |
- * | tickets_url | text      | Nullable                |
+ * | Column         | Type                   | Constraints                 |
+ * | -------------- | ---------------------- | --------------------------- |
+ * | id             | int8                   | Primary, Identity           |
+ * | post           | int8                   | FK posts(id)                |
+ * | start_time     | timestamp              |                             |
+ * | end_time       | timestamp              | Nullable, >= start_time     |
+ * | min_price      | smallint               | Nullable                    |
+ * | max_price      | smallint               | Nullable                    |
+ * | tickets_url    | url                    | Nullable, up to 512 chars   |
+ * | venue_name     | text                   |                             |
+ * | venue_location | geography(Point, 4326) | Nullable                    |
+ * | venue_meta     | jsonb                  | Nullable, object, <= 1 KB   |
  */
 export type ConcertVO = {
 
@@ -34,8 +63,8 @@ export type ConcertVO = {
     /** ID of the post that announces the concert (FK) */
     post: number;
 
-    /** ID of the venue where the concert takes place (FK), null if unknown or deleted */
-    venue: number | null;
+    /** Venue where the concert takes place (venue_name, venue_location and venue_meta) */
+    venue: VenueInfo;
 
     /** When the concert starts, in the local time of the venue */
     startTime: string;
@@ -62,9 +91,6 @@ export type ConcertFilter = {
 
     /** Only the concerts of this post. Null for every post */
     post: number | null;
-
-    /** Only the concerts at this venue. Null for every venue */
-    venue: number | null;
 
     /** Only the concerts at venues at most `maxDistance` meters away from `center`. Null for everywhere */
     near: { center: Coordinates; maxDistance: number } | null;
@@ -127,7 +153,7 @@ export interface ConcertDAO {
     /**
      * Inserts the concerts, in a single query. Their posts must exist.
      * @returns the ids of the concerts created, by start time (then id)
-     * @throws the foreign key violation of the database (concerts_venue_fkey) if a venue does not exist
+     * @throws the check violation of the database (concerts_venue_meta) if a venue meta is above 1 KB
      */
     insertAll(db: Database, concerts: NewConcert[]): Promise<number[]>;
 }

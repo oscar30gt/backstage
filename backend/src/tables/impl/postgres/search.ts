@@ -59,12 +59,12 @@ const HITS = `
     UNION ALL
 
     SELECT 'date', c.id::text,
-           2 - ST_Distance(v.coordinates, ${CENTER}) / GREATEST($7::float8, 1)
+           2 - ST_Distance(c.venue_location, ${CENTER}) / GREATEST($7::float8, 1)
            + CASE WHEN EXISTS (SELECT 1 FROM wanna_go w WHERE w.concert = c.id AND w.username = $4) THEN 1.5 ELSE 0 END
            + CASE WHEN EXISTS (SELECT 1 FROM posts p WHERE p.id = c.post AND ${viewerFollows("p.owner")}) THEN 2 ELSE 0 END
-    FROM concerts c JOIN venues v ON v.id = c.venue
+    FROM concerts c
     WHERE $7::float8 IS NOT NULL AND c.start_time >= CURRENT_DATE
-      AND ST_DWithin(v.coordinates, ${CENTER}, $7) AND ${postNotBanned("c.post")}`;
+      AND ST_DWithin(c.venue_location, ${CENTER}, $7) AND ${postNotBanned("c.post")}`;
 
 /** The values of the placeholders $1 to $7 of `HITS` */
 const params = ({ query, near, viewer }: Search): unknown[] => [

@@ -3,9 +3,10 @@
 
 import type { Database } from "../../lib/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import type { NewConcert } from "../../tables/concerts.ts";
+import type { NewConcert, VenueInfo } from "../../tables/concerts.ts";
 import { PostDAO, type NewPost, type PostDetails } from "../../tables/posts.ts";
 import { toGenres } from "../artists/helpers.ts";
+import { readLocation } from "../location.ts";
 import { parseId, toPage } from "../pagination.ts";
 import { isNonemptyString } from "../users/helpers.ts";
 
@@ -93,11 +94,14 @@ const MAX_DATES = 100;
 /** Most artists a post can mention */
 const MAX_MENTIONS = 20;
 
-/** Longest URL accepted, as for avatars */
-const MAX_URL_LENGTH = 2048;
+/** Longest URL accepted, as the url domain of the database */
+const MAX_URL_LENGTH = 512;
 
 /** Highest age rating */
 const MAX_AGE_RATING = 99;
+
+/** Longest venue name accepted */
+const MAX_VENUE_NAME = 200;
 
 /** Highest ticket price (the column is a smallint) */
 const MAX_PRICE = 32767;
@@ -135,6 +139,26 @@ function readLocalTime(value: unknown, field: string): { text: string; time: num
 }
 
 /**
+ * Reads the venue of a date: its name, and its location and meta (both optional: a custom venue has neither).
+ * The size of the meta is checked by the database (concerts_venue_meta).
+ * @param field name of the field in the error messages, e.g. dates[0].venue
+ * @throws HttpError 400 if a field is not valid
+ */
+function readVenue(value: unknown, field: string): VenueInfo {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) throw new HttpError(BAD_REQUEST_400, `${field} must be { name, location, meta }`);
+    const { name, location = null, meta = null } = value as Record<string, unknown>;
+
+    if (!isNonemptyString(name) || name.length > MAX_VENUE_NAME) throw new HttpError(BAD_REQUEST_400, `${field}.name must be non-empty text up to ${MAX_VENUE_NAME} characters`);
+    if (meta !== null && (typeof meta !== "object" || Array.isArray(meta))) throw new HttpError(BAD_REQUEST_400, `${field}.meta must be a JSON object, or null`);
+
+    return {
+        name,
+        location: location === null ? null : readLocation(location, `${field}.location`),
+        meta: meta as Record<string, unknown> | null,
+    };
+}
+
+/**
  * Reads one of the dates of a post: a concert, without its post.
  * @throws HttpError 400 if a field is not valid
  */
@@ -143,7 +167,7 @@ function readDate(value: unknown, index: number): Omit<NewConcert, "post"> {
     const date = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
     const { venue, startTime, endTime = null, minPrice = null, maxPrice = null, ticketsUrl = null } = date;
 
-    if (!Number.isSafeInteger(venue) || (venue as number) <= 0) throw new HttpError(BAD_REQUEST_400, `${field("venue")} must be the id of a venue`);
+    const venueInfo = readVenue(venue, field("venue"));
     const start = readLocalTime(startTime, field("startTime"));
     const end = endTime === null ? null : readLocalTime(endTime, field("endTime"));
     if (end !== null && end.time < start.time) throw new HttpError(BAD_REQUEST_400, `${field("endTime")} must not be before startTime`);
@@ -153,7 +177,7 @@ function readDate(value: unknown, index: number): Omit<NewConcert, "post"> {
     if (!isOptionalText(ticketsUrl, MAX_URL_LENGTH)) throw new HttpError(BAD_REQUEST_400, `${field("ticketsUrl")} must be non-empty text up to ${MAX_URL_LENGTH} characters, or null`);
 
     return {
-        venue: venue as number, startTime: start.text, endTime: end?.text ?? null,
+        venue: venueInfo, startTime: start.text, endTime: end?.text ?? null,
         minPrice: minPrice as number | null, maxPrice: maxPrice as number | null, ticketsUrl: ticketsUrl as string | null,
     };
 }

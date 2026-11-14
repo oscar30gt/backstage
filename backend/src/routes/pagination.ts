@@ -1,6 +1,6 @@
 // Helpers for the routes that list something one page at a time. Not a route: it only reads the query and builds pages.
 // The cursor of a page (nextCursor, after) is the sort key of its last row: the username for users and artists,
-// the id for venues and posts.
+// the id for posts and dates.
 
 import type { Request } from "express";
 import { BAD_REQUEST_400, HttpError } from "../middleware/errors.ts";

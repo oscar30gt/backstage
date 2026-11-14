@@ -3,9 +3,10 @@
 
 import type { Database } from "../../lib/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { ConcertDAO, type ConcertVO } from "../../tables/concerts.ts";
+import { ConcertDAO, type ConcertVO, type VenueInfo } from "../../tables/concerts.ts";
 import { PostDAO } from "../../tables/posts.ts";
 import { UserDAO } from "../../tables/users.ts";
+import { toLocationRes, type LocationRes } from "../location.ts";
 import { parseId } from "../pagination.ts";
 
 
@@ -13,12 +14,28 @@ import { parseId } from "../pagination.ts";
 
 
 /**
+ * What the API shows of the venue of a date: its location is null for custom venues.
+ */
+export type VenueRes = {
+    name: string;
+    location: LocationRes | null;
+    meta: Record<string, unknown> | null;
+};
+
+/**
+ * Converts the venue of a concert to what the API shows of it.
+ */
+export function toVenueRes({ name, location, meta }: VenueInfo): VenueRes {
+    return { name, location: location === null ? null : toLocationRes(location), meta };
+}
+
+/**
  * What the API shows of a date: the same for everyone.
  */
 export type DateRes = {
     id: number;
     post: number;
-    venue: number | null;
+    venue: VenueRes;
     startTime: string;
     endTime: string | null;
     minPrice: number | null;
@@ -31,7 +48,7 @@ export type DateRes = {
  */
 export function toDateRes(date: ConcertVO): DateRes {
     return {
-        id: date.id, post: date.post, venue: date.venue,
+        id: date.id, post: date.post, venue: toVenueRes(date.venue),
         startTime: date.startTime, endTime: date.endTime, minPrice: date.minPrice, maxPrice: date.maxPrice, ticketsUrl: date.ticketsUrl,
     };
 }

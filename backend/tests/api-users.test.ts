@@ -42,8 +42,8 @@ describe("POST /users (sign up)", () => {
     it("answers 400 with the rule a field breaks", async () => {
         const errors = async (changes: object) => (await request("POST", "/users", { token: NEWCOMER, body: { ...body, ...changes } })).body;
         expect(await errors({ username: "New User" })).toEqual({ error: expect.stringMatching(/^Invalid username/) });
-        expect(await errors({ name: "a".repeat(51) })).toEqual({ error: "name must be at most 50 characters" });
-        expect(await errors({ avatarUrl: "a".repeat(2049) })).toEqual({ error: "avatarUrl must be at most 2048 characters" });
+        expect(await errors({ name: "a".repeat(61) })).toEqual({ error: "name must be at most 60 characters" });
+        expect(await errors({ avatarUrl: "a".repeat(513) })).toEqual({ error: "URLs must be at most 512 characters" });
     });
 
     it("answers 401 without token or with an invalid one", async () => {
@@ -151,7 +151,7 @@ describe("PATCH /users/me", () => {
     it("answers 400 if no field is sent, or one is not valid", async () => {
         await givenUsers(hugo);
         const invalid = [
-            {}, { name: "" }, { name: null }, { name: "a".repeat(51) }, { avatarUrl: "" }, { avatarUrl: "a".repeat(2049) },
+            {}, { name: "" }, { name: null }, { name: "a".repeat(61) }, { avatarUrl: "" }, { avatarUrl: "a".repeat(513) },
             { settings: { theme: "light" } },
         ];
         for (const body of invalid) {

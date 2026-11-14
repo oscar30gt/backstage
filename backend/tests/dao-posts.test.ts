@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import {
-    HUGO, ebro, ebroConcert, givenArtists, givenComment, givenPost, givenUsers, givenVenues, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
+    HUGO, ebroConcert, givenArtists, givenComment, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
@@ -14,14 +14,14 @@ const testDb = useTestDatabase(import.meta.url);
 
 /** PostgreSQL error code (SQLSTATE) of a foreign key violation */
 const FOREIGN_KEY_VIOLATION = "23503";
+const CHECK_VIOLATION = "23514";
 
 const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
 
-/** hugo and marco as artists, and the venue ebro */
-async function givenArtistsAndVenue(): Promise<void> {
+/** hugo and marco as artists */
+async function givenTheArtists(): Promise<void> {
     await givenUsers(hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
-    await givenVenues(ebro);
 }
 
 /** A filter that matches every post */
@@ -34,7 +34,7 @@ const search = (filter: Partial<PostSearch>): Promise<number[]> =>
 describe("reads", () => {
 
     it("finds a post, with every column mapped, its mentions and its concerts by start time", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const later = { ...ebroConcert, startTime: "2027-02-01T20:00:00" };
         const id = await givenPost(hugoPost, [later, ebroConcert], ["marco"]);
         const post = await tx(db => PostDAO.findById(db, id));
@@ -43,7 +43,7 @@ describe("reads", () => {
     });
 
     it("counts the likes and the comments that reply to none, leaving banned users out", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenUsers(oscar);
         const id = await givenPost(hugoPost);
         await tx(async db => {
@@ -59,7 +59,7 @@ describe("reads", () => {
     });
 
     it("hides the posts of banned artists, and banned mentioned artists, unless includeBanned is true", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const id = await givenPost(hugoPost, [ebroConcert], ["marco"]);
         await tx(db => UserDAO.setBanned(db, "marco", true));
         expect((await tx(db => PostDAO.findById(db, id)))?.mentions).toEqual([]);
@@ -70,7 +70,7 @@ describe("reads", () => {
     });
 
     it("finds the posts with the given ids, leaving out missing ones and those of banned artists", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const hugos = await givenPost(hugoPost);
         const marcos = await givenPost({ ...hugoPost, owner: "marco" });
         const found = async () => (await tx(db => PostDAO.findAllById(db, [marcos, hugos, 99]))).map(p => p.id).sort();
@@ -81,7 +81,7 @@ describe("reads", () => {
     });
 
     it("lists posts newest first, limiting the page and starting it after a post", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const first = await givenPost(hugoPost);
         const second = await givenPost(hugoPost);
         expect(await search({})).toEqual([second, first]);
@@ -90,7 +90,7 @@ describe("reads", () => {
     });
 
     it("finds the posts owned by or mentioning any of the artists", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const own = await givenPost(hugoPost);
         const mention = await givenPost(hugoPost, [ebroConcert], ["marco"]);
         const marcos = await givenPost({ ...hugoPost, owner: "marco" });
@@ -100,7 +100,7 @@ describe("reads", () => {
     });
 
     it("finds the posts created between two UTC days, both included", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const id = await givenPost(hugoPost);
         await testDb.admin.query(`UPDATE sisinf_dev.posts SET creation_date = '2026-10-30T23:59:59Z' WHERE id = $1`, [id]);
         expect(await search({ createdFrom: "2026-10-30", createdUntil: "2026-10-30" })).toEqual([id]);
@@ -109,7 +109,7 @@ describe("reads", () => {
     });
 
     it("finds the posts up to an age rating, and those without one", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const unrated = await givenPost(hugoPost);
         const adults = await givenPost({ ...hugoPost, ageRating: 18 });
         expect(await search({ maxAgeRating: 18 })).toEqual([adults, unrated]);
@@ -117,14 +117,14 @@ describe("reads", () => {
     });
 
     it("finds the posts with any of the genres", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const rock = await givenPost({ ...hugoPost, genre: "rock" });
         await givenPost(hugoPost);
         expect(await search({ genres: ["jazz", "rock"] })).toEqual([rock]);
     });
 
     it("finds tours (several concerts) or singles (one)", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const single = await givenPost(hugoPost);
         const tour = await givenPost(hugoPost, [ebroConcert, ebroConcert]);
         expect(await search({ type: "tour" })).toEqual([tour]);
@@ -132,7 +132,7 @@ describe("reads", () => {
     });
 
     it("tells whether the viewer likes each post, and that nobody does without a viewer", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenUsers(oscar);
         const liked = await givenPost(hugoPost);
         const other = await givenPost(hugoPost);
@@ -151,7 +151,7 @@ describe("reads", () => {
     });
 
     it("counts the posts that match the filter, on every page", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenPost(hugoPost);
         await givenPost({ ...hugoPost, genre: "rock" });
         await tx(async db => {
@@ -173,7 +173,7 @@ describe("liked posts", () => {
     };
 
     it("lists the posts a user likes, the latest liked first, limiting the page and starting it after a post", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenUsers(oscar);
         const first = await givenPost(hugoPost);
         const second = await givenPost(hugoPost);
@@ -186,7 +186,7 @@ describe("liked posts", () => {
     });
 
     it("breaks ties between likes of the same moment by post id, newest first", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenUsers(oscar);
         const first = await givenPost(hugoPost);
         const second = await givenPost(hugoPost);
@@ -200,7 +200,7 @@ describe("liked posts", () => {
     });
 
     it("gives an empty page after a post the user no longer likes", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenUsers(oscar);
         const first = await givenPost(hugoPost);
         const second = await givenPost(hugoPost);
@@ -210,7 +210,7 @@ describe("liked posts", () => {
     });
 
     it("tells whether the viewer likes each post, hides and does not count the posts of banned artists", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         await givenUsers(oscar);
         const hugos = await givenPost(hugoPost);
         const marcos = await givenPost({ ...hugoPost, owner: "marco" });
@@ -234,7 +234,7 @@ describe("liked posts", () => {
 describe("writes", () => {
 
     it("inserts a post, and returns it with its id and creation date", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const post = await tx(db => PostDAO.insert(db, hugoPost));
         expect(post).toEqual({ ...hugoPost, id: 1, creationDate: expect.any(Date) });
     });
@@ -243,8 +243,15 @@ describe("writes", () => {
         await expect(tx(db => PostDAO.insert(db, hugoPost))).rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
     });
 
+    it("rejects a banner URL over 512 characters", async () => {
+        await givenTheArtists();
+        expect((await tx(db => PostDAO.insert(db, { ...hugoPost, bannerUrl: "x".repeat(512) }))).bannerUrl).toHaveLength(512);
+        await expect(tx(db => PostDAO.insert(db, { ...hugoPost, bannerUrl: "x".repeat(513) })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "url_length" });
+    });
+
     it("deletes a post with its concerts and mentions, saying whether it existed", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const id = await givenPost(hugoPost, [ebroConcert], ["marco"]);
         expect(await tx(db => PostDAO.delete(db, id))).toBe(true);
         expect(await tx(db => PostDAO.delete(db, id))).toBe(false);
@@ -254,7 +261,7 @@ describe("writes", () => {
     });
 
     it("loses the posts of an artist when its user is deleted", async () => {
-        await givenArtistsAndVenue();
+        await givenTheArtists();
         const id = await givenPost(hugoPost);
         await tx(db => UserDAO.deleteByAuthId(db, HUGO));
         expect(await tx(db => PostDAO.findById(db, id, true))).toBeNull();

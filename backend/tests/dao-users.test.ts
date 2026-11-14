@@ -195,13 +195,14 @@ describe("writes", () => {
             .toEqual({ ...hugo, settings: { theme: "dark", notifications: { push: false } } });
     });
 
-    it("rejects a name over 50 characters, a picture over 2048 and settings over 4 KB, even when they grow by merging", async () => {
+    it("rejects a name over 60 characters, a picture over 512 and settings over 4 KB, even when they grow by merging", async () => {
         await givenUsers(hugo);
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(50) }))).not.toBeNull();
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(51) })))
+        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(60) }))).not.toBeNull();
+        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(61) })))
             .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_name_length" });
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: "a".repeat(2049) })))
-            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_avatar_url_length" });
+        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: "a".repeat(512) }))).not.toBeNull();
+        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: "a".repeat(513) })))
+            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "url_length" });
 
         await tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { a: "x".repeat(2500) } }));
         await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { b: "x".repeat(2500) } })))

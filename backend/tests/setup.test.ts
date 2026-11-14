@@ -93,7 +93,18 @@ describe("ddl.sql", () => {
 
     it.each(["sisinf_app", "sisinf_dev"])("creates the indexes in %s", async schema => {
         expect(await query(`SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'idx_%'`, [schema]))
-            .toEqual([{ n: 17 }]);
+            .toEqual([{ n: 16 }]);
+    });
+
+    it.each(["sisinf_app", "sisinf_dev"])("limits every URL column with the url domain in %s", async schema => {
+        expect(await query(
+            `SELECT table_name, column_name FROM information_schema.columns
+             WHERE table_schema = $1 AND domain_name = 'url' ORDER BY table_name`, [schema]
+        )).toEqual([
+            { table_name: "concerts", column_name: "tickets_url" },
+            { table_name: "posts", column_name: "banner_url" },
+            { table_name: "users", column_name: "avatar_url" },
+        ]);
     });
 
     it("refuses to run outside the backstage schemas", async () => {

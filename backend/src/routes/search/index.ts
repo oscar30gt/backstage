@@ -12,7 +12,7 @@ import { toDateRes, type DateRes } from "../dates/helpers.ts";
 import { parseLimit, readQuery } from "../pagination.ts";
 import { toPostRes, type PostRes } from "../posts/helpers.ts";
 import { findViewer, toProfile, type UserRes } from "../users/helpers.ts";
-import { parseNear } from "../venues/helpers.ts";
+import { parseNear } from "../location.ts";
 
 /** Longest text searched */
 const MAX_QUERY_LENGTH = 100;

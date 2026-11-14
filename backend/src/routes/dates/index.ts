@@ -4,10 +4,9 @@
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
-import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
 import { ConcertDAO, type ConcertFilter } from "../../tables/concerts.ts";
-import { parseAfterId, parseDay, parseId, parseLimit, readQuery, toPage } from "../pagination.ts";
-import { parseNear } from "../venues/helpers.ts";
+import { parseAfterId, parseDay, parseLimit, readQuery, toPage } from "../pagination.ts";
+import { parseNear } from "../location.ts";
 import { toDateRes } from "./helpers.ts";
 import * as been from "./id/been.ts";
 import * as beens from "./id/beens.ts";
@@ -17,20 +16,17 @@ import * as wannago from "./id/wannago.ts";
 import * as wannagos from "./id/wannagos.ts";
 
 /**
- * Lists dates by start time, one page at a time (limit, after), optionally filtered by venue,
+ * Lists dates by start time, one page at a time (limit, after), optionally filtered by
  * distance (location, max_distance) and start day (starts_after, starts_before). total counts the matches on every page.
  * The dates of the posts of banned artists are hidden from everyone.
  */
 export const GET: RequestHandler = async (req, res) => {
-    const query = readQuery(req.query, "limit", "after", "venue", "location", "max_distance", "starts_after", "starts_before");
+    const query = readQuery(req.query, "limit", "after", "location", "max_distance", "starts_after", "starts_before");
     const pageSize = parseLimit(query.limit);
     const after = parseAfterId(query.after);
 
-    const venue = query.venue === undefined ? null : parseId(query.venue.trim());
-    if (query.venue !== undefined && venue === null) throw new HttpError(BAD_REQUEST_400, "venue must be a positive integer");
     const filter: ConcertFilter = {
         post: null,
-        venue,
         near: parseNear(query.location, query.max_distance),
         startsFrom: parseDay(query.starts_after, "starts_after"),
         startsUntil: parseDay(query.starts_before, "starts_before"),

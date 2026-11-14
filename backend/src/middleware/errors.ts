@@ -51,9 +51,10 @@ export const INVALID_USERNAME = "Invalid username: use 3 to 30 lowercase letters
  */
 const CONSTRAINT_MESSAGES: Record<string, string> = {
     users_username_format: INVALID_USERNAME,
-    users_name_length: "name must be at most 50 characters",
-    users_avatar_url_length: "avatarUrl must be at most 2048 characters",
+    users_name_length: "name must be at most 60 characters",
+    url_length: "URLs must be at most 512 characters",
     users_settings_size: "settings must be at most 4 KB",
+    concerts_venue_meta: "venue.meta must be a JSON object of at most 1 KB",
 };
 
 /**
@@ -71,7 +72,7 @@ function describe(e: any): [number, string] {
 }
 
 /**
- * What a broken foreign key points to, from its default name `<table>_<column>_fkey`: "Venue", "Reported user"...
+ * What a broken foreign key points to, from its default name `<table>_<column>_fkey`: "Post", "Reported user"...
  */
 function fkTarget(e: any): string {
     const column = e.constraint.slice(e.table.length + 1, -"_fkey".length).replaceAll("_", " ");

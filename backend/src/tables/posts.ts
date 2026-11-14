@@ -1,6 +1,6 @@
 import type { Database } from "../lib/database.ts";
 import { PgPostDAO } from "./impl/postgres/posts.ts";
-import type { Coordinates } from "./venues.ts";
+import type { Coordinates } from "./concerts.ts";
 
 
 // -------- Value Object (VO) interface -------------------------------------------------
@@ -16,7 +16,7 @@ import type { Coordinates } from "./venues.ts";
  * | id               | int8        | Primary, Identity         |
  * | title            | text        |                           |
  * | description      | text        | Nullable                  |
- * | banner_url       | text        | Nullable                  |
+ * | banner_url       | url         | Nullable, up to 512 chars |
  * | theme_color      | text        | Default '#000000'         |
  * | genre            | text        | Nullable                  |
  * | age_rating       | smallint    | Nullable                  |

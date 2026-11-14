@@ -43,7 +43,7 @@ const LIKED_BY = `liker.username = $1 AND ${visible(false)}`;
  * The posts a filter matches, using the placeholders $1 to $13 (see `filterParams`).
  * Days of creation are UTC: a post created on a day is created from its 00:00 until the next one.
  * The filters of the concerts ($7 to $13) are met by the same concert, which is only looked for when one is set.
- * Its days are those of the venue, concerts without venue are never near a point, and those without prices
+ * Its days are those of the venue, concerts at venues without location are never near a point, and those without prices
  * never match a price: a concert costs from its cheapest ticket to its most expensive one.
  */
 const MATCHES =
@@ -56,9 +56,9 @@ const MATCHES =
      AND ($5::text[] IS NULL OR posts.genre = ANY($5))
      AND ($6::text IS NULL OR ($6 = 'tour') = ((SELECT count(*) FROM concerts c WHERE c.post = posts.id) > 1))
      AND (($9::float8 IS NULL AND $10::date IS NULL AND $11::date IS NULL AND $12::int IS NULL AND $13::int IS NULL)
-          OR EXISTS (SELECT 1 FROM concerts c LEFT JOIN venues v ON v.id = c.venue
+          OR EXISTS (SELECT 1 FROM concerts c
                      WHERE c.post = posts.id
-                       AND ($9::float8 IS NULL OR ST_DWithin(v.coordinates, ${point("$7", "$8")}, $9))
+                       AND ($9::float8 IS NULL OR ST_DWithin(c.venue_location, ${point("$7", "$8")}, $9))
                        AND ($10::date IS NULL OR c.start_time >= $10::date)
                        AND ($11::date IS NULL OR c.start_time < $11::date + 1)
                        AND ($12::int IS NULL OR COALESCE(c.max_price, c.min_price) >= $12)

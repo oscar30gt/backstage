@@ -11,7 +11,7 @@ import { MentionDAO } from "../../tables/mentions.ts";
 import { toGenres } from "../artists/helpers.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery } from "../pagination.ts";
 import { findMe, findViewer } from "../users/helpers.ts";
-import { parseNear } from "../venues/helpers.ts";
+import { parseNear } from "../location.ts";
 import { readNewPost, toPostPage, toPostRes } from "./helpers.ts";
 import * as comments from "./id/comments.ts";
 import * as dates from "./id/dates.ts";

@@ -3,17 +3,16 @@
 import { Database } from "../../src/lib/database.ts";
 import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
 import { CommentDAO } from "../../src/tables/comments.ts";
-import { ConcertDAO, type NewConcert } from "../../src/tables/concerts.ts";
+import { ConcertDAO, type NewConcert, type VenueInfo } from "../../src/tables/concerts.ts";
 import { FollowingDAO } from "../../src/tables/following.ts";
 import { PostDAO, type NewPost } from "../../src/tables/posts.ts";
 import { MentionDAO } from "../../src/tables/mentions.ts";
 import { UserDAO, type UserVO } from "../../src/tables/users.ts";
-import { VenueDAO, type VenueVO } from "../../src/tables/venues.ts";
 
 /** Every table of ddl.sql */
 export const TABLES = [
     "artists", "been", "comments", "concerts", "following", "likes",
-    "mentions", "posts", "reports", "users", "venues", "wanna_go",
+    "mentions", "posts", "reports", "users", "wanna_go",
 ];
 
 // Supabase Auth ids of the users. With the Supabase mock, they are also their tokens
@@ -46,11 +45,18 @@ export const admin: UserVO = { ...oscar, isAdmin: true };
 export const hugoArtist: ArtistVO = { username: "hugo", biography: "Indie rock from Zaragoza.", genres: ["indie", "rock"], city: "Zaragoza" };
 export const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: "Huesca" };
 
-/** A venue in Zaragoza */
-export const ebro: VenueVO = { id: 1, name: "Sala del Ebro", coordinates: { latitude: 41.6488, longitude: -0.8891 } };
+/** A venue in Zaragoza, found in the external API */
+export const ebro: VenueInfo = {
+    name: "Sala del Ebro", location: { latitude: 41.6488, longitude: -0.8891 }, meta: { osmId: 1, city: "Zaragoza", country: "Spain" },
+};
 
-/** A venue in Huesca, about 66 km from ebro */
-export const alto: VenueVO = { id: 2, name: "Auditorio Alto", coordinates: { latitude: 42.1401, longitude: -0.4089 } };
+/** A venue in Huesca, about 66 km from ebro, found in the external API */
+export const alto: VenueInfo = {
+    name: "Auditorio Alto", location: { latitude: 42.1401, longitude: -0.4089 }, meta: { osmId: 2, city: "Huesca", country: "Spain" },
+};
+
+/** A custom venue, typed by the artist: without location nor meta */
+export const plaza: VenueInfo = { name: "Bar de la plaza", location: null, meta: null };
 
 /** A post of hugo, with every optional field empty */
 export const hugoPost: NewPost = {
@@ -60,7 +66,7 @@ export const hugoPost: NewPost = {
 
 /** A concert at ebro, with only the required fields */
 export const ebroConcert: Omit<NewConcert, "post"> = {
-    venue: 1, startTime: "2027-01-15T21:00:00", endTime: null, minPrice: null, maxPrice: null, ticketsUrl: null,
+    venue: ebro, startTime: "2027-01-15T21:00:00", endTime: null, minPrice: null, maxPrice: null, ticketsUrl: null,
 };
 
 /** Inserts the users, in one transaction */
@@ -81,14 +87,8 @@ export const givenFollows = (...follows: [string, string][]): Promise<void> =>
         for (const [follower, artist] of follows) await FollowingDAO.insert(db, follower, artist);
     });
 
-/** Inserts the venues, in one transaction */
-export const givenVenues = (...venues: VenueVO[]): Promise<void> =>
-    Database.transaction(async db => {
-        for (const vo of venues) await VenueDAO.insert(db, vo);
-    });
-
 /**
- * Inserts a post with its concerts and mentions, in one transaction. Its owner, venues and mentioned artists must exist.
+ * Inserts a post with its concerts and mentions, in one transaction. Its owner and mentioned artists must exist.
  * @returns the id of the post
  */
 export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = [ebroConcert], mentions: string[] = []): Promise<number> =>
@@ -106,11 +106,10 @@ export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = 
 export const givenComment = (author: string, post: number, parent: number | null = null, content = "See you there!"): Promise<number> =>
     Database.transaction(async db => (await CommentDAO.insert(db, { author, post, content, parent })).id);
 
-/** hugo and marco as artists, oscar as a fan, the venue ebro and a single post of hugo there (id 1, with the date 1) */
+/** hugo and marco as artists, oscar as a fan, and a single post of hugo at ebro (id 1, with the date 1) */
 export async function givenHugoPost(): Promise<number> {
     await givenUsers(oscar, hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
-    await givenVenues(ebro);
     return givenPost(hugoPost);
 }
 
