@@ -1,5 +1,10 @@
+"use client";
+
 import "./aboutArtist.css";
 
+import { useLayoutEffect, useRef, useState } from "react";
+
+import { Sheet } from "@/components/sheet";
 import { Typography } from "@/components/typography";
 import { Format } from "@/lib/format";
 
@@ -20,17 +25,44 @@ export interface AboutArtistProps {
 }
 
 /**
- * Biography of an artist, keeping its line breaks.
+ * Biography of an artist, justified and keeping its line breaks. A long one is cut to a few
+ * lines, its last one fading into a "read more" button that opens the whole of it in a sheet.
  *
  * @example
  * <AboutArtist name={profile.name} biography={artist.biography} />
  */
 export function AboutArtist({ name, biography }: AboutArtistProps) {
 
+    const clamp = useRef<HTMLDivElement>(null);
+    // Longer than the clamp, so it's cut and can be read whole in the sheet
+    const [clamped, setClamped] = useState(false);
+    const [reading, setReading] = useState(false);
+    const text = Format.biography(biography);
+
+    // Measured again when its width (and so its lines) changes
+    useLayoutEffect(() => {
+        const element = clamp.current;
+        if (!element) return;
+        const measure = () => setClamped(element.scrollHeight > element.clientHeight + 1);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [text]);
+
     return (
         <section className="artist-section about-artist">
             <Typography variant="title">{`About ${name}`}</Typography>
-            <Typography className="about-artist-biography">{Format.biography(biography)}</Typography>
+            <div ref={clamp} className="about-artist-clamp">
+                <Typography align="justify" className="about-artist-biography">{text}</Typography>
+                {clamped && <button type="button" className="about-artist-more" onClick={() => setReading(true)}>
+                    read more
+                </button>}
+            </div>
+
+            {reading && <Sheet title={`About ${name}`} resizable onClose={() => setReading(false)}>
+                <Typography align="justify" className="about-artist-biography">{text}</Typography>
+            </Sheet>}
         </section>
     );
 }
