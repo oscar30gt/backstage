@@ -1,4 +1,4 @@
-// Checks what database/src/init and ddl.sql build, and what each role can do.
+// Checks what database/src/init, ddl.sql and genre_affinity.sql build, and what each role can do.
 // Plain SQL as postgres: there is no DAO for this.
 
 import { describe, expect, it } from "vitest";
@@ -137,6 +137,13 @@ describe("ddl.sql", () => {
 
     it("refuses to run outside the backstage schemas", async () => {
         await expect(runOn("public", "ddl.sql")).rejects.toThrow(/only works for sisinf schemas/);
+    });
+});
+
+describe("genre_affinity.sql", () => {
+
+    it("refuses to run outside the backstage schemas", async () => {
+        await expect(runOn("public", "genre_affinity.sql")).rejects.toThrow(/only works for sisinf schemas/);
     });
 });
 

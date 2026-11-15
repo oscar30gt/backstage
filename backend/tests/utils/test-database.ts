@@ -1,7 +1,7 @@
 // The database of a test file: created from scratch before its tests and dropped after them.
 //
 // Each file works on its own database (BACKSTAGE-TEST-<file>), so the files run in parallel.
-// The database is built like a real one: init/schemas.sql, then ddl.sql (and seed.sql if asked).
+// The database is built like a real one: init/schemas.sql, then ddl.sql and genre_affinity.sql (and seed.sql if asked).
 // The app connects as postgres but works as backstage_dev on sisinf_dev, with the same privileges as in production.
 //
 // If the database already exists, it was left by a run that crashed: it is dropped and built again.
@@ -76,6 +76,7 @@ export function useTestDatabase(fileUrl: string, options: TestDatabaseOptions = 
         for (const schema of schemas) {
             await admin.query(`SET search_path TO ${schema}, extensions`);
             await admin.query(sqlScript("ddl.sql"));
+            await admin.query(sqlScript("genre_affinity.sql"));
         }
         await admin.query(`SET search_path TO sisinf_dev, extensions`);
         if (seed) {

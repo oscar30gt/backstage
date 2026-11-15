@@ -32,7 +32,7 @@ const initial = (): Weights =>
 /** The sum of the weights */
 const sum = (weights: Weights): number => Object.values(weights).reduce((total, weight) => total + weight, 0);
 
-/** The weights after adding delta to a genre, as adjust_genre_affinity in ddl.sql computes them */
+/** The weights after adding delta to a genre, as adjust_genre_affinity in genre_affinity.sql computes them */
 function adjusted(weights: Weights, genre: Genre, delta: number): Weights {
     const raw = Object.fromEntries(Object.entries(weights).map(([g, w]) =>
         [g, Math.max((delta >= 0 ? w : w * (100 - delta) / 100) + (g === genre ? delta : 0), 0)])) as Weights;

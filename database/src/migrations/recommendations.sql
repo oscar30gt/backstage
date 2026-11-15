@@ -1,5 +1,5 @@
 -- Brings a database created before the recommendations up to date: the genre type, the genre_affinity
--- table and its triggers. New databases don't need it: ddl.sql already creates all of this.
+-- table and its triggers. New databases don't need it: ddl.sql and genre_affinity.sql already create all of this.
 --
 -- Run it once per schema, as postgres, with the search_path set to it first:
 --   SET search_path TO sisinf_{dev|app}, extensions;
@@ -87,7 +87,8 @@ CREATE TABLE genre_affinity (
 );
 
 -- ---------------------------------------------------------------------------
--- 4. The functions and triggers of the recommendations, as in ddl.sql
+-- 4. The functions and triggers of the recommendations, as in genre_affinity.sql
+--    (copied here so the whole migration runs in one transaction)
 -- ---------------------------------------------------------------------------
 
 -- Adds delta to one genre of a user (clamped at 0) and normalizes the weights of the user back to 100.
