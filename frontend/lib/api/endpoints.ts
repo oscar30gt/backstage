@@ -54,7 +54,7 @@ export class API {
         return request<T.EditMySettingsResponse>("PATCH", "/users/me/settings", { auth: "required", body });
     }
 
-    /** `DELETE /api/users/me` 🔑: deletes the logged user's profile and everything that depends on it. Its login account is kept. */
+    /** `DELETE /api/users/me` 🔑: deletes the logged user's profile, everything that depends on it, their pictures and their login account. */
     static deleteMyProfile() {
         return request<void>("DELETE", "/users/me", { auth: "required" });
     }

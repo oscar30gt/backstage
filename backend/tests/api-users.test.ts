@@ -8,6 +8,7 @@ import {
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { ArtistDAO } from "../src/tables/artists.ts";
+import { deleteSupabaseFolder, deleteSupabaseUser } from "./utils/supabase-mock.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
@@ -249,26 +250,52 @@ describe("DELETE /users/me", () => {
         expect(await readUser("marco")).not.toBeNull();
     });
 
-    it("lets the Supabase Auth account sign up again", async () => {
+    it("deletes its pictures, then its Supabase Auth account", async () => {
         await givenUsers(hugo);
         await request("DELETE", "/users/me", { token: HUGO });
 
-        const body = { username: "hugo2", name: "Hugo" };
-        expect((await request("POST", "/users", { token: HUGO, body })).status).toBe(201);
+        expect(deleteSupabaseFolder).toHaveBeenCalledExactlyOnceWith(HUGO);
+        expect(deleteSupabaseUser).toHaveBeenCalledExactlyOnceWith(HUGO);
+        expect(deleteSupabaseFolder).toHaveBeenCalledBefore(deleteSupabaseUser);
+    });
+
+    it("keeps the profile if the pictures cannot be deleted", async () => {
+        await givenUsers(hugo);
+        deleteSupabaseFolder.mockRejectedValueOnce(new Error("Supabase is down"));
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        expect(await request("DELETE", "/users/me", { token: HUGO })).toEqual({ status: 500, body: { error: "Internal error" } });
+        expect(await readUser("hugo")).toEqual(hugo);
+        expect(deleteSupabaseUser).not.toHaveBeenCalled();
+        log.mockRestore();
+    });
+
+    it("keeps the profile if the Supabase Auth account cannot be deleted", async () => {
+        await givenUsers(hugo);
+        deleteSupabaseUser.mockRejectedValueOnce(new Error("Supabase is down"));
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        expect(await request("DELETE", "/users/me", { token: HUGO })).toEqual({ status: 500, body: { error: "Internal error" } });
+        expect(await readUser("hugo")).toEqual(hugo);
+        log.mockRestore();
     });
 
     it("answers 404 if the account has not signed up", async () => {
         expect((await request("DELETE", "/users/me", { token: NEWCOMER })).status).toBe(404);
+        expect(deleteSupabaseUser).not.toHaveBeenCalled();
     });
 
     it("answers 401 without token", async () => {
         expect((await request("DELETE", "/users/me")).status).toBe(401);
+        expect(deleteSupabaseUser).not.toHaveBeenCalled();
     });
 
     it("answers 403 to banned users, without deleting anything", async () => {
         await givenUsers({ ...hugo, isBanned: true });
         expect((await request("DELETE", "/users/me", { token: HUGO })).status).toBe(403);
         expect(await readUser("hugo")).not.toBeNull();
+        expect(deleteSupabaseFolder).not.toHaveBeenCalled();
+        expect(deleteSupabaseUser).not.toHaveBeenCalled();
     });
 });
 

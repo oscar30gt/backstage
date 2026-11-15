@@ -155,18 +155,14 @@ export class Account {
     }
 
     /**
-     * Deletes the logged user's profile for good, everything that depends on it, and all their
-     * pictures. Then logs out on this device. The login account is kept: logging in with it
-     * again leads to signing up again.
-     * The pictures go only once the profile is deleted, so a failed attempt keeps them; failing
-     * to delete them isn't an error for the caller.
+     * Deletes the logged user's profile for good, everything that depends on it, all their
+     * pictures and their login account (see `API.deleteMyProfile`). Then logs out on this device.
      * @throws {ApiError} 401 if nobody is logged in, 403 if the account is banned, 404 if it has
-     * no profile.
+     * no profile, 500 if nothing could be deleted.
      */
     static async delete(): Promise<void> {
         await API.deleteMyProfile();
-        await ImageStorage.removeAll().catch((e) => console.error("Pictures couldn't be deleted:", e));
-        // Without a profile the session can't use the app
+        // The login account no longer exists: its session is useless
         await logOutQuietly();
     }
 }

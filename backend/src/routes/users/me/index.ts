@@ -3,6 +3,7 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
+import { deleteSupabaseFolder, deleteSupabaseUser } from "../../../lib/supabase.ts";
 import { assertNotBanned, requireAuth } from "../../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { ArtistDAO } from "../../../tables/artists.ts";
@@ -45,8 +46,8 @@ export const PATCH: RequestHandler = async (req, res) => {
 };
 
 /**
- * Deletes the user's profile and everything that depends on it. Its Supabase Auth account is kept:
- * logging in with it again leads to signing up again.
+ * Deletes the user's profile, everything that depends on it, its pictures and its Supabase Auth account.
+ * Supabase is reached inside the transaction: if it fails, the profile is kept.
  * Banned users cannot delete their profile.
  */
 export const DELETE: RequestHandler = async (req, res) => {
@@ -54,6 +55,9 @@ export const DELETE: RequestHandler = async (req, res) => {
     await Database.transaction(async db => {
         await findMe(db, authId);
         await UserDAO.deleteByAuthId(db, authId);
+        // Supabase Auth refuses to delete accounts that own Storage objects
+        await deleteSupabaseFolder(authId);
+        await deleteSupabaseUser(authId);
     });
     res.status(NO_CONTENT_204).end();
 };

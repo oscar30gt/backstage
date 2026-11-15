@@ -31,9 +31,6 @@ async function ownFolder(): Promise<string> {
  */
 const MISSING_POLICY = `the "images" bucket needs a DELETE policy for the owner's folder (see database/src/storage.sql)`;
 
-/** Most files a listing returns at once. */
-const LIST_LIMIT = 1000;
-
 /** Throws Storage's error, if any, with a message that can be shown to the user. */
 function check(error: { message: string } | null, action: string) {
     if (error) throw new Error(`The picture couldn't be ${action}: ${error.message}`);
@@ -94,31 +91,6 @@ export class ImageStorage {
         const { data, error } = await Supabase.client.storage.from(ImageStorage.BUCKET).remove([path]);
         check(error, "deleted");
         if (data.length === 0) throw new Error(`The picture couldn't be deleted: ${MISSING_POLICY}`);
-    }
-
-    /**
-     * Deletes every picture of the logged user, e.g. once their account is deleted.
-     * @throws {AuthenticationError} if nobody is logged in.
-     * @throws {Error} if Storage rejects it.
-     */
-    static async removeAll(): Promise<void> {
-        const folder = await ownFolder();
-        const storage = Supabase.client.storage.from(ImageStorage.BUCKET);
-
-        // Deleting a page moves the rest up, so the first one is listed until it comes back empty
-        for (;;) {
-            const { data: files, error } = await storage.list(folder, { limit: LIST_LIMIT });
-            check(error, "deleted");
-            if (files.length === 0) return;
-
-            const paths = files.map((file) => `${folder}/${file.name}`);
-            const removed = await storage.remove(paths);
-            check(removed.error, "deleted");
-            // Nothing deleted would list the same page forever
-            if (removed.data.length < paths.length) {
-                throw new Error(`${paths.length - removed.data.length} of ${paths.length} pictures couldn't be deleted: ${MISSING_POLICY}`);
-            }
-        }
     }
 
     /**

@@ -268,7 +268,7 @@ An object with at least one key. Its values can be any JSON. The resulting setti
 
 Deletes the profile of the user that owns the token (settings included) and everything that depends on it (artist profile, posts, comments, follows...).
 
-Its Supabase Auth account is kept: logging in with it again leads to signing up again with `POST /api/users`.
+Its pictures (its folder in the `images` bucket) and its Supabase Auth account are deleted too, so it can no longer log in.
 
 ##### Headers
 
@@ -276,10 +276,11 @@ Its Supabase Auth account is kept: logging in with it again leads to signing up 
 
 ##### Response codes
 
-- `204`: the profile was deleted. Returns nothing.
+- `204`: the profile, the pictures and the account were deleted. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
+- `500`: Supabase could not delete the pictures or the account. The profile is kept.
 
 </details>
 
