@@ -52,12 +52,6 @@ Pictures (profile pictures, post banners...) live in Supabase Storage, not in th
 
 Run `storage.sql` once, as `postgres`. It creates the bucket and its policies.
 
-## Migrating an existing database
-
-`migrations/recommendations.sql` brings a schema created before the recommendations up to date: it creates the `genre` domain, cleans the free-text genres saved until then (unknown ones are removed), changes the genre columns to the domain, creates `genre_affinity` with its functions and triggers, gives every existing user a uniform genre map, and replays their likes, wanna go and been so they get a personalized feed too.
-
-Run it once per schema, as `postgres`, after choosing it: `SET search_path TO <schema>, extensions;`. It runs in a single transaction, so it changes nothing if it fails. New databases don't need it: `ddl.sql` and `genre_affinity.sql` already create everything.
-
 ## Starting again
 
 `drop.sql` drops every entity in the current schema. Only runs on `sisinf_dev`, never on production.

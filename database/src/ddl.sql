@@ -26,7 +26,7 @@ CREATE DOMAIN url AS text CONSTRAINT url_length CHECK (char_length(VALUE) <= 512
 
 -- Genres: the fixed list of the app, in lowercase. The same list is in frontend/lib/genres.ts
 -- (display names) and backend/src/lib/genres.ts; a backend test checks that they match.
--- genre_values() is the only copy in the database: the domain, the seed and the migration use it.
+-- genre_values() is the only copy in the database: the domain and the seed use it.
 CREATE FUNCTION genre_values() RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
     SELECT ARRAY['pop', 'rock', 'indie', 'hip-hop', 'rap', 'r&b', 'reggaeton', 'latin',
                  'electronic', 'techno', 'house', 'jazz', 'blues', 'soul', 'funk', 'metal',
