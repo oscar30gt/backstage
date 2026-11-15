@@ -1,5 +1,5 @@
 // The genres of the app are written in three places, which must be the same list in the same order:
-// backend/src/lib/genres.ts, genre_values() in database/src/ddl.sql and frontend/lib/genres.ts (display names).
+// backend/src/lib/genres.ts, genre_values() in database/src/ddl.sql and frontend/lib/genres.ts.
 
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
@@ -15,8 +15,8 @@ describe("GENRES", () => {
         expect(rows[0].genres).toEqual([...GENRES]);
     });
 
-    it("are the genres of the frontend, lowercased", () => {
-        expect(FRONTEND_GENRES.map(name => name.toLowerCase())).toEqual([...GENRES]);
+    it("are the genres of the frontend", () => {
+        expect(FRONTEND_GENRES).toEqual([...GENRES]);
     });
 
     it("have no repeats", () => {

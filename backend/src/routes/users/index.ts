@@ -2,7 +2,7 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
-import { readGenres, toGenres } from "../../lib/genres.ts";
+import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../middleware/errors.ts";
 import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
@@ -44,8 +44,8 @@ export const POST: RequestHandler = async (req, res) => {
     const { username, name, avatarUrl = null, genres } = req.body ?? {};
     if (!isNonemptyString(username) || !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "username and name are required");
     if (avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
-    // Repeats count once, so ["rock", "Rock", "pop"] are 2
-    if (!Array.isArray(genres) || !genres.every(isNonemptyString) || toGenres(genres).length !== FAVORITE_GENRES) throw new HttpError(BAD_REQUEST_400, GENRES_COUNT);
+    // Repeats count once, so ["Rock", "Rock", "Pop"] are 2
+    if (!Array.isArray(genres) || !genres.every(isNonemptyString) || new Set(genres).size !== FAVORITE_GENRES) throw new HttpError(BAD_REQUEST_400, GENRES_COUNT);
     const favorites = readGenres(genres, "genres");
 
     const authId: string = res.locals.userId;

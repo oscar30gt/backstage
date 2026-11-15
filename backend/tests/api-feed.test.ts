@@ -21,7 +21,7 @@ const pastConcert = { ...ebroConcert, startTime: "2020-01-15T21:00:00" };
 async function givenWorld(): Promise<void> {
     await givenUsers(oscar, hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
-    await givenGenres("oscar", ["pop", "indie", "folk"]);
+    await givenGenres("oscar", ["Pop", "Indie", "Folk"]);
 }
 
 /** Inserts posts of hugo at once, each with one upcoming concert */
@@ -102,7 +102,7 @@ describe("GET /feed", () => {
         await givenWorld();
         await givenFollows(["oscar", "hugo"]);
         // Score 2 + 25 (hugo is followed) + 25/19 (rock, not a favorite of oscar): about 28.3
-        const followed = await givenPost({ ...hugoPost, genre: "rock" });
+        const followed = await givenPost({ ...hugoPost, genre: "Rock" });
         // Score 2: no genre (weight 0), and marco is not followed
         await givenPost({ ...hugoPost, owner: "marco" });
 

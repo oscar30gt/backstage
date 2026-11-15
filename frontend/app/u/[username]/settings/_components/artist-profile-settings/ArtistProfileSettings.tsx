@@ -11,7 +11,7 @@ import { useIsArtist } from "@/hooks/useLoggedUser";
 import { API } from "@/lib/api/endpoints";
 import { type ArtistRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { GENRES, genreValue } from "@/lib/genres";
+import { GENRES } from "@/lib/genres";
 
 // ---- Artist profile form ----
 
@@ -27,7 +27,6 @@ function ArtistProfileForm() {
     const [artist, setArtist] = useState<ArtistRes>();
     const [biography, setBiography] = useState("");
     const [city, setCity] = useState("");
-    // Saved values, see `genreValue`
     const [genres, setGenres] = useState<string[]>([]);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
@@ -81,12 +80,11 @@ function ArtistProfileForm() {
             <Textfield label="City" placeholder="City" value={city} onChange={setCity} />
             <span id={genresId} className="artist-profile-label">Genres</span>
             <div className="artist-profile-genres" role="group" aria-labelledby={genresId}>
-                {GENRES.map((name) => {
-                    const genre = genreValue(name);
+                {GENRES.map((genre) => {
                     const selected = genres.includes(genre);
                     return <GenreBubble
                         key={genre}
-                        name={name}
+                        name={genre}
                         selected={selected}
                         onToggle={() => setGenres(selected ? genres.filter((other) => other !== genre) : [...genres, genre])}
                     />;

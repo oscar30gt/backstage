@@ -65,9 +65,9 @@ describe("GET /posts", () => {
 
     it("filters by artists, creation days, age rating, genres and type", async () => {
         await givenWorld();
-        const rock = await givenPost({ ...hugoPost, genre: "rock", ageRating: 18 });
+        const rock = await givenPost({ ...hugoPost, genre: "Rock", ageRating: 18 });
         const tour = await givenPost(hugoPost, [ebroConcert, ebroConcert], ["marco"]);
-        const marcos = await givenPost({ ...hugoPost, owner: "marco", genre: "pop" });
+        const marcos = await givenPost({ ...hugoPost, owner: "marco", genre: "Pop" });
         await testDb.admin.query(`UPDATE sisinf_dev.posts SET creation_date = '2026-10-30T12:00:00Z' WHERE id = $1`, [rock]);
 
         expect(ids(await request("GET", "/posts?artists=marco"))).toEqual([marcos, tour]);
@@ -75,9 +75,10 @@ describe("GET /posts", () => {
         expect(ids(await request("GET", "/posts?created_after=2026-10-30&created_before=2026-10-30"))).toEqual([rock]);
         expect(ids(await request("GET", "/posts?created_before=2026-10-29"))).toEqual([]);
         expect(ids(await request("GET", "/posts?max_age_rating=16"))).toEqual([marcos, tour]);
-        expect(ids(await request("GET", "/posts?genres=ROCK,pop"))).toEqual([marcos, rock]);
+        expect(ids(await request("GET", "/posts?genres=Rock,Pop"))).toEqual([marcos, rock]);
         expect((await request("GET", "/posts?genres=,")).body.total).toBe(3);
-        expect(await request("GET", "/posts?genres=hip%20hop")).toEqual({ status: 400, body: { error: "Unknown genre: hip hop (in genres)" } });
+        expect(await request("GET", "/posts?genres=rock")).toEqual({ status: 400, body: { error: "Unknown genre: rock (in genres)" } });
+        expect(ids(await request("GET", `/posts?genres=${encodeURIComponent("R&B")}`))).toEqual([]);
         expect(ids(await request("GET", "/posts?type=tour"))).toEqual([tour]);
         expect(ids(await request("GET", "/posts?type=single&artists=hugo"))).toEqual([rock]);
     });
@@ -112,7 +113,7 @@ describe("GET /posts", () => {
     it("answers 400 if a parameter is not valid, or one is repeated", async () => {
         for (const query of [
             "limit=abc", "after=abc", "created_after=2026-02-30", "created_before=30-10-2026",
-            "max_age_rating=adult", "type=album", "genres=a&genres=b", "genres=rock,trap",
+            "max_age_rating=adult", "type=album", "genres=a&genres=b", "genres=Rock,Trap",
             "location=41,-0.8", "max_distance=1000", "starts_after=2027-13-01", "min_price=-1", "max_price=cheap",
         ]) {
             expect((await request("GET", `/posts?${query}`)).status, query).toBe(400);
@@ -127,7 +128,7 @@ describe("POST /posts", () => {
 
     const body = {
         title: "Gira de otoño", description: "Two dates across Aragón.", bannerUrl: "https://example.com/gira.png",
-        themeColor: "#1a2b3c", genre: " Indie ", ageRating: 16, commentsEnabled: false, mentions: ["marco"],
+        themeColor: "#1a2b3c", genre: "Indie", ageRating: 16, commentsEnabled: false, mentions: ["marco"],
         dates: [
             { venue, startTime: "2027-03-08T20:00:00Z", endTime: "2027-03-08T22:00", minPrice: 15, maxPrice: 30, ticketsUrl: "https://example.com/t" },
             { venue: { name: "Bar de la plaza" }, startTime: "2027-03-01T20:00:00" },
@@ -139,7 +140,7 @@ describe("POST /posts", () => {
         const res = await request("POST", "/posts", { token: HUGO, body });
         const post = {
             id: 1, title: body.title, description: body.description, bannerUrl: body.bannerUrl, themeColor: body.themeColor,
-            genre: "indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
+            genre: "Indie", ageRating: 16, commentsEnabled: false, owner: "hugo", creationDate: expect.any(String),
             mentions: ["marco"], dates: [2, 1], likes: 0, comments: 0, liked: false,
         };
         expect(res).toEqual({ status: 201, body: { post } });
@@ -159,11 +160,13 @@ describe("POST /posts", () => {
         expect(res).toEqual({ status: 201, body: { post: hugoPostRes(1) } });
     });
 
-    it("takes the display name of a genre, and answers 400 to a genre that is not of the app", async () => {
+    it("saves the genre as sent, and answers 400 to a genre not written as in the list", async () => {
         await givenWorld();
-        expect((await request("POST", "/posts", { token: HUGO, body: { ...body, genre: "Hip-Hop" } })).body.post.genre).toBe("hip-hop");
-        expect(await request("POST", "/posts", { token: HUGO, body: { ...body, genre: "Trap" } }))
-            .toEqual({ status: 400, body: { error: "Unknown genre: trap (in genre)" } });
+        expect((await request("POST", "/posts", { token: HUGO, body: { ...body, genre: "Hip-Hop" } })).body.post.genre).toBe("Hip-Hop");
+        for (const genre of ["hip-hop", " Hip-Hop", "Trap"]) {
+            expect(await request("POST", "/posts", { token: HUGO, body: { ...body, genre } }), genre)
+                .toEqual({ status: 400, body: { error: `Unknown genre: ${genre} (in genre)` } });
+        }
     });
 
     it("answers 400 if a field is missing or not valid", async () => {

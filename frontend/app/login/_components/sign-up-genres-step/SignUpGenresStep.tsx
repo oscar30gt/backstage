@@ -11,7 +11,7 @@ import { Typography } from "@/components/typography";
 import { Account } from "@/lib/account";
 import { type UserRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { GENRES, genreValue } from "@/lib/genres";
+import { GENRES } from "@/lib/genres";
 
 import { displayName, type FormStepProps, MAX_GENRES } from "../../_utils/flow";
 
@@ -57,7 +57,7 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
         try {
             setStatus("Creating account...");
             const profile = await Account.create({
-                username: form.username, name: displayName(form), avatarUrl: form.avatarUrl, genres: form.genres.map(genreValue),
+                username: form.username, name: displayName(form), avatarUrl: form.avatarUrl, genres: form.genres,
             });
             onCreated(profile);
         } catch (e) {

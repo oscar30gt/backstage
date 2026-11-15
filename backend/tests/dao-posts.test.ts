@@ -118,9 +118,9 @@ describe("reads", () => {
 
     it("finds the posts with any of the genres", async () => {
         await givenTheArtists();
-        const rock = await givenPost({ ...hugoPost, genre: "rock" });
+        const rock = await givenPost({ ...hugoPost, genre: "Rock" });
         await givenPost(hugoPost);
-        expect(await search({ genres: ["jazz", "rock"] })).toEqual([rock]);
+        expect(await search({ genres: ["Jazz", "Rock"] })).toEqual([rock]);
     });
 
     it("finds tours (several concerts) or singles (one)", async () => {
@@ -153,10 +153,10 @@ describe("reads", () => {
     it("counts the posts that match the filter, on every page", async () => {
         await givenTheArtists();
         await givenPost(hugoPost);
-        await givenPost({ ...hugoPost, genre: "rock" });
+        await givenPost({ ...hugoPost, genre: "Rock" });
         await tx(async db => {
             expect(await PostDAO.count(db, ALL)).toBe(2);
-            expect(await PostDAO.count(db, { ...ALL, genres: ["rock"] })).toBe(1);
+            expect(await PostDAO.count(db, { ...ALL, genres: ["Rock"] })).toBe(1);
         });
     });
 });

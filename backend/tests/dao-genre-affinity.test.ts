@@ -23,7 +23,7 @@ const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.trans
 type Weights = Record<Genre, number>;
 
 /** The favorites of oscar in these tests: rock is not one of them */
-const FAVORITES: Genre[] = ["pop", "indie", "folk"];
+const FAVORITES: Genre[] = ["Pop", "Indie", "Folk"];
 
 /** The weights of a user that just signed up with `FAVORITES` */
 const initial = (): Weights =>
@@ -51,7 +51,7 @@ function expectWeights(actual: Weights, expected: Weights): void {
  * with one concert.
  * @returns the id of the post, which is also the id of its concert
  */
-async function givenWorld(genre: Genre | null = "rock"): Promise<number> {
+async function givenWorld(genre: Genre | null = "Rock"): Promise<number> {
     await givenUsers(oscar, hugo, marco);
     await givenArtists(hugoArtist, marcoArtist);
     await givenGenres("oscar", FAVORITES);
@@ -73,7 +73,7 @@ describe("insertInitial", () => {
     it("rejects creating them twice", async () => {
         await givenUsers(oscar);
         await givenGenres("oscar", FAVORITES);
-        await expect(givenGenres("oscar", ["jazz", "soul", "blues"])).rejects.toThrow(DuplicateError);
+        await expect(givenGenres("oscar", ["Jazz", "Soul", "Blues"])).rejects.toThrow(DuplicateError);
         expectWeights(await readWeights("oscar"), initial());
     });
 
@@ -89,10 +89,10 @@ describe("triggers", () => {
         const post = await givenWorld();
         await tx(db => LikeDAO.insert(db, "oscar", post));
         const weights = await readWeights("oscar");
-        expectWeights(weights, adjusted(initial(), "rock", 1));
-        expect(weights.rock).toBeGreaterThan(initial().rock);
-        expect(weights.pop).toBeLessThan(25);
-        expect(weights.pop / weights.jazz).toBeCloseTo(25 / OTHER_GENRE_WEIGHT, 3);
+        expectWeights(weights, adjusted(initial(), "Rock", 1));
+        expect(weights.Rock).toBeGreaterThan(initial().Rock);
+        expect(weights.Pop).toBeLessThan(25);
+        expect(weights.Pop / weights.Jazz).toBeCloseTo(25 / OTHER_GENRE_WEIGHT, 3);
         expect(sum(weights)).toBeCloseTo(100, 3);
     });
 
@@ -106,7 +106,7 @@ describe("triggers", () => {
     it("change the genre by 2 when wanting to go, and undo it when not", async () => {
         const concert = await givenWorld();
         await tx(db => WannaGoDAO.insert(db, "oscar", concert));
-        expectWeights(await readWeights("oscar"), adjusted(initial(), "rock", 2));
+        expectWeights(await readWeights("oscar"), adjusted(initial(), "Rock", 2));
         await tx(db => WannaGoDAO.delete(db, "oscar", concert));
         expectWeights(await readWeights("oscar"), initial());
     });
@@ -114,7 +114,7 @@ describe("triggers", () => {
     it("change the genre by 3 when having been, whatever the rating, and undo it when not", async () => {
         const concert = await givenWorld();
         await tx(db => BeenDAO.insert(db, { username: "oscar", concert, rating: 1 }));
-        expectWeights(await readWeights("oscar"), adjusted(initial(), "rock", 3));
+        expectWeights(await readWeights("oscar"), adjusted(initial(), "Rock", 3));
         await tx(db => BeenDAO.delete(db, "oscar", concert));
         expectWeights(await readWeights("oscar"), initial());
     });
@@ -155,14 +155,14 @@ describe("triggers", () => {
         await tx(db => LikeDAO.insert(db, "oscar", rock));
         // 100 jazz posts liked after it, which shrink rock below the 1 that unliking subtracts
         await testDb.admin.query(
-            `INSERT INTO posts (title, owner, genre) SELECT 'Jazz ' || i, 'hugo', 'jazz' FROM generate_series(1, 100) AS i`
+            `INSERT INTO posts (title, owner, genre) SELECT 'Jazz ' || i, 'hugo', 'Jazz' FROM generate_series(1, 100) AS i`
         );
-        await testDb.admin.query(`INSERT INTO likes (username, post) SELECT 'oscar', id FROM posts WHERE genre = 'jazz'`);
+        await testDb.admin.query(`INSERT INTO likes (username, post) SELECT 'oscar', id FROM posts WHERE genre = 'Jazz'`);
         await tx(db => LikeDAO.delete(db, "oscar", rock));
 
         const weights = await readWeights("oscar");
         for (const genre of GENRES) expect(weights[genre], genre).toBeGreaterThanOrEqual(0);
-        expect(weights.rock).toBe(0);
+        expect(weights.Rock).toBe(0);
         expect(sum(weights)).toBeCloseTo(100, 3);
     });
 

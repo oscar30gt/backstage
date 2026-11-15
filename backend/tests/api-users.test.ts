@@ -18,7 +18,7 @@ const request = startApi();
 
 describe("POST /users (sign up)", () => {
 
-    const body = { username: "newbie", name: "New User", genres: ["rock", "indie", "pop"] };
+    const body = { username: "newbie", name: "New User", genres: ["Rock", "Indie", "Pop"] };
 
     /** The rows of the genre map of a user */
     const genreRows = (username: string) => Database.transaction(db => GenreAffinityDAO.findByUsername(db, username));
@@ -42,20 +42,22 @@ describe("POST /users (sign up)", () => {
         expect(Object.values(weights).reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(100, 3);
     });
 
-    it("takes the display names of the genres", async () => {
-        await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres: ["Hip-Hop", " R&B", "K-Pop "] } });
+    it("saves the genres as sent", async () => {
+        await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres: ["Hip-Hop", "R&B", "K-Pop"] } });
         const weights = await readWeights("newbie");
-        expect([weights["hip-hop"], weights["r&b"], weights["k-pop"]]).toEqual([25, 25, 25]);
+        expect([weights["Hip-Hop"], weights["R&B"], weights["K-Pop"]]).toEqual([25, 25, 25]);
     });
 
     it("answers 400 unless genres are 3 different genres of the app", async () => {
         const COUNT = { error: "genres must be a list of 3 genres" };
-        for (const genres of [undefined, "rock", ["rock", "pop"], ["rock", "pop", "jazz", "soul"], ["rock", "Rock", "pop"], ["rock", "pop", 5], ["rock", "pop", " "]]) {
+        for (const genres of [undefined, "Rock", ["Rock", "Pop"], ["Rock", "Pop", "Jazz", "Soul"], ["Rock", "Rock", "Pop"], ["Rock", "Pop", 5], ["Rock", "Pop", " "]]) {
             expect(await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres } }), JSON.stringify(genres))
                 .toEqual({ status: 400, body: COUNT });
         }
-        expect(await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres: ["rock", "pop", "trap"] } }))
-            .toEqual({ status: 400, body: { error: "Unknown genre: trap (in genres)" } });
+        for (const [genre, error] of [["trap", "trap"], ["jazz", "jazz"], [" Jazz", " Jazz"]]) {
+            expect(await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres: ["Rock", "Pop", genre] } }), genre)
+                .toEqual({ status: 400, body: { error: `Unknown genre: ${error} (in genres)` } });
+        }
         expect(await readUser("newbie")).toBeNull();
     });
 

@@ -27,14 +27,14 @@ INSERT INTO users (username, name, auth_id, is_admin) VALUES
 -- Inserted before the interactions below, so their triggers change it.
 INSERT INTO genre_affinity (username, genre, weight)
 SELECT u.username, g, CASE WHEN g = ANY (u.favorites) THEN 25 ELSE 25.0 / 19 END
-FROM (VALUES ('oscar', ARRAY['rock', 'indie', 'pop']),
-             ('hugo',  ARRAY['indie', 'rock', 'folk']),
-             ('marco', ARRAY['jazz', 'soul', 'blues'])) AS u(username, favorites)
+FROM (VALUES ('oscar', ARRAY['Rock', 'Indie', 'Pop']),
+             ('hugo',  ARRAY['Indie', 'Rock', 'Folk']),
+             ('marco', ARRAY['Jazz', 'Soul', 'Blues'])) AS u(username, favorites)
 CROSS JOIN unnest(genre_values()) AS g;
 
 -- One artist with genres and one without
 INSERT INTO artists (username, biography, genres, city) VALUES
-    ('hugo',  'Indie rock from Zaragoza.', ARRAY['indie', 'rock'], 'Zaragoza'),
+    ('hugo',  'Indie rock from Zaragoza.', ARRAY['Indie', 'Rock'], 'Zaragoza'),
     ('marco', NULL,                        '{}',                   'Huesca');
 
 INSERT INTO following (follower, artist) VALUES
@@ -47,8 +47,8 @@ INSERT INTO following (follower, artist) VALUES
 
 -- A single (one concert) and a tour (two concerts), one of them without an age rating
 INSERT INTO posts (title, description, genre, age_rating, owner) VALUES
-    ('Hugo en directo', 'Presenting the new album live.', 'rock',  18,   'hugo'),
-    ('Gira de otoño',   'Two dates across Aragón.',       'indie', NULL, 'hugo');
+    ('Hugo en directo', 'Presenting the new album live.', 'Rock',  18,   'hugo'),
+    ('Gira de otoño',   'Two dates across Aragón.',       'Indie', NULL, 'hugo');
 
 -- ST_MakePoint takes the longitude first
 INSERT INTO concerts (post, start_time, end_time, min_price, max_price, venue_name, venue_location, venue_meta)

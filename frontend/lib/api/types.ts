@@ -81,7 +81,7 @@ export type ArtistRes = {
     biography: string | null;
 
     /**
-     * Lowercase tags, may be empty.
+     * Genres of the artist, see `GENRES`. May be empty.
      */
     genres: string[];
 
@@ -186,7 +186,7 @@ export type PostRes = {
     themeColor: string;
 
     /**
-     * Lowercase, or `null`.
+     * One of `GENRES`, or `null`.
      */
     genre: string | null;
 
@@ -503,7 +503,7 @@ export type SignUpBody = {
     avatarUrl?: string | null;
 
     /**
-     * Exactly 3 different genres, the user's favorites, as saved (see `genreValue`). They start
+     * Exactly 3 different genres of `GENRES`, the user's favorites. They start
      * its recommendations, see `API.getFeed`.
      */
     genres: string[];
@@ -731,7 +731,7 @@ export type EditMyArtistProfileBody = {
     biography?: string | null;
 
     /**
-     * Replaces the stored ones, saved trimmed, lowercase and without repeats. `[]` removes them all.
+     * Genres of `GENRES`, replacing the stored ones, saved as sent without repeats. `[]` removes them all.
      */
     genres?: string[];
 
@@ -758,7 +758,7 @@ export type ListArtistsQuery = PageQuery<string> & {
     /** Text the username or the name must contain, ignoring case. */
     q?: string;
 
-    /** Only artists with at least one of these, ignoring case. */
+    /** Only artists with at least one of these genres, see `GENRES`. */
     genres?: string[];
 
     /** Only banned artists (`true`) or only the rest (`false`). Non-admins never see banned artists. */
@@ -807,7 +807,7 @@ export type ListPostsQuery = PageQuery<number> & {
     /** Only posts created by, or mentioning, one of these usernames. */
     artists?: string[];
 
-    /** Only posts with one of these genres, ignoring case. */
+    /** Only posts with one of these genres, see `GENRES`. */
     genres?: string[];
 
     /** `tour`: several dates. `single`: one. */
@@ -934,7 +934,7 @@ export type CreatePostBody = {
     bannerUrl?: string | null;
 
     /**
-     * Saved trimmed and lowercase, or `null`.
+     * One of `GENRES`, saved as sent, or `null`.
      */
     genre?: string | null;
 

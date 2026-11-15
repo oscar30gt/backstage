@@ -24,13 +24,13 @@ END $$;
 -- so they all have the same limit. A violation reports the constraint url_length, not the column.
 CREATE DOMAIN url AS text CONSTRAINT url_length CHECK (char_length(VALUE) <= 512);
 
--- Genres: the fixed list of the app, in lowercase. The same list is in frontend/lib/genres.ts
--- (display names) and backend/src/lib/genres.ts; a backend test checks that they match.
+-- Genres: the fixed list of the app, saved as they are shown (e.g. 'Hip-Hop'). The same list is in
+-- frontend/lib/genres.ts and backend/src/lib/genres.ts; a backend test checks that they match.
 -- genre_values() is the only copy in the database: the domain and the seed use it.
 CREATE FUNCTION genre_values() RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
-    SELECT ARRAY['pop', 'rock', 'indie', 'hip-hop', 'rap', 'r&b', 'reggaeton', 'latin',
-                 'electronic', 'techno', 'house', 'jazz', 'blues', 'soul', 'funk', 'metal',
-                 'punk', 'folk', 'country', 'classical', 'flamenco', 'k-pop']
+    SELECT ARRAY['Pop', 'Rock', 'Indie', 'Hip-Hop', 'Rap', 'R&B', 'Reggaeton', 'Latin',
+                 'Electronic', 'Techno', 'House', 'Jazz', 'Blues', 'Soul', 'Funk', 'Metal',
+                 'Punk', 'Folk', 'Country', 'Classical', 'Flamenco', 'K-Pop']
 $$;
 
 -- A violation reports the constraint genre_valid, not the column.

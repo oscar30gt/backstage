@@ -50,7 +50,7 @@ LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 DECLARE
     delta      real := TG_ARGV[0]::real;
     rec        record;
-    post_genre text;
+    gen        text;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         rec := NEW;
@@ -60,13 +60,13 @@ BEGIN
     END IF;
 
     IF TG_TABLE_NAME = 'likes' THEN
-        SELECT p.genre INTO post_genre FROM posts p WHERE p.id = rec.post;
+        SELECT p.genre INTO gen FROM posts p WHERE p.id = rec.post;
     ELSE
-        SELECT p.genre INTO post_genre FROM concerts c JOIN posts p ON p.id = c.post WHERE c.id = rec.concert;
+        SELECT p.genre INTO gen FROM concerts c JOIN posts p ON p.id = c.post WHERE c.id = rec.concert;
     END IF;
 
-    IF post_genre IS NOT NULL THEN
-        PERFORM adjust_genre_affinity(rec.username, post_genre, delta);
+    IF gen IS NOT NULL THEN
+        PERFORM adjust_genre_affinity(rec.username, gen, delta);
     END IF;
     RETURN NULL;
 END $$;

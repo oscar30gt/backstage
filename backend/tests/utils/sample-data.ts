@@ -44,7 +44,7 @@ export const marco: UserVO = user("marco", "Marco Benavides Rubia", MARCO);
 /** oscar, as an admin */
 export const admin: UserVO = { ...oscar, isAdmin: true };
 
-export const hugoArtist: ArtistVO = { username: "hugo", biography: "Indie rock from Zaragoza.", genres: ["indie", "rock"], city: "Zaragoza" };
+export const hugoArtist: ArtistVO = { username: "hugo", biography: "Indie rock from Zaragoza.", genres: ["Indie", "Rock"], city: "Zaragoza" };
 export const marcoArtist: ArtistVO = { username: "marco", biography: null, genres: [], city: "Huesca" };
 
 /** A venue in Zaragoza, found in the external API */
