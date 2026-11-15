@@ -13,7 +13,7 @@ DROP TABLE IF EXISTS genre_affinity, wanna_go, been, reports, mentions, likes, c
                      posts, following, artists, users CASCADE;
 
 -- Functions of the recommendations, whose triggers went with their tables
-DROP FUNCTION IF EXISTS on_interaction_change(), adjust_genre_affinity(text, text, real);
+DROP FUNCTION IF EXISTS on_like_change(), on_wanna_go_change(), on_been_change(), adjust_genre_affinity(text, text, real);
 
 -- Types, once no table uses them. genre_values() after the domain that uses it
 DROP DOMAIN IF EXISTS url, genre;

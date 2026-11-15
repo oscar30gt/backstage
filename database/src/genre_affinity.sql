@@ -41,36 +41,42 @@ BEGIN
     WHERE a.username = target_user AND a.genre = s.genre AND s.total > 0;
 END $$;
 
--- Trigger of likes, wanna_go and been: the delta is its argument, positive, and negated on delete.
--- The genre is the one of the post (of the concert, for wanna_go and been). Nothing changes when the post
--- has no genre, or when the post is being deleted (its likes, wanna go and been are deleted by cascade,
--- and the post is no longer found): deleting content does not change what a user has shown to like.
-CREATE FUNCTION on_interaction_change() RETURNS trigger
+-- Triggers of likes, wanna_go and been: they add 1, 2 or 3 to the genre of the post (of the concert, for
+-- wanna_go and been) when a row is inserted, and subtract it when it is deleted. NEW is null on delete and
+-- OLD on insert, so COALESCE takes the row either way. Nothing changes when the post has no genre, or when
+-- the post is being deleted (its likes, wanna go and been are deleted by cascade, and the post is no longer
+-- found): deleting content does not change what a user has shown to like.
+
+CREATE FUNCTION on_like_change() RETURNS trigger
 LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
-DECLARE
-    delta      real := TG_ARGV[0]::real;
-    rec        record;
-    gen        text;
 BEGIN
-    IF TG_OP = 'INSERT' THEN
-        rec := NEW;
-    ELSE
-        rec := OLD;
-        delta := -delta;
-    END IF;
-
-    IF TG_TABLE_NAME = 'likes' THEN
-        SELECT p.genre INTO gen FROM posts p WHERE p.id = rec.post;
-    ELSE
-        SELECT p.genre INTO gen FROM concerts c JOIN posts p ON p.id = c.post WHERE c.id = rec.concert;
-    END IF;
-
-    IF gen IS NOT NULL THEN
-        PERFORM adjust_genre_affinity(rec.username, gen, delta);
-    END IF;
+    PERFORM adjust_genre_affinity(COALESCE(NEW.username, OLD.username), p.genre,
+                                  CASE TG_OP WHEN 'INSERT' THEN 1 ELSE -1 END)
+    FROM posts p
+    WHERE p.id = COALESCE(NEW.post, OLD.post) AND p.genre IS NOT NULL;
     RETURN NULL;
 END $$;
 
-CREATE TRIGGER likes_genre_affinity    AFTER INSERT OR DELETE ON likes    FOR EACH ROW EXECUTE FUNCTION on_interaction_change('1');
-CREATE TRIGGER wanna_go_genre_affinity AFTER INSERT OR DELETE ON wanna_go FOR EACH ROW EXECUTE FUNCTION on_interaction_change('2');
-CREATE TRIGGER been_genre_affinity     AFTER INSERT OR DELETE ON been     FOR EACH ROW EXECUTE FUNCTION on_interaction_change('3');
+CREATE FUNCTION on_wanna_go_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+BEGIN
+    PERFORM adjust_genre_affinity(COALESCE(NEW.username, OLD.username), p.genre,
+                                  CASE TG_OP WHEN 'INSERT' THEN 2 ELSE -2 END)
+    FROM concerts c JOIN posts p ON p.id = c.post
+    WHERE c.id = COALESCE(NEW.concert, OLD.concert) AND p.genre IS NOT NULL;
+    RETURN NULL;
+END $$;
+
+CREATE FUNCTION on_been_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+BEGIN
+    PERFORM adjust_genre_affinity(COALESCE(NEW.username, OLD.username), p.genre,
+                                  CASE TG_OP WHEN 'INSERT' THEN 3 ELSE -3 END)
+    FROM concerts c JOIN posts p ON p.id = c.post
+    WHERE c.id = COALESCE(NEW.concert, OLD.concert) AND p.genre IS NOT NULL;
+    RETURN NULL;
+END $$;
+
+CREATE TRIGGER likes_genre_affinity    AFTER INSERT OR DELETE ON likes    FOR EACH ROW EXECUTE FUNCTION on_like_change();
+CREATE TRIGGER wanna_go_genre_affinity AFTER INSERT OR DELETE ON wanna_go FOR EACH ROW EXECUTE FUNCTION on_wanna_go_change();
+CREATE TRIGGER been_genre_affinity     AFTER INSERT OR DELETE ON been     FOR EACH ROW EXECUTE FUNCTION on_been_change();
