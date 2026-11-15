@@ -2,10 +2,10 @@
 // Not a route: it only converts, validates, finds and lists posts.
 
 import type { Database } from "../../lib/database.ts";
+import { readGenres, type Genre } from "../../lib/genres.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import type { NewConcert, VenueInfo } from "../../tables/concerts.ts";
 import { PostDAO, type NewPost, type PostDetails } from "../../tables/posts.ts";
-import { toGenres } from "../artists/helpers.ts";
 import { readLocation } from "../location.ts";
 import { parseId, toPage } from "../pagination.ts";
 import { isNonemptyString } from "../users/helpers.ts";
@@ -24,7 +24,7 @@ export type PostRes = {
     description: string | null;
     bannerUrl: string | null;
     themeColor: string;
-    genre: string | null;
+    genre: Genre | null;
     ageRating: number | null;
     commentsEnabled: boolean;
     owner: string;
@@ -205,7 +205,7 @@ export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; ment
     return {
         post: {
             title, description: description as string | null, bannerUrl: bannerUrl as string | null, themeColor,
-            genre: genre === null ? null : toGenres([genre as string])[0], ageRating: ageRating as number | null, commentsEnabled,
+            genre: genre === null ? null : readGenres([genre as string], "genre")[0], ageRating: ageRating as number | null, commentsEnabled,
         },
         mentions: [...new Set(mentions)],
         dates: dates.map(readDate),

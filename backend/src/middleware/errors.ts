@@ -55,6 +55,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
     url_length: "URLs must be at most 512 characters",
     users_settings_size: "settings must be at most 4 KB",
     concerts_venue_meta: "venue.meta must be a JSON object of at most 1 KB",
+    genre_valid: "Unknown genre",
 };
 
 /**

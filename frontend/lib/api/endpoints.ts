@@ -365,4 +365,9 @@ export class API {
     static search(query: T.SearchQuery) {
         return request<T.SearchResponse>("GET", "/search", { auth: "optional", query });
     }
+
+    /** `GET /api/feed`: posts with upcoming dates drawn at random, weighted by what the logged user likes and follows. */
+    static getFeed(query: T.GetFeedQuery = {}) {
+        return request<T.GetFeedResponse>("GET", "/feed", { auth: "optional", query });
+    }
 }

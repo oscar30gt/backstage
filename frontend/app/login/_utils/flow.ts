@@ -68,7 +68,7 @@ export interface ProfileForm {
     name: string;
 
     /**
-     * Display names of the chosen genres, see `GENRES`.
+     * The chosen genres, see `GENRES`.
      */
     genres: string[];
 

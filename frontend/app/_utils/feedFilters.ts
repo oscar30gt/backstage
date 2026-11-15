@@ -18,7 +18,7 @@ export interface FeedFilters {
     artists: string[];
 
     /**
-     * Genres, in lowercase, whose posts are shown. Empty for any.
+     * Genres whose posts are shown, see `GENRES`. Empty for any.
      */
     genres: string[];
 

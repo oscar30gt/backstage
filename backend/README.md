@@ -38,7 +38,7 @@ Tests run on a local PostgreSQL with PostGIS, connected as the superuser. Put it
 LOCAL_POSTGRES_SUPERUSER_PASSWORD=my_password
 ```
 
-Each test file builds its own database, `BACKSTAGE-TEST-<file>`, from the [database](../database/README.md) scripts: `init/schemas.sql`, `ddl.sql` on `sisinf_dev`. Due to this, files can run in parallel. The app connects as `postgres` but works as `backstage_dev`, so it has the same privileges as in production. Supabase Auth is mocked (`tests/utils/supabase-mock.ts`) using a fake implementation: a token is the auth id of its account.
+Each test file builds its own database, `BACKSTAGE-TEST-<file>`, from the [database](../database/README.md) scripts: `init/schemas.sql`, `ddl.sql` and `genre_affinity.sql` on `sisinf_dev`. Due to this, files can run in parallel. The app connects as `postgres` but works as `backstage_dev`, so it has the same privileges as in production. Supabase Auth is mocked (`tests/utils/supabase-mock.ts`) using a fake implementation: a token is the auth id of its account.
 
 Roles belong to the whole server, so `init/roles.sql` runs once before all the files. Everything is dropped at the end: the databases after their file, the roles after the run.
 
@@ -47,9 +47,10 @@ If a previous run crashed and left something behind:
 - A test database is dropped and built again.
 - A role makes every test skip, as it may not belong to the tests. Run `pnpm test --drop-roles` to drop the roles first.
 
-| File            | Tests                                                        |
-| --------------- | ------------------------------------------------------------ |
-| `setup.test.ts` | The init scripts, `ddl.sql` and the privileges of each role. |
-| `dao-*.test.ts` | Every method of each DAO.                                    |
-| `seed.test.ts`  | `seed.sql`, through its verification table.                  |
-| `api-*.test.ts` | One section of the [API Reference](./API_REFERENCE.md) each. |
+| File             | Tests                                                                       |
+| ---------------- | --------------------------------------------------------------------------- |
+| `setup.test.ts`  | The init scripts, `ddl.sql`, `genre_affinity.sql` and the role privileges.  |
+| `dao-*.test.ts`  | Every method of each DAO.                                                   |
+| `seed.test.ts`   | `seed.sql`, through its verification table.                                 |
+| `genres.test.ts` | The genres of the backend, the database and the frontend are the same list. |
+| `api-*.test.ts`  | One section of the [API Reference](./API_REFERENCE.md) each.                |

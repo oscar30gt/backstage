@@ -76,12 +76,11 @@ function FiltersForm({ filters, onApply }: FiltersFormProps) {
 
                 <Collapsible title="Genre" summary={genres.length ? `${genres.length} picked` : ""} {...section("genre")}>
                     <div className="feed-filters-genres">
-                        {GENRES.map((name) => {
-                            const genre = name.toLowerCase();
+                        {GENRES.map((genre) => {
                             const selected = genres.includes(genre);
                             return <GenreBubble
                                 key={genre}
-                                name={name}
+                                name={genre}
                                 selected={selected}
                                 onToggle={() => change({ genres: selected ? genres.filter((other) => other !== genre) : [...genres, genre] })}
                             />;

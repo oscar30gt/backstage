@@ -5,7 +5,7 @@ import { useTestDatabase } from "./utils/test-database.ts";
 import { HUGO, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DuplicateError } from "../src/lib/daoError.ts";
-import { ArtistDAO, type ArtistSearch } from "../src/tables/artists.ts";
+import { ArtistDAO, type ArtistSearch, type ArtistVO } from "../src/tables/artists.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
 useTestDatabase(import.meta.url);
@@ -74,10 +74,10 @@ describe("reads", () => {
 
     it("finds artists with any of the genres", async () => {
         await givenUsers(hugo, marco);
-        await givenArtists(hugoArtist, { ...marcoArtist, genres: ["rock", "pop"] });
-        expect(await search({ genres: ["rock"] })).toEqual(["hugo", "marco"]);
-        expect(await search({ genres: ["indie", "jazz"] })).toEqual(["hugo"]);
-        expect(await search({ genres: ["jazz"] })).toEqual([]);
+        await givenArtists(hugoArtist, { ...marcoArtist, genres: ["Rock", "Pop"] });
+        expect(await search({ genres: ["Rock"] })).toEqual(["hugo", "marco"]);
+        expect(await search({ genres: ["Indie", "Jazz"] })).toEqual(["hugo"]);
+        expect(await search({ genres: ["Jazz"] })).toEqual([]);
     });
 
     it("limits the page and starts it after a username", async () => {
@@ -104,7 +104,7 @@ describe("reads", () => {
         await tx(async db => {
             expect(await ArtistDAO.count(db, { query: null, genres: null })).toBe(1);
             expect(await ArtistDAO.count(db, { query: null, genres: null }, true)).toBe(2);
-            expect(await ArtistDAO.count(db, { query: null, genres: ["rock"] }, true)).toBe(1);
+            expect(await ArtistDAO.count(db, { query: null, genres: ["Rock"] }, true)).toBe(1);
             expect(await ArtistDAO.count(db, { query: "nobody", genres: null })).toBe(0);
         });
     });
@@ -114,7 +114,7 @@ describe("writes", () => {
 
     it("inserts an artist profile for an existing user", async () => {
         await givenUsers(oscar);
-        const artist = { username: "oscar", biography: null, genres: ["jazz"], city: null };
+        const artist: ArtistVO = { username: "oscar", biography: null, genres: ["Jazz"], city: null };
         await tx(db => ArtistDAO.insert(db, artist));
         expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toEqual({ ...artist, followers: 0 });
     });
@@ -133,8 +133,8 @@ describe("writes", () => {
     it("updates only the given fields, and returns the artist", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        const updated = { ...hugoArtist, biography: null, genres: ["jazz"], followers: 0 };
-        expect(await tx(db => ArtistDAO.update(db, "hugo", { biography: null, genres: ["jazz"] }))).toEqual(updated);
+        const updated = { ...hugoArtist, biography: null, genres: ["Jazz"], followers: 0 };
+        expect(await tx(db => ArtistDAO.update(db, "hugo", { biography: null, genres: ["Jazz"] }))).toEqual(updated);
         expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual(updated);
         expect(await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" }))).toEqual({ ...updated, city: "Teruel" });
     });

@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { account, moderated, profile, startApi } from "./utils/api.ts";
 import {
-    HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, marco, oscar, readUser,
+    HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, marco, oscar, readUser, readWeights,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { ArtistDAO } from "../src/tables/artists.ts";
+import { GenreAffinityDAO, OTHER_GENRE_WEIGHT } from "../src/tables/genre_affinity.ts";
 import { deleteSupabaseFolder, deleteSupabaseUser } from "./utils/supabase-mock.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
@@ -17,15 +18,47 @@ const request = startApi();
 
 describe("POST /users (sign up)", () => {
 
-    const body = { username: "newbie", name: "New User" };
+    const body = { username: "newbie", name: "New User", genres: ["Rock", "Indie", "Pop"] };
+
+    /** The rows of the genre map of a user */
+    const genreRows = (username: string) => Database.transaction(db => GenreAffinityDAO.findByUsername(db, username));
 
     it("creates the profile of the account, with the defaults", async () => {
         const res = await request("POST", "/users", { token: NEWCOMER, body });
-        expect(res).toEqual({ status: 201, body: { user: { ...body, avatarUrl: null } } });
+        expect(res).toEqual({ status: 201, body: { user: { username: "newbie", name: "New User", avatarUrl: null } } });
         expect(await readUser("newbie")).toEqual({
-            ...body, avatarUrl: null, authId: NEWCOMER,
+            username: "newbie", name: "New User", avatarUrl: null, authId: NEWCOMER,
             settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
         });
+    });
+
+    it("creates the genre map of the user: 25 for each favorite, the other 19 share 25", async () => {
+        await request("POST", "/users", { token: NEWCOMER, body });
+        const weights = await readWeights("newbie");
+        expect(Object.keys(weights)).toHaveLength(22);
+        for (const [genre, weight] of Object.entries(weights)) {
+            expect(weight, genre).toBeCloseTo(body.genres.includes(genre) ? 25 : OTHER_GENRE_WEIGHT, 4);
+        }
+        expect(Object.values(weights).reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(100, 3);
+    });
+
+    it("saves the genres as sent", async () => {
+        await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres: ["Hip-Hop", "R&B", "K-Pop"] } });
+        const weights = await readWeights("newbie");
+        expect([weights["Hip-Hop"], weights["R&B"], weights["K-Pop"]]).toEqual([25, 25, 25]);
+    });
+
+    it("answers 400 unless genres are 3 different genres of the app", async () => {
+        const COUNT = { error: "genres must be a list of 3 genres" };
+        for (const genres of [undefined, "Rock", ["Rock", "Pop"], ["Rock", "Pop", "Jazz", "Soul"], ["Rock", "Rock", "Pop"], ["Rock", "Pop", 5], ["Rock", "Pop", " "]]) {
+            expect(await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres } }), JSON.stringify(genres))
+                .toEqual({ status: 400, body: COUNT });
+        }
+        for (const [genre, error] of [["trap", "trap"], ["jazz", "jazz"], [" Jazz", " Jazz"]]) {
+            expect(await request("POST", "/users", { token: NEWCOMER, body: { ...body, genres: ["Rock", "Pop", genre] } }), genre)
+                .toEqual({ status: 400, body: { error: `Unknown genre: ${error} (in genres)` } });
+        }
+        expect(await readUser("newbie")).toBeNull();
     });
 
     it("saves the avatar URL", async () => {
@@ -56,6 +89,9 @@ describe("POST /users (sign up)", () => {
         await givenUsers(hugo);
         expect((await request("POST", "/users", { token: NEWCOMER, body: { ...body, username: "hugo" } })).status).toBe(409);
         expect((await request("POST", "/users", { token: HUGO, body })).status).toBe(409);
+        // The user could not be created, so it has no genres
+        expect(await genreRows("newbie")).toEqual([]);
+        expect(await genreRows("hugo")).toEqual([]);
     });
 });
 

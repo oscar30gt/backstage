@@ -2,25 +2,25 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
+import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { ArtistDAO, type ArtistFilter } from "../../tables/artists.ts";
 import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { viewerIsAdmin } from "../users/helpers.ts";
-import { toGenres } from "./helpers.ts";
 import * as me from "./me.ts";
 import * as username from "./username/index.ts";
 import * as follow from "./username/follow.ts";
 import * as followers from "./username/followers.ts";
 
 /**
- * Searches artists by username or name (q) and genres (any of them), one page at a time (limit, after),
+ * Searches artists by username or name (q) and genres (any of them, each one of the app), one page at a time (limit, after),
  * optionally filtered by ban (banned). total counts the matches on every page.
  * Banned artists are hidden from non-admins requests.
  */
 export const GET: RequestHandler = async (req, res) => {
     const { q, genres, limit, after, banned } = readQuery(req.query, "q", "genres", "limit", "after", "banned");
     const pageSize = parseLimit(limit);
-    const genreList = toGenres(genres?.split(",") ?? []);
+    const genreList = readGenres(genres?.split(",") ?? [], "genres");
     const filter: ArtistFilter = {
         query: q?.trim() ?? null,
         genres: genreList.length > 0 ? genreList : null,

@@ -1,5 +1,5 @@
 import type { Database } from "../../../lib/database.ts";
-import type { LikedPostSearch, NewPost, PostDAO, PostDetails, PostFilter, PostSearch, PostVO } from "../../posts.ts";
+import { FEED_BASE_SCORE, FEED_FOLLOW_BONUS, type FeedSearch, type LikedPostSearch, type NewPost, type PostDAO, type PostDetails, type PostFilter, type PostSearch, type PostVO } from "../../posts.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 import { point } from "../../../utils/sql.ts";
 
@@ -120,6 +120,31 @@ export class PgPostDAO implements PostDAO {
     async countLiked(db: Database, username: string): Promise<number> {
         const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM ${LIKED} WHERE ${LIKED_BY}`, [username]);
         return row!.count;
+    }
+
+    async feed(db: Database, search: FeedSearch, viewer: string | null): Promise<PostDetails[]> {
+        // Upcoming as in the search of dates: starting today or later, in the local time of the venue
+        return db.query<PostDetails>(
+            `SELECT ${DETAILS}
+             FROM posts ${joinViewerLike(1)}
+             LEFT JOIN genre_affinity ga ON ga.username = $1 AND ga.genre = posts.genre
+             WHERE ${visible(false)}
+               AND posts.owner IS DISTINCT FROM $1
+               AND posts.id <> ALL ($2::bigint[])
+               AND EXISTS (SELECT 1 FROM concerts c WHERE c.post = posts.id AND c.start_time >= CURRENT_DATE)
+             -- Weighted random order (Efraimidis–Spirakis): the chance of each post coming first is proportional to its score
+             ORDER BY ln(1 - random()) / (
+                   $4::real
+                 + COALESCE(ga.weight, 0)
+                 + $5::real * (SELECT count(*) FROM following f
+                               WHERE f.follower = $1
+                                 AND ${userNotBanned("f.artist")}
+                                 AND (f.artist = posts.owner
+                                      OR EXISTS (SELECT 1 FROM mentions m WHERE m.post = posts.id AND m.artist = f.artist)))
+               ) DESC
+             LIMIT $3`,
+            [viewer, search.seen, search.limit, FEED_BASE_SCORE, FEED_FOLLOW_BONUS]
+        );
     }
 
     // ---- Writes ----

@@ -56,11 +56,11 @@ describe("GET /artists/me", () => {
 
 describe("PATCH /artists/me", () => {
 
-    it("changes only the fields sent, and normalizes the genres", async () => {
+    it("changes only the fields sent, saving repeated genres once", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        const res = await request("PATCH", "/artists/me", { token: HUGO, body: { biography: null, genres: [" Jazz", "jazz", "Soul "] } });
-        const updated = artist({ ...hugoArtist, biography: null, genres: ["jazz", "soul"] });
+        const res = await request("PATCH", "/artists/me", { token: HUGO, body: { biography: null, genres: ["Jazz", "Jazz", "Soul"] } });
+        const updated = artist({ ...hugoArtist, biography: null, genres: ["Jazz", "Soul"] });
         expect(res).toEqual({ status: 200, body: { artist: updated } });
         expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: updated });
     });
@@ -68,10 +68,22 @@ describe("PATCH /artists/me", () => {
     it("answers 400 if no field is sent, or one is not valid", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        for (const body of [{}, { biography: "" }, { city: 5 }, { genres: "rock" }, { genres: ["rock", " "] }]) {
+        for (const body of [{}, { biography: "" }, { city: 5 }, { genres: "Rock" }, { genres: ["Rock", " "] }]) {
             expect((await request("PATCH", "/artists/me", { token: HUGO, body })).status, JSON.stringify(body)).toBe(400);
         }
         expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: artist(hugoArtist) });
+    });
+
+    it("saves the genres as sent, and answers 400 to genres not written as in the list", async () => {
+        await givenUsers(hugo);
+        await givenArtists(hugoArtist);
+        const res = await request("PATCH", "/artists/me", { token: HUGO, body: { genres: ["Hip-Hop", "R&B"] } });
+        expect(res.body.artist.genres).toEqual(["Hip-Hop", "R&B"]);
+        for (const [genre, error] of [["hip-hop", "hip-hop"], [" Rap", " Rap"], ["Trap", "Trap"]]) {
+            expect(await request("PATCH", "/artists/me", { token: HUGO, body: { genres: ["Rock", genre] } }), genre)
+                .toEqual({ status: 400, body: { error: `Unknown genre: ${error} (in genres)` } });
+        }
+        expect((await request("GET", "/artists/hugo")).body.artist.genres).toEqual(["Hip-Hop", "R&B"]);
     });
 
     it("answers 403 to banned users and 404 if the user is not an artist", async () => {
@@ -94,12 +106,12 @@ describe("GET /artists (search)", () => {
         });
     });
 
-    it("searches the username and the name, and the genres ignoring case", async () => {
+    it("searches the username and the name, and the genres", async () => {
         await givenUsers(hugo, marco);
-        await givenArtists(hugoArtist, { ...marcoArtist, genres: ["pop"] });
+        await givenArtists(hugoArtist, { ...marcoArtist, genres: ["Pop"] });
         expect(usernames(await request("GET", "/artists?q=benavides"))).toEqual(["marco"]);
-        expect(usernames(await request("GET", "/artists?genres=ROCK,pop"))).toEqual(["hugo", "marco"]);
-        expect(usernames(await request("GET", "/artists?genres=jazz,%20indie"))).toEqual(["hugo"]);
+        expect(usernames(await request("GET", "/artists?genres=Rock,Pop"))).toEqual(["hugo", "marco"]);
+        expect(usernames(await request("GET", "/artists?genres=Jazz,Indie"))).toEqual(["hugo"]);
         expect(usernames(await request("GET", "/artists?genres=,"))).toEqual(["hugo", "marco"]);
     });
 
@@ -125,5 +137,10 @@ describe("GET /artists (search)", () => {
         for (const query of ["limit=abc", "banned=yes", "genres=a&genres=b"]) {
             expect((await request("GET", `/artists?${query}`)).status, query).toBe(400);
         }
+    });
+
+    it("answers 400 to genres that are not of the app", async () => {
+        expect(await request("GET", "/artists?genres=Rock,rock")).toEqual({ status: 400, body: { error: "Unknown genre: rock (in genres)" } });
+        expect((await request("GET", "/artists?genres=Rock,%20Pop")).body).toEqual({ error: "Unknown genre:  Pop (in genres)" });
     });
 });

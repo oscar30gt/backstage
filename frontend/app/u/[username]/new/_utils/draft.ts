@@ -135,7 +135,7 @@ export interface PostDates {
 
 // ---- Options ----
 
-export const GENRE_OPTIONS = GENRES.map((name) => ({ value: name.toLowerCase(), label: name }));
+export const GENRE_OPTIONS = GENRES.map((genre) => ({ value: genre, label: genre }));
 
 export const AGE_RATING_OPTIONS = [
     { value: "0", label: "All ages" },

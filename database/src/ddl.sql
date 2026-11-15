@@ -6,6 +6,7 @@
 --   SET search_path TO sisinf_{dev|app}, extensions;
 --
 -- Consider running drop.sql first to remove any existing tables.
+-- Then run genre_affinity.sql, which creates the functions and triggers of the recommendations.
 
 -- Security guard to prevent accidental execution on a non-backstage schema (public, extensions, etc.).
 DO $$
@@ -22,6 +23,18 @@ END $$;
 -- URLs (avatars, banners, tickets): text of at most 512 characters. Shared by every URL column,
 -- so they all have the same limit. A violation reports the constraint url_length, not the column.
 CREATE DOMAIN url AS text CONSTRAINT url_length CHECK (char_length(VALUE) <= 512);
+
+-- Genres: the fixed list of the app, saved as they are shown (e.g. 'Hip-Hop'). The same list is in
+-- frontend/lib/genres.ts and backend/src/lib/genres.ts; a backend test checks that they match.
+-- genre_values() is the only copy in the database: the domain and the seed use it.
+CREATE FUNCTION genre_values() RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
+    SELECT ARRAY['Pop', 'Rock', 'Indie', 'Hip-Hop', 'Rap', 'R&B', 'Reggaeton', 'Latin',
+                 'Electronic', 'Techno', 'House', 'Jazz', 'Blues', 'Soul', 'Funk', 'Metal',
+                 'Punk', 'Folk', 'Country', 'Classical', 'Flamenco', 'K-Pop']
+$$;
+
+-- A violation reports the constraint genre_valid, not the column.
+CREATE DOMAIN genre AS text CONSTRAINT genre_valid CHECK (VALUE = ANY (genre_values()));
 
 -- ---------------------------------------------------------------------------
 -- Users and artists
@@ -54,7 +67,7 @@ CREATE TABLE users (
 CREATE TABLE artists (
     username  text PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
     biography text,
-    genres    text[] NOT NULL DEFAULT '{}',
+    genres    genre[] NOT NULL DEFAULT '{}',
     city      text
 );
 
@@ -80,7 +93,7 @@ CREATE TABLE posts (
     description      text,
     banner_url       url,
     theme_color      text NOT NULL DEFAULT '#000000',
-    genre            text,
+    genre            genre,
     age_rating       smallint,
     comments_enabled boolean NOT NULL DEFAULT true,
     owner            text NOT NULL REFERENCES artists(username) ON DELETE CASCADE,
@@ -178,6 +191,21 @@ CREATE TABLE wanna_go (
     concert       bigint NOT NULL REFERENCES concerts(id) ON DELETE CASCADE,
     creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (username, concert)
+);
+
+-- ---------------------------------------------------------------------------
+-- Genre affinity
+-- ---------------------------------------------------------------------------
+
+-- How much each user likes each genre (the genre -> weight map of the recommendations).
+-- Every user has one row per genre, created at sign up, and the weights of a user always sum 100.
+-- They are only changed by the triggers of genre_affinity.sql, as a side effect of likes, wanna go and been.
+CREATE TABLE genre_affinity (
+    username text   NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    genre    genre  NOT NULL,
+    weight   real   NOT NULL,
+    PRIMARY KEY (username, genre),
+    CONSTRAINT genre_affinity_weight CHECK (weight >= 0)
 );
 
 -- ---------------------------------------------------------------------------

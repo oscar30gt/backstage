@@ -56,8 +56,9 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
 
         try {
             setStatus("Creating account...");
-            // TODO: send the genres once the backend accepts them, POST /api/users doesn't yet
-            const profile = await Account.create({ username: form.username, name: displayName(form), avatarUrl: form.avatarUrl });
+            const profile = await Account.create({
+                username: form.username, name: displayName(form), avatarUrl: form.avatarUrl, genres: form.genres,
+            });
             onCreated(profile);
         } catch (e) {
             setError(errorMessage(e));

@@ -4,12 +4,14 @@ import { type SubmitEvent, useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/buttons";
 import { FormError, Textfield } from "@/components/forms";
+import { GenreBubble } from "@/components/genre-bubble";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
 import { useIsArtist } from "@/hooks/useLoggedUser";
 import { API } from "@/lib/api/endpoints";
 import { type ArtistRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
+import { GENRES } from "@/lib/genres";
 
 // ---- Artist profile form ----
 
@@ -18,26 +20,27 @@ const MAX_BIOGRAPHY_LENGTH = 5000;
 
 /**
  * Edits the artist profile of the logged in user. It's loaded when shown, and saved all at
- * once with the button. Genres are written separated by commas.
+ * once with the button. Genres are picked from `GENRES`, as many as wanted.
  */
 function ArtistProfileForm() {
 
     const [artist, setArtist] = useState<ArtistRes>();
     const [biography, setBiography] = useState("");
     const [city, setCity] = useState("");
-    const [genres, setGenres] = useState("");
+    const [genres, setGenres] = useState<string[]>([]);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const biographyId = useId();
+    const genresId = useId();
 
     /** Shows the profile as the backend has it. */
     function show(loaded: ArtistRes) {
         setArtist(loaded);
         setBiography(loaded.biography ?? "");
         setCity(loaded.city ?? "");
-        setGenres(loaded.genres.join(", "));
+        setGenres(loaded.genres);
     }
 
     useEffect(() => {
@@ -58,7 +61,7 @@ function ArtistProfileForm() {
             const result = await API.editMyArtistProfile({
                 biography: biography.trim() || null,
                 city: city.trim() || null,
-                genres: genres.split(",").map((genre) => genre.trim()).filter(Boolean),
+                genres,
             });
             show(result.artist);
             setMessage("Artist profile saved.");
@@ -75,7 +78,18 @@ function ArtistProfileForm() {
     return (
         <form className="artist-profile-form" onSubmit={save}>
             <Textfield label="City" placeholder="City" value={city} onChange={setCity} />
-            <Textfield label="Genres" placeholder="Genres, separated by commas" value={genres} onChange={setGenres} />
+            <span id={genresId} className="artist-profile-label">Genres</span>
+            <div className="artist-profile-genres" role="group" aria-labelledby={genresId}>
+                {GENRES.map((genre) => {
+                    const selected = genres.includes(genre);
+                    return <GenreBubble
+                        key={genre}
+                        name={genre}
+                        selected={selected}
+                        onToggle={() => setGenres(selected ? genres.filter((other) => other !== genre) : [...genres, genre])}
+                    />;
+                })}
+            </div>
             <label htmlFor={biographyId} className="artist-profile-label">Biography</label>
             <textarea
                 id={biographyId}
@@ -97,7 +111,8 @@ function ArtistProfileFormSkeleton() {
     return (
         <div className="artist-profile-form-skeleton" aria-busy="true" aria-label="Loading artist profile">
             <Skeleton textfield />
-            <Skeleton textfield />
+            <Skeleton text="caption" width="3.5rem" />
+            <Skeleton className="artist-profile-genres-skeleton" />
             <Skeleton text="caption" width="4.5rem" />
             <Skeleton className="artist-profile-biography-skeleton" />
             <Skeleton button="small" width="7rem" />

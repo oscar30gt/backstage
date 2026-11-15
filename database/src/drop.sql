@@ -9,10 +9,14 @@ BEGIN
 END $$;
 
 -- Children first; CASCADE also removes whatever depends on each table
-DROP TABLE IF EXISTS wanna_go, been, reports, mentions, likes, comments, concerts,
+DROP TABLE IF EXISTS genre_affinity, wanna_go, been, reports, mentions, likes, comments, concerts,
                      posts, following, artists, users CASCADE;
 
--- Types, once no table uses them
-DROP DOMAIN IF EXISTS url;
+-- Functions of the recommendations, whose triggers went with their tables
+DROP FUNCTION IF EXISTS on_like_change(), on_wanna_go_change(), on_been_change(), adjust_genre_affinity(text, text, real);
+
+-- Types, once no table uses them. genre_values() after the domain that uses it
+DROP DOMAIN IF EXISTS url, genre;
+DROP FUNCTION IF EXISTS genre_values();
 
 -- Other entities can be dropped here...

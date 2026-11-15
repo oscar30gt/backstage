@@ -12,6 +12,14 @@ Users log in with Supabase in the frontend, which gets them a session token. End
 
 Banned users act as if they were not logged in: endpoints that require authorization answer `403`. Public endpoints can still be used.
 
+## Genres
+
+Genres are a fixed list of 22, the same for posts, artists and the favorites of each user:
+
+`Pop`, `Rock`, `Indie`, `Hip-Hop`, `Rap`, `R&B`, `Reggaeton`, `Latin`, `Electronic`, `Techno`, `House`, `Jazz`, `Blues`, `Soul`, `Funk`, `Metal`, `Punk`, `Folk`, `Country`, `Classical`, `Flamenco`, `K-Pop`
+
+Every field and parameter with genres accepts only these, written exactly as above: they are saved and returned as sent, so `hip-hop` or `" Hip-Hop"` are not genres and answer `400`. In query parameters, encode the `&` of `R&B` (`R%26B`).
+
 ## Endpoints
 
 - [Users](#users)
@@ -25,7 +33,7 @@ Banned users act as if they were not logged in: endpoints that require authoriza
 - [Comments](#comments)
 - [Been and wanna go](#been-and-wanna-go)
 - [Reports](#reports)
-- [Search](#search)
+- [Search and Feed](#search-and-feed)
 
 ### Users
 
@@ -47,13 +55,15 @@ Creates the profile of the user that owns the token, right after it signs up in 
 {
 	"username": "hugo", // 3 to 30 lowercase letters, digits or underscores
 	"name": "Hugo García Sánchez", // up to 60 characters
-	"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // optional, up to 512 characters, or null
+	"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // optional, up to 512 characters, or null
+	"genres": ["Indie", "Rock", "Folk"] // exactly 3 different genres
 }
 ```
 
 - `username` (required): 3 to 30 lowercase letters, digits or underscores. It cannot be changed later.
 - `name` (required): non-empty text, up to 60 characters.
 - `avatarUrl` (optional): URL of the profile picture, as non-empty text up to 512 characters, or `null`. Default `null`.
+- `genres` (required): exactly 3 different [genres](#genres), the user's favorites: they start its recommendations, see the [feed](#search-and-feed). Repeats count once, so `["Rock", "Rock", "Pop"]` are only 2.
 
 ##### Example response
 
@@ -70,7 +80,7 @@ Creates the profile of the user that owns the token, right after it signs up in 
 ##### Response codes
 
 - `201`: the profile was created. Returns the public profile of the new user.
-- `400`: a field is missing or not valid.
+- `400`: a field is missing or not valid: `genres` is not a list of 3 different genres (`"genres must be a list of 3 genres"`), or one of them is not a genre of the app (`"Unknown genre: Trap (in genres)"`).
 - `401`: the token is missing or invalid.
 - `409`: the username is taken, or the user that owns the token already signed up.
 
@@ -709,14 +719,14 @@ The artist profile of a user, the same for everyone. Banned artists are only fou
 	"artist": {
 		"username": "travisscott",
 		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-		"genres": ["hip hop", "trap"], // lowercase, may be empty
+		"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 		"city": "Houston", // or null
 		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of lowercase tags, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
+`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
 
 ##### Response codes
 
@@ -742,14 +752,14 @@ The artist profile of the user that owns the token.
 	"artist": {
 		"username": "travisscott",
 		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-		"genres": ["hip hop", "trap"], // lowercase, may be empty
+		"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 		"city": "Houston", // or null
 		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of lowercase tags, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
+`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
 
 ##### Response codes
 
@@ -775,7 +785,7 @@ Changes the biography, the genres and/or the city of the artist profile of the u
 ```json
 {
 	"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // optional, or null to remove it
-	"genres": [" Hip Hop", "Trap", "trap"], // optional, replaces the stored ones; saved as ["hip hop", "trap"]
+	"genres": ["Hip-Hop", "Rap", "Rap"], // optional, replaces the stored ones; saved as ["Hip-Hop", "Rap"]
 	"city": "Houston" // optional, or null to remove it
 }
 ```
@@ -783,7 +793,7 @@ Changes the biography, the genres and/or the city of the artist profile of the u
 Send at least one of the fields.
 
 - `biography` (optional): non-empty text, or `null` to remove it.
-- `genres` (optional): a list of non-empty text that replaces the stored one (`[]` removes every genre). Genres are saved trimmed and in lowercase, without repeats: `[" Hip Hop", "Trap", "trap"]` is saved as `["hip hop", "trap"]`.
+- `genres` (optional): a list of [genres](#genres) that replaces the stored one (`[]` removes every genre). Genres are saved as sent, without repeats: `["Hip-Hop", "Rap", "Rap"]` is saved as `["Hip-Hop", "Rap"]`. Unknown genres are a `400`.
 - `city` (optional): non-empty text, or `null` to remove it.
 
 ##### Example response
@@ -793,7 +803,7 @@ Send at least one of the fields.
 	"artist": {
 		"username": "travisscott",
 		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-		"genres": ["hip hop", "trap"], // lowercase, may be empty
+		"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 		"city": "Houston", // or null
 		"followers": 1284 // banned followers are not counted
 	}
@@ -803,7 +813,7 @@ Send at least one of the fields.
 ##### Response codes
 
 - `200`: the artist profile was changed. Returns the updated artist profile.
-- `400`: no field is sent, or one is not valid.
+- `400`: no field is sent, or one is not valid (e.g. a genre that is not of the app).
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet, or is not an artist.
@@ -822,7 +832,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 ##### Parameters
 
 - `q` (query, optional): text that the username or the name of the artist must contain, ignoring case. Without it, every artist is listed.
-- `genres` (query, optional): comma separated genres (e.g. `trap,rock`), ignoring case. Only the artists with at least one of them are listed. Without it, every genre is listed.
+- `genres` (query, optional): comma separated [genres](#genres) (e.g. `Rap,Rock`), written as in the list. Only the artists with at least one of them are listed. Without it, every genre is listed. Unknown genres are a `400`.
 - `banned` (query, optional): `true` lists only banned artists, and `false` only the rest. Non-admins never see banned artists, so `true` lists nobody to them.
 - `limit` (query, optional): artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
@@ -835,14 +845,14 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 		{
 			"username": "abeltesfaye",
 			"biography": null, // or text
-			"genres": ["r&b", "pop"], // lowercase, may be empty
+			"genres": ["R&B", "Pop"], // genres of the app, may be empty
 			"city": "Toronto", // or null
 			"followers": 356 // banned followers are not counted
 		},
 		{
 			"username": "travisscott",
 			"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-			"genres": ["hip hop", "trap"], // lowercase, may be empty
+			"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 			"city": "Houston", // or null
 			"followers": 1284 // banned followers are not counted
 		}
@@ -859,7 +869,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 ##### Response codes
 
 - `200`: returns one page of artists, how many match in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, `banned` is not `true` or `false`, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `banned` is not `true` or `false`, a genre is not of the app, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 
 </details>
@@ -1118,7 +1128,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 ##### Parameters
 
 - `artists` (query, optional): comma separated usernames (e.g. `travisscott,abeltesfaye`). Only the posts created by, or mentioning, at least one of these artists are listed.
-- `genres` (query, optional): comma separated genres (e.g. `trap,rock`), ignoring case. Only the posts with one of these genres are listed.
+- `genres` (query, optional): comma separated [genres](#genres) (e.g. `Rap,Rock`), written as in the list. Only the posts with one of these genres are listed. Unknown genres are a `400`.
 - `type` (query, optional): `tour` lists only the posts with several dates, and `single` only those with one.
 - `max_age_rating` (query, optional): an integer. Only the posts without age rating, or with one up to this age, are listed.
 - `created_after` (query, optional): a date, `YYYY-MM-DD`. Only the posts created on this day (UTC) or later are listed.
@@ -1143,7 +1153,7 @@ Lists posts, newest first, one page at a time, optionally filtered. Everyone get
 			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
 			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
 			"themeColor": "#8c5a2b", // hex color
-			"genre": "hip hop", // lowercase, or null
+			"genre": "Hip-Hop", // one of the genres, or null
 			"ageRating": null, // 0 to 99, or null
 			"commentsEnabled": true,
 			"owner": "travisscott",
@@ -1169,7 +1179,7 @@ The filters of the dates (`location` and `max_distance`, `starts_after`, `starts
 ##### Response codes
 
 - `200`: returns one page of posts, how many match in total, and the cursor of the next page.
-- `400`: `limit` or `max_age_rating` is not an integer, `after` is not a positive integer, a date is not valid, `type` is not `tour` or `single`, `min_price` or `max_price` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
+- `400`: `limit` or `max_age_rating` is not an integer, `after` is not a positive integer, a date is not valid, `type` is not `tour` or `single`, a genre is not of the app, `min_price` or `max_price` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 
 </details>
@@ -1192,7 +1202,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 	"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // optional, or null
 	"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // optional, up to 512 characters, or null
 	"themeColor": "#8c5a2b", // hex color
-	"genre": "Hip Hop", // optional, saved in lowercase, or null
+	"genre": "Hip-Hop", // optional, one of the genres, or null
 	"ageRating": null, // optional, 0 to 99, or null
 	"commentsEnabled": true, // optional, default true
 	"mentions": [], // optional, usernames of up to 20 artists, default []
@@ -1233,7 +1243,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
   - `ticketsUrl` (optional): where to buy tickets, as non-empty text up to 512 characters. Default `null`.
 - `description` (optional): non-empty text, or `null`. Default `null`.
 - `bannerUrl` (optional): URL of the banner picture, as non-empty text up to 512 characters, or `null`. Default `null`.
-- `genre` (optional): non-empty text, saved trimmed and in lowercase, or `null`. Default `null`.
+- `genre` (optional): one of the [genres](#genres), saved as sent, or `null`. Default `null`. Unknown genres are a `400`.
 - `ageRating` (optional): the minimum recommended age, as an integer from 0 to 99, or `null`. Default `null`.
 - `commentsEnabled` (optional): whether users can comment on the post. Default `true`.
 - `mentions` (optional): the usernames of up to 20 artists mentioned in the post, not including the user making the request. Repeated usernames are saved once. Default `[]`.
@@ -1248,7 +1258,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 		"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
 		"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
 		"themeColor": "#8c5a2b", // hex color
-		"genre": "hip hop", // lowercase, or null
+		"genre": "Hip-Hop", // one of the genres, or null
 		"ageRating": null, // 0 to 99, or null
 		"commentsEnabled": true,
 		"owner": "travisscott",
@@ -1267,7 +1277,7 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 ##### Response codes
 
 - `201`: the post was created with its dates and mentions. Returns the new post.
-- `400`: a field is missing or not valid (including a `venue` without `name`, with an invalid `location`, or with a `meta` that is not a JSON object of at most 1 KB), or `mentions` includes the user making the request.
+- `400`: a field is missing or not valid (including a `genre` that is not of the app, a `venue` without `name`, with an invalid `location`, or with a `meta` that is not a JSON object of at most 1 KB), or `mentions` includes the user making the request.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is not an artist, or is banned.
 - `404`: the user making the request has not signed up yet, or a mentioned artist does not exist (or is banned). Nothing is created.
@@ -1297,7 +1307,7 @@ The post with the given id, the same for everyone except for `liked`. The posts 
 		"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
 		"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
 		"themeColor": "#8c5a2b", // hex color
-		"genre": "hip hop", // lowercase, or null
+		"genre": "Hip-Hop", // one of the genres, or null
 		"ageRating": null, // 0 to 99, or null
 		"commentsEnabled": true,
 		"owner": "travisscott",
@@ -1681,7 +1691,7 @@ Lists the posts liked by the user that owns the token, the latest liked first, o
 			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
 			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
 			"themeColor": "#8c5a2b", // hex color
-			"genre": "hip hop", // lowercase, or null
+			"genre": "Hip-Hop", // one of the genres, or null
 			"ageRating": null, // 0 to 99, or null
 			"commentsEnabled": true,
 			"owner": "travisscott",
@@ -1738,7 +1748,7 @@ Lists the posts liked by the user with the given username, the latest liked firs
 			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
 			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
 			"themeColor": "#8c5a2b", // hex color
-			"genre": "hip hop", // lowercase, or null
+			"genre": "Hip-Hop", // one of the genres, or null
 			"ageRating": null, // 0 to 99, or null
 			"commentsEnabled": true,
 			"owner": "travisscott",
@@ -2533,9 +2543,9 @@ Deletes the report with the given id, once it is resolved.
 
 </details>
 
-### Search
+### Search and Feed
 
-Users, artists, posts and dates found together, by relevance.
+Users, artists, posts and dates found together, by relevance, and the personalized feed of posts.
 
 <details>
 <summary><h4>Search — <code>GET /api/search</code></h4></summary>
@@ -2577,7 +2587,7 @@ What comes first: how well the text matches (the whole username, name or title, 
 				"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
 				"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
 				"themeColor": "#8c5a2b", // hex color
-				"genre": "hip hop", // lowercase, or null
+				"genre": "Hip-Hop", // one of the genres, or null
 				"ageRating": null, // 0 to 99, or null
 				"commentsEnabled": true,
 				"owner": "travisscott",
@@ -2620,6 +2630,60 @@ Each result has a `type` and the thing found, as the other endpoints show it. `u
 
 - `200`: returns one page of results, how many there are in total, and the cursor of the next page.
 - `400`: `q` is missing, empty or longer than 100 characters, `limit` is not an integer, `after` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+
+</details>
+
+<details>
+<summary><h4>Feed — <code>GET /api/feed</code></h4></summary>
+
+Posts with upcoming concerts for the user making the request, drawn at random but weighted by what it likes. Each request draws again, so the feed is not paginated: send the ids of the posts already shown in `seen` and they are left out. The posts of banned artists and the user's own posts are left out too.
+
+How each post is weighted: every post scores 2, plus the weight the user gives to its genre (see below), plus 25 for each artist the user follows among the artist that created it and those it mentions. A post with twice the score is twice as likely to come first. Without a token every post scores the same, so the feed is random.
+
+The weights of the genres of a user always sum 100. At sign up its 3 favorite genres get 25 each and the other 19 share the remaining 25. They change on their own as the user uses the app: liking a post adds 1 to its genre, wanting to go to a concert adds 2, and having been to one adds 3 (whatever the rating); undoing any of them subtracts the same. After each change the weights are scaled back to 100, so the other genres go down a little and recent activity counts more than old one. Posts without genre only score the base and the follows.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): to weight the posts by what the user likes and follows, and to know whether it likes each post.
+
+##### Parameters
+
+- `seen` (query, optional): comma separated ids of the posts already shown (e.g. `7,12,3`), up to 500. They are left out.
+- `limit` (query, optional): posts to draw, from 1 to 100 (out of range values are clamped). Default `20`.
+
+##### Example response
+
+```json
+{
+	"posts": [
+		{
+			"id": 7,
+			"title": "UTOPIA – Circus Maximus Tour: Madrid",
+			"description": "Two nights at the WiZink Center, July 30 and 31. The only stop in Spain.", // or null
+			"bannerUrl": "https://images.example.com/banners/circus-maximus-madrid.jpg", // or null
+			"themeColor": "#8c5a2b", // hex color
+			"genre": "Hip-Hop", // one of the genres, or null
+			"ageRating": null, // 0 to 99, or null
+			"commentsEnabled": true,
+			"owner": "travisscott",
+			"creationDate": "2024-05-14T10:00:00.000Z",
+			"mentions": [], // usernames of the mentioned artists, may be empty
+			"dates": [12, 13],
+			"likes": 312,
+			"comments": 27,
+			"liked": false // always false without a token
+		}
+	]
+}
+```
+
+`posts` are in the order drawn, with the same shape as in `GET /api/posts`. Fewer posts than `limit` means that there are no more to show.
+
+##### Response codes
+
+- `200`: returns the posts drawn.
+- `400`: `limit` is not an integer, `seen` has something that is not a positive integer or more than 500 ids, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 
 </details>
