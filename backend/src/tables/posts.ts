@@ -1,4 +1,5 @@
 import type { Database } from "../lib/database.ts";
+import type { Genre } from "../lib/genres.ts";
 import { PgPostDAO } from "./impl/postgres/posts.ts";
 import type { Coordinates } from "./concerts.ts";
 
@@ -18,7 +19,7 @@ import type { Coordinates } from "./concerts.ts";
  * | description      | text        | Nullable                  |
  * | banner_url       | url         | Nullable, up to 512 chars |
  * | theme_color      | text        | Default '#000000'         |
- * | genre            | text        | Nullable                  |
+ * | genre            | genre       | Nullable                  |
  * | age_rating       | smallint    | Nullable                  |
  * | comments_enabled | bool        | Default true              |
  * | owner            | text        | FK artists(username)      |
@@ -41,8 +42,8 @@ export type PostVO = {
     /** Theme color of the post, as a hex string (e.g. "#000000") */
     themeColor: string;
 
-    /** Music genre of the post */
-    genre: string | null;
+    /** Music genre of the post, one of the genres of the app */
+    genre: Genre | null;
 
     /** Minimum recommended age */
     ageRating: number | null;
@@ -99,7 +100,7 @@ export type PostFilter = {
     maxAgeRating: number | null;
 
     /** Only the posts with one of these genres. Null to list every genre */
-    genres: string[] | null;
+    genres: Genre[] | null;
 
     /** Only the tours (several concerts) or the singles (one concert). Null to list both */
     type: "tour" | "single" | null;
@@ -132,6 +133,22 @@ export type PostSearch = PostFilter & {
     after: number | null;
 }
 
+/** Score every post starts from in the feed, so posts of genres the viewer doesn't usually like still show up */
+export const FEED_BASE_SCORE = 2;
+
+/** Score added to a post in the feed for each artist the viewer follows among its owner and its mentions */
+export const FEED_FOLLOW_BONUS = 25;
+
+/** A draw of posts for the feed */
+export type FeedSearch = {
+
+    /** Ids of the posts to leave out, already shown to the viewer */
+    seen: number[];
+
+    /** Maximum number of posts */
+    limit: number;
+}
+
 /** A search of the posts a user likes, one page at a time */
 export type LikedPostSearch = {
 
@@ -152,7 +169,7 @@ export type LikedPostSearch = {
 /**
  * Data Access Object (DAO) interface for the "posts" table.
  * Reads hide banned users and their content, unless includeBanned is true.
- * Lists are sorted by id, newest first, but the liked posts, sorted by like date.
+ * Lists are sorted by id, newest first, but the liked posts, sorted by like date, and the feed, drawn at random.
  * Reads take the username of the viewer (the user making the request), to tell whether it likes each
  * post: without one (null), it likes none.
  */
@@ -195,6 +212,16 @@ export interface PostDAO {
      * @returns the number of posts
      */
     countLiked(db: Database, username: string): Promise<number>;
+
+    /**
+     * Draws posts for the feed of the viewer, at random, weighted by their score:
+     * `FEED_BASE_SCORE` + the viewer's weight of the post's genre + `FEED_FOLLOW_BONUS` for each followed artist
+     * among its owner and its mentioned artists (each once). Only posts with a concert starting today or later
+     * (local time of the venue), and leaves out the seen ones, the viewer's own posts and those of banned artists.
+     * Without a viewer every post has the same score.
+     * @returns the posts, in the order drawn
+     */
+    feed(db: Database, search: FeedSearch, viewer: string | null): Promise<PostDetails[]>;
 
     // ---- Writes ----
 

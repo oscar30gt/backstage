@@ -1,6 +1,6 @@
 import { type CreatePostDateBody, type CreateVenueBody } from "@/lib/api/types";
 import { Format } from "@/lib/format";
-import { GENRES } from "@/lib/genres";
+import { GENRES, genreValue } from "@/lib/genres";
 
 // ---- Types ----
 
@@ -135,7 +135,7 @@ export interface PostDates {
 
 // ---- Options ----
 
-export const GENRE_OPTIONS = GENRES.map((name) => ({ value: name.toLowerCase(), label: name }));
+export const GENRE_OPTIONS = GENRES.map((name) => ({ value: genreValue(name), label: name }));
 
 export const AGE_RATING_OPTIONS = [
     { value: "0", label: "All ages" },

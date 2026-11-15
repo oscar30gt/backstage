@@ -2,8 +2,10 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
+import { readGenres, toGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../middleware/errors.ts";
+import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
 import { UserDAO, type UserFilter, type UserVO } from "../../tables/users.ts";
 import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { isNonemptyString, toModerated, toProfile, viewerIsAdmin } from "./helpers.ts";
@@ -31,20 +33,31 @@ export const GET: RequestHandler = async (req, res) => {
     res.json({ users: page.rows.map(isAdmin ? toModerated : toProfile), total, nextCursor: page.nextCursor });
 };
 
+/** Message for genres that are not 3 different genres */
+const GENRES_COUNT = `genres must be a list of ${FAVORITE_GENRES} genres`;
+
 /**
- * Creates the profile of the user that just signed up in Supabase Auth.
+ * Creates the profile of the user that just signed up in Supabase Auth, with its 3 favorite genres,
+ * which start its recommendations.
  */
 export const POST: RequestHandler = async (req, res) => {
-    const { username, name, avatarUrl = null } = req.body ?? {};
+    const { username, name, avatarUrl = null, genres } = req.body ?? {};
     if (!isNonemptyString(username) || !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "username and name are required");
     if (avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
+    // Repeats count once, so ["rock", "Rock", "pop"] are 2
+    if (!Array.isArray(genres) || !genres.every(isNonemptyString) || toGenres(genres).length !== FAVORITE_GENRES) throw new HttpError(BAD_REQUEST_400, GENRES_COUNT);
+    const favorites = readGenres(genres, "genres");
 
     const authId: string = res.locals.userId;
     const vo: UserVO = {
         username, name, avatarUrl, authId,
         settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
     };
-    await Database.transaction(db => UserDAO.insert(db, vo));
+    // In the same transaction: if the user cannot be created, it gets no genres
+    await Database.transaction(async db => {
+        await UserDAO.insert(db, vo);
+        await GenreAffinityDAO.insertInitial(db, username, favorites);
+    });
     res.status(CREATED_201).json({ user: toProfile(vo) });
 };
 

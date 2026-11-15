@@ -37,6 +37,10 @@ Run once, as `postgres`:
 
 `postgres` owns the tables; `backstage_app` and `backstage_dev` can only read and write rows.
 
+Genres are not free text: `posts.genre`, `artists.genres` (as `genre[]`) and `genre_affinity.genre` use the `genre` domain, which only accepts the 22 genres of the app, in lowercase (`genre_values()`). The same list is in `backend/src/lib/genres.ts` and `frontend/lib/genres.ts`, and a backend test checks that the three match.
+
+The recommendations live in the database too: `genre_affinity` keeps one weight per user and genre, always summing 100 for each user, created at sign up from its 3 favorite genres. The triggers of `likes`, `wanna_go` and `been` (`on_interaction_change`) raise the genre of the post by 1, 2 or 3 when one is added and lower it the same when it is removed, through `adjust_genre_affinity`, which scales the weights back to 100. No code outside the database changes them.
+
 1. Stay as `postgres` and choose the schema: `SET search_path TO <schema>, extensions;`.
 2. Run `ddl.sql`.
 3. Optionally, run `seed.sql` on the dev schema to test that everything works. It refuses to run on production.
@@ -46,6 +50,12 @@ Run once, as `postgres`:
 Pictures (profile pictures, post banners...) live in Supabase Storage, not in the schemas: one public `images` bucket, with a folder per user named after its auth id. Anyone can list them; only the owner can change its folder.
 
 Run `storage.sql` once, as `postgres`. It creates the bucket and its policies.
+
+## Migrating an existing database
+
+`migrations/recommendations.sql` brings a schema created before the recommendations up to date: it creates the `genre` domain, cleans the free-text genres saved until then (unknown ones are removed), changes the genre columns to the domain, creates `genre_affinity` with its functions and triggers, gives every existing user a uniform genre map, and replays their likes, wanna go and been so they get a personalized feed too.
+
+Run it once per schema, as `postgres`, after choosing it: `SET search_path TO <schema>, extensions;`. It runs in a single transaction, so it changes nothing if it fails. New databases don't need it: `ddl.sql` already creates everything.
 
 ## Starting again
 

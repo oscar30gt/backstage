@@ -11,7 +11,7 @@ import { Typography } from "@/components/typography";
 import { Account } from "@/lib/account";
 import { type UserRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { GENRES } from "@/lib/genres";
+import { GENRES, genreValue } from "@/lib/genres";
 
 import { displayName, type FormStepProps, MAX_GENRES } from "../../_utils/flow";
 
@@ -56,8 +56,9 @@ export function SignUpGenresStep({ form, update, onCreated }: SignUpGenresStepPr
 
         try {
             setStatus("Creating account...");
-            // TODO: send the genres once the backend accepts them, POST /api/users doesn't yet
-            const profile = await Account.create({ username: form.username, name: displayName(form), avatarUrl: form.avatarUrl });
+            const profile = await Account.create({
+                username: form.username, name: displayName(form), avatarUrl: form.avatarUrl, genres: form.genres.map(genreValue),
+            });
             onCreated(profile);
         } catch (e) {
             setError(errorMessage(e));

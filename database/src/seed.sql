@@ -23,6 +23,15 @@ INSERT INTO users (username, name, auth_id, is_admin) VALUES
     ('hugo',  'Hugo García Sánchez',   '00000000-0000-0000-0000-000000000002', false),
     ('marco', 'Marco Benavides Rubia', '00000000-0000-0000-0000-000000000003', false);
 
+-- Each user's genre map, as signing up creates it: 25 for each of its 3 favorites, the rest share 25.
+-- Inserted before the interactions below, so their triggers change it.
+INSERT INTO genre_affinity (username, genre, weight)
+SELECT u.username, g, CASE WHEN g = ANY (u.favorites) THEN 25 ELSE 25.0 / 19 END
+FROM (VALUES ('oscar', ARRAY['rock', 'indie', 'pop']),
+             ('hugo',  ARRAY['indie', 'rock', 'folk']),
+             ('marco', ARRAY['jazz', 'soul', 'blues'])) AS u(username, favorites)
+CROSS JOIN unnest(genre_values()) AS g;
+
 -- One artist with genres and one without
 INSERT INTO artists (username, biography, genres, city) VALUES
     ('hugo',  'Indie rock from Zaragoza.', ARRAY['indie', 'rock'], 'Zaragoza'),
@@ -98,6 +107,7 @@ WHERE p.title = 'Gira de otoño';
 SELECT 'users' AS table_name, count(*) AS rows, 3 AS expected FROM users
 UNION ALL SELECT 'artists',       count(*), 2 FROM artists
 UNION ALL SELECT 'following',     count(*), 2 FROM following
+UNION ALL SELECT 'genre_affinity', count(*), 66 FROM genre_affinity
 UNION ALL SELECT 'posts',         count(*), 2 FROM posts
 UNION ALL SELECT 'concerts',      count(*), 3 FROM concerts
 UNION ALL SELECT 'mentions',      count(*), 1 FROM mentions

@@ -107,6 +107,34 @@ describe("ddl.sql", () => {
         ]);
     });
 
+    it.each(["sisinf_app", "sisinf_dev"])("limits every genre column with the genre domain in %s", async schema => {
+        // A genre[] column is an array (_genre) whose elements are of the domain
+        expect(await query(
+            `SELECT c.relname AS table_name, a.attname AS column_name, t.typname AS type
+             FROM pg_attribute a
+             JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+             JOIN pg_type t ON t.oid = a.atttypid LEFT JOIN pg_type e ON e.oid = t.typelem
+             WHERE n.nspname = $1 AND c.relkind = 'r' AND t.typnamespace = n.oid AND 'genre' IN (t.typname, e.typname)
+             ORDER BY c.relname`, [schema]
+        )).toEqual([
+            { table_name: "artists", column_name: "genres", type: "_genre" },
+            { table_name: "genre_affinity", column_name: "genre", type: "genre" },
+            { table_name: "posts", column_name: "genre", type: "genre" },
+        ]);
+    });
+
+    it.each(["sisinf_app", "sisinf_dev"])("creates the triggers of the recommendations in %s", async schema => {
+        expect(await query(
+            `SELECT t.tgname, c.relname FROM pg_trigger t
+             JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = $1 AND NOT t.tgisinternal ORDER BY t.tgname`, [schema]
+        )).toEqual([
+            { tgname: "been_genre_affinity", relname: "been" },
+            { tgname: "likes_genre_affinity", relname: "likes" },
+            { tgname: "wanna_go_genre_affinity", relname: "wanna_go" },
+        ]);
+    });
+
     it("refuses to run outside the backstage schemas", async () => {
         await expect(runOn("public", "ddl.sql")).rejects.toThrow(/only works for sisinf schemas/);
     });

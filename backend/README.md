@@ -47,9 +47,10 @@ If a previous run crashed and left something behind:
 - A test database is dropped and built again.
 - A role makes every test skip, as it may not belong to the tests. Run `pnpm test --drop-roles` to drop the roles first.
 
-| File            | Tests                                                        |
-| --------------- | ------------------------------------------------------------ |
-| `setup.test.ts` | The init scripts, `ddl.sql` and the privileges of each role. |
-| `dao-*.test.ts` | Every method of each DAO.                                    |
-| `seed.test.ts`  | `seed.sql`, through its verification table.                  |
-| `api-*.test.ts` | One section of the [API Reference](./API_REFERENCE.md) each. |
+| File             | Tests                                                                       |
+| ---------------- | --------------------------------------------------------------------------- |
+| `setup.test.ts`  | The init scripts, `ddl.sql` and the privileges of each role.                |
+| `dao-*.test.ts`  | Every method of each DAO.                                                   |
+| `seed.test.ts`   | `seed.sql`, through its verification table.                                 |
+| `genres.test.ts` | The genres of the backend, the database and the frontend are the same list. |
+| `api-*.test.ts`  | One section of the [API Reference](./API_REFERENCE.md) each.                |

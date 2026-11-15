@@ -5,8 +5,8 @@ import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
 
 
-/** Columns of the "artists" table */
-const COLS = "artists.username, artists.biography, artists.genres, artists.city";
+/** Columns of the "artists" table. The genres are read as text[]: pg does not parse a genre[] */
+const COLS = "artists.username, artists.biography, artists.genres::text[] AS genres, artists.city";
 
 /** Columns of the "artists" table, plus the number of its followers that are not banned */
 const DETAILS = `${COLS},
@@ -19,7 +19,7 @@ const visible = (includeBanned: boolean): string =>
 /** The artists a filter matches, using the placeholders $1 to $3 (see `filterParams`). Needs "users" joined */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
-     AND ($2::text[] IS NULL OR artists.genres && $2)
+     AND ($2::text[] IS NULL OR artists.genres::text[] && $2)
      AND ($3::boolean IS NULL OR users.is_banned = $3)
      AND ${hideBanned(includeBanned, "NOT users.is_banned")}`;
 
@@ -80,7 +80,7 @@ export class PgArtistDAO implements ArtistDAO {
         // A field can be set to null, so a flag after each value says whether it was given
         return db.queryOne<ArtistDetails>(
             `UPDATE artists SET biography = CASE WHEN $3 THEN $2 ELSE biography END,
-                                genres = CASE WHEN $5 THEN $4::text[] ELSE genres END,
+                                genres = CASE WHEN $5 THEN $4::genre[] ELSE genres END,
                                 city = CASE WHEN $7 THEN $6 ELSE city END
              WHERE username = $1 RETURNING ${DETAILS}`,
             [

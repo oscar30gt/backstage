@@ -76,6 +76,8 @@ describe("GET /posts", () => {
         expect(ids(await request("GET", "/posts?created_before=2026-10-29"))).toEqual([]);
         expect(ids(await request("GET", "/posts?max_age_rating=16"))).toEqual([marcos, tour]);
         expect(ids(await request("GET", "/posts?genres=ROCK,pop"))).toEqual([marcos, rock]);
+        expect((await request("GET", "/posts?genres=,")).body.total).toBe(3);
+        expect(await request("GET", "/posts?genres=hip%20hop")).toEqual({ status: 400, body: { error: "Unknown genre: hip hop (in genres)" } });
         expect(ids(await request("GET", "/posts?type=tour"))).toEqual([tour]);
         expect(ids(await request("GET", "/posts?type=single&artists=hugo"))).toEqual([rock]);
     });
@@ -110,7 +112,7 @@ describe("GET /posts", () => {
     it("answers 400 if a parameter is not valid, or one is repeated", async () => {
         for (const query of [
             "limit=abc", "after=abc", "created_after=2026-02-30", "created_before=30-10-2026",
-            "max_age_rating=adult", "type=album", "genres=a&genres=b",
+            "max_age_rating=adult", "type=album", "genres=a&genres=b", "genres=rock,trap",
             "location=41,-0.8", "max_distance=1000", "starts_after=2027-13-01", "min_price=-1", "max_price=cheap",
         ]) {
             expect((await request("GET", `/posts?${query}`)).status, query).toBe(400);
@@ -157,12 +159,19 @@ describe("POST /posts", () => {
         expect(res).toEqual({ status: 201, body: { post: hugoPostRes(1) } });
     });
 
+    it("takes the display name of a genre, and answers 400 to a genre that is not of the app", async () => {
+        await givenWorld();
+        expect((await request("POST", "/posts", { token: HUGO, body: { ...body, genre: "Hip-Hop" } })).body.post.genre).toBe("hip-hop");
+        expect(await request("POST", "/posts", { token: HUGO, body: { ...body, genre: "Trap" } }))
+            .toEqual({ status: 400, body: { error: "Unknown genre: trap (in genre)" } });
+    });
+
     it("answers 400 if a field is missing or not valid", async () => {
         await givenWorld();
         const date = body.dates[1];
         for (const changes of [
             { title: undefined }, { title: "" }, { description: "" }, { bannerUrl: "x".repeat(513) }, { themeColor: "black" },
-            { themeColor: "#12345" }, { genre: 5 }, { ageRating: -1 }, { ageRating: 100 }, { ageRating: 1.5 }, { commentsEnabled: "no" },
+            { themeColor: "#12345" }, { genre: 5 }, { genre: " " }, { genre: "trap" }, { ageRating: -1 }, { ageRating: 100 }, { ageRating: 1.5 }, { commentsEnabled: "no" },
             { mentions: "marco" }, { mentions: [""] }, { mentions: Array(21).fill("marco") },
             { dates: undefined }, { dates: [] }, { dates: Array(101).fill(date) }, { dates: [{ ...date, venue: undefined }] },
             { dates: [{ ...date, venue: 1 }] }, { dates: [{ ...date, venue: "Sala" }] }, { dates: [{ ...date, venue: [venue] }] },

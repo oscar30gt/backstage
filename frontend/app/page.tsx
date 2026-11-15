@@ -10,12 +10,14 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { Post, postData, PostSkeletons } from "@/components/post";
 import { Typography } from "@/components/typography";
-import { useLoggedUser } from "@/hooks/useLoggedUser";
+import { useLoggedUser, useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useNearEnd } from "@/hooks/useNearEnd";
 import { type UserRes } from "@/lib/api/types";
 
 import { FeedFilters } from "./_components/feed-filters/FeedFilters";
 import { FeedSearch } from "./_components/feed-search/FeedSearch";
 import { useFeedPosts } from "./_hooks/useFeedPosts";
+import { useForYouPosts } from "./_hooks/useForYouPosts";
 import { type FeedFilters as Filters, isFiltering, loadFilters, saveFilters, toPostsQuery } from "./_utils/feedFilters";
 
 // ---- User avatar ----
@@ -58,17 +60,26 @@ function UserProfileAvatar({ profile }: UserProfileAvatarProps) {
 /** Posts that stand in for the feed while it loads, enough to fill the screen. */
 const FEED_SKELETONS = 6;
 
+/** Posts that stand in for the next ones of For You while they load. */
+const MORE_SKELETONS = 2;
+
 export default function Page() {
 
     const profile = useLoggedUser();
     // Read from the tab once on the device, `null` until then
     const [filters, setFilters] = useState<Filters | null>(null);
     const filtering = filters !== null && isFiltering(filters);
-    const posts = useFeedPosts(filters && toPostsQuery(filters));
+    // Without filters, For You (drawn for the user, more as it scrolls); with them, Search Results.
+    // Both hooks are called every render, each waiting while the other one is shown
+    const forYou = useForYouPosts(filters !== null && !filtering, useLoggedUsername());
+    const searchResults = useFeedPosts(filtering ? toPostsQuery(filters) : null);
+    const posts = filtering ? searchResults : forYou.posts;
     // Posts deleted from here, hidden without loading the feed again
     const [deleted, setDeleted] = useState<number[]>([]);
     const shown = posts?.filter((post) => !deleted.includes(post.id));
     const [editingFilters, setEditingFilters] = useState(false);
+    const loadsMore = !filtering && !forYou.done && !forYou.error;
+    const end = useNearEnd(forYou.loadMore, loadsMore, [forYou.loadMore, shown?.length]);
 
     // The search is over the feed while the field is focused or has text, and forgotten once closed
     const [searching, setSearching] = useState(false);
@@ -102,7 +113,7 @@ export default function Page() {
         </section>;
         if (shown === null) return <Typography variant="caption" align="center" className="feed-status">Couldn't load the posts.</Typography>;
         if (shown.length === 0) return <Typography variant="caption" align="center" className="feed-status">
-            {filtering ? "No posts match these filters." : "No posts yet."}
+            {filtering ? "No posts match these filters." : "No upcoming concerts yet."}
         </Typography>;
 
         return (
@@ -116,6 +127,9 @@ export default function Page() {
                         onDeleted: () => setDeleted((ids) => [...ids, post.id]),
                     }}
                 />)}
+                {!filtering && forYou.loadingMore && <PostSkeletons count={MORE_SKELETONS} />}
+                {loadsMore && <div ref={end} aria-hidden="true" />}
+                {!filtering && forYou.error && <Typography variant="caption" align="center" className="feed-status">Couldn't load more posts.</Typography>}
             </section>
         );
     }

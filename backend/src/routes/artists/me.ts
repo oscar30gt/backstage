@@ -3,10 +3,10 @@
 
 import type { RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
+import { readGenres } from "../../lib/genres.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { ArtistDAO } from "../../tables/artists.ts";
 import { findMe, isNonemptyString } from "../users/helpers.ts";
-import { toGenres } from "./helpers.ts";
 
 /** Message for a user that has no artist profile */
 const NOT_AN_ARTIST = "You are not an artist";
@@ -25,7 +25,7 @@ export const GET: RequestHandler = async (_, res) => {
 
 /**
  * Changes only the fields sent of the user's artist profile. A null biography or city removes it,
- * and the genres replace the stored ones.
+ * and the genres (each one of the app) replace the stored ones.
  */
 export const PATCH: RequestHandler = async (req, res) => {
     const { biography, genres, city } = req.body ?? {};
@@ -36,7 +36,7 @@ export const PATCH: RequestHandler = async (req, res) => {
 
     const artist = await Database.transaction(async db => {
         const me = await findMe(db, res.locals.userId);
-        return ArtistDAO.update(db, me.username, { biography, city, genres: genres === undefined ? undefined : toGenres(genres) });
+        return ArtistDAO.update(db, me.username, { biography, city, genres: genres === undefined ? undefined : readGenres(genres, "genres") });
     });
     if (!artist) throw new HttpError(NOT_FOUND_404, NOT_AN_ARTIST);
     res.json({ artist });

@@ -501,6 +501,12 @@ export type SignUpBody = {
      * Up to 512 characters, or `null` (the default) for none.
      */
     avatarUrl?: string | null;
+
+    /**
+     * Exactly 3 different genres, the user's favorites, as saved (see `genreValue`). They start
+     * its recommendations, see `API.getFeed`.
+     */
+    genres: string[];
 };
 
 /**
@@ -1211,3 +1217,19 @@ export type SearchQuery = PageQuery<number> & {
 
 /** Response of `API.search`. Its cursor is the number of results shown so far. */
 export type SearchResponse = Page<"results", SearchResult, number>;
+
+/** Query of `API.getFeed`. */
+export type GetFeedQuery = {
+
+    /** Ids of the posts already shown, up to 500. They are left out. */
+    seen?: number[];
+
+    /** Posts to draw, 1 to 100 (clamped). Default 20. */
+    limit?: number;
+};
+
+/**
+ * Response of `API.getFeed`: the posts drawn, in order. There are no pages: fewer than `limit`
+ * means there are no more to show.
+ */
+export type GetFeedResponse = { posts: PostRes[] };

@@ -5,13 +5,15 @@ import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
 import { CommentDAO } from "../../src/tables/comments.ts";
 import { ConcertDAO, type NewConcert, type VenueInfo } from "../../src/tables/concerts.ts";
 import { FollowingDAO } from "../../src/tables/following.ts";
+import { GenreAffinityDAO } from "../../src/tables/genre_affinity.ts";
+import type { Genre } from "../../src/lib/genres.ts";
 import { PostDAO, type NewPost } from "../../src/tables/posts.ts";
 import { MentionDAO } from "../../src/tables/mentions.ts";
 import { UserDAO, type UserVO } from "../../src/tables/users.ts";
 
 /** Every table of ddl.sql */
 export const TABLES = [
-    "artists", "been", "comments", "concerts", "following", "likes",
+    "artists", "been", "comments", "concerts", "following", "genre_affinity", "likes",
     "mentions", "posts", "reports", "users", "wanna_go",
 ];
 
@@ -112,6 +114,15 @@ export async function givenHugoPost(): Promise<number> {
     await givenArtists(hugoArtist, marcoArtist);
     return givenPost(hugoPost);
 }
+
+/** Creates the genre map of a user, as signing up does, in its own transaction. The user must exist */
+export const givenGenres = (username: string, favorites: Genre[]): Promise<void> =>
+    Database.transaction(db => GenreAffinityDAO.insertInitial(db, username, favorites));
+
+/** Reads the genre map of a user, genre -> weight, in its own transaction */
+export const readWeights = async (username: string): Promise<Record<Genre, number>> =>
+    Object.fromEntries((await Database.transaction(db => GenreAffinityDAO.findByUsername(db, username)))
+        .map(row => [row.genre, row.weight])) as Record<Genre, number>;
 
 /** Reads a user, banned or not, in its own transaction */
 export const readUser = (username: string): Promise<UserVO | null> =>

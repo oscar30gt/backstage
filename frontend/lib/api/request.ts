@@ -26,7 +26,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_DOMAIN
 export type Auth = "required" | "optional" | "none";
 
 /** A query parameter. Lists are sent comma separated, and `undefined` or `null` ones are left out. */
-export type QueryValue = string | number | boolean | string[] | null | undefined;
+export type QueryValue = string | number | boolean | string[] | number[] | null | undefined;
 
 /**
  * Options of `request`.

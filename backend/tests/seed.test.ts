@@ -23,6 +23,14 @@ describe("seed.sql", () => {
         for (const { table, rows, expected } of counts()) expect(rows, table).toBe(expected);
     });
 
+    it("gives every user a genre map that sums 100, after its interactions", async () => {
+        const { rows } = await db.admin.query(
+            `SELECT username, count(*)::int AS genres, sum(weight)::float8 AS total FROM genre_affinity GROUP BY username ORDER BY username`
+        );
+        expect(rows.map(r => [r.username, r.genres])).toEqual([["hugo", 22], ["marco", 22], ["oscar", 22]]);
+        for (const { username, total } of rows) expect(total, username).toBeCloseTo(100, 3);
+    });
+
     it("leaves data the app can read", async () => {
         await Database.transaction(async tx => {
             expect((await UserDAO.findByUsername(tx, "oscar"))?.isAdmin).toBe(true);

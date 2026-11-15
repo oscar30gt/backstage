@@ -5,7 +5,7 @@ import { useTestDatabase } from "./utils/test-database.ts";
 import { HUGO, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DuplicateError } from "../src/lib/daoError.ts";
-import { ArtistDAO, type ArtistSearch } from "../src/tables/artists.ts";
+import { ArtistDAO, type ArtistSearch, type ArtistVO } from "../src/tables/artists.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
 useTestDatabase(import.meta.url);
@@ -114,7 +114,7 @@ describe("writes", () => {
 
     it("inserts an artist profile for an existing user", async () => {
         await givenUsers(oscar);
-        const artist = { username: "oscar", biography: null, genres: ["jazz"], city: null };
+        const artist: ArtistVO = { username: "oscar", biography: null, genres: ["jazz"], city: null };
         await tx(db => ArtistDAO.insert(db, artist));
         expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toEqual({ ...artist, followers: 0 });
     });

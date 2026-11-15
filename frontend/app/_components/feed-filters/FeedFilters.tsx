@@ -10,7 +10,7 @@ import { ArtistsField, Slider, Textfield, Toggle } from "@/components/forms";
 import { GenreBubble } from "@/components/genre-bubble";
 import { Sheet, useSheet } from "@/components/sheet";
 import { Format } from "@/lib/format";
-import { GENRES } from "@/lib/genres";
+import { GENRES, genreValue } from "@/lib/genres";
 
 import { DISTANCE_SCALE, formatDistance, MAX_DISTANCE_KM, MIN_DISTANCE_KM } from "../../_utils/distance";
 import { EMPTY_FILTERS, type FeedFilters as Filters, MAX_PRICE } from "../../_utils/feedFilters";
@@ -77,7 +77,7 @@ function FiltersForm({ filters, onApply }: FiltersFormProps) {
                 <Collapsible title="Genre" summary={genres.length ? `${genres.length} picked` : ""} {...section("genre")}>
                     <div className="feed-filters-genres">
                         {GENRES.map((name) => {
-                            const genre = name.toLowerCase();
+                            const genre = genreValue(name);
                             const selected = genres.includes(genre);
                             return <GenreBubble
                                 key={genre}

@@ -74,6 +74,16 @@ describe("PATCH /artists/me", () => {
         expect((await request("GET", "/artists/hugo")).body).toEqual({ artist: artist(hugoArtist) });
     });
 
+    it("takes display names, and answers 400 to genres that are not of the app", async () => {
+        await givenUsers(hugo);
+        await givenArtists(hugoArtist);
+        const res = await request("PATCH", "/artists/me", { token: HUGO, body: { genres: [" Hip-Hop", "Rap", "rap"] } });
+        expect(res.body.artist.genres).toEqual(["hip-hop", "rap"]);
+        expect(await request("PATCH", "/artists/me", { token: HUGO, body: { genres: ["rock", "Trap"] } }))
+            .toEqual({ status: 400, body: { error: "Unknown genre: trap (in genres)" } });
+        expect((await request("GET", "/artists/hugo")).body.artist.genres).toEqual(["hip-hop", "rap"]);
+    });
+
     it("answers 403 to banned users and 404 if the user is not an artist", async () => {
         await givenUsers(oscar, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
@@ -125,5 +135,9 @@ describe("GET /artists (search)", () => {
         for (const query of ["limit=abc", "banned=yes", "genres=a&genres=b"]) {
             expect((await request("GET", `/artists?${query}`)).status, query).toBe(400);
         }
+    });
+
+    it("answers 400 to genres that are not of the app", async () => {
+        expect(await request("GET", "/artists?genres=rock,trap")).toEqual({ status: 400, body: { error: "Unknown genre: trap (in genres)" } });
     });
 });

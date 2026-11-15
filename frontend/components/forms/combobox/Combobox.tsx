@@ -88,7 +88,7 @@ function matches(label: string, text: string) {
  *
  * @example
  * <Combobox placeholder="Genre" value={genre} onChange={setGenre}
- *     options={GENRES.map((name) => ({ value: name.toLowerCase(), label: name }))} />
+ *     options={GENRES.map((name) => ({ value: genreValue(name), label: name }))} />
  * <Combobox placeholder="Venue" value={venueId} onChange={pickVenue}
  *     options={results} onSearch={search} loading={searching} />
  */

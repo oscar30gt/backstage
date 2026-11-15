@@ -2,13 +2,13 @@
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
+import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, FORBIDDEN_403, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { ArtistDAO } from "../../tables/artists.ts";
 import { ConcertDAO } from "../../tables/concerts.ts";
 import { PostDAO, type PostFilter } from "../../tables/posts.ts";
 import { MentionDAO } from "../../tables/mentions.ts";
-import { toGenres } from "../artists/helpers.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery } from "../pagination.ts";
 import { findMe, findViewer } from "../users/helpers.ts";
 import { parseNear } from "../location.ts";
@@ -56,7 +56,7 @@ export const GET: RequestHandler = async (req, res) => {
     if (query.type !== undefined && !TYPES.includes(query.type)) throw new HttpError(BAD_REQUEST_400, "type must be tour or single");
 
     const artists = query.artists?.split(",").map(username => username.trim().toLowerCase()).filter(username => username !== "") ?? [];
-    const genres = toGenres(query.genres?.split(",") ?? []);
+    const genres = readGenres(query.genres?.split(",") ?? [], "genres");
     const filter: PostFilter = {
         artists: artists.length > 0 ? artists : null,
         createdFrom: parseDay(query.created_after, "created_after"),

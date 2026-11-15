@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { API, ApiError } from "@/lib/api/endpoints";
 import { type PostRes } from "@/lib/api/types";
 import { Format } from "@/lib/format";
+import { genreLabel } from "@/lib/genres";
 
 /**
  * A concert as its page shows it: a date of a post, with its venue and artist.
@@ -40,7 +41,7 @@ export interface Concert {
     artistBiography: string | null;
 
     /**
-     * Genre of the post, or the artist's first one.
+     * Display name of the genre of the post, or of the artist's first one.
      */
     genre: string;
 
@@ -140,6 +141,7 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
     ]);
 
     const { name: venueName, location, meta } = date.venue;
+    const genre = post.genre ?? artist?.genres[0];
 
     return {
         id: date.id,
@@ -148,7 +150,7 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
         artistUsername: owner,
         artistName: user?.name ?? owner,
         artistBiography: artist?.biography ?? null,
-        genre: post.genre ?? artist?.genres[0] ?? "Live Music",
+        genre: genre ? genreLabel(genre) : "Live Music",
         startTime: date.startTime,
         endTime: date.endTime,
         minPrice: date.minPrice,
