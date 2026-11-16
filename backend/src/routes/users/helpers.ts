@@ -3,7 +3,7 @@
 import type { Database } from "../../lib/database.ts";
 import { assertNotBanned } from "../../middleware/auth.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { UserDAO, type UserFilter, type UserVO } from "../../tables/users.ts";
+import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../tables/users.ts";
 import { toPage } from "../pagination.ts";
 
 
@@ -74,6 +74,15 @@ export function toProfile({ username, name, avatarUrl }: UserVO): UserRes {
 }
 
 /**
+ * Converts a user listed by a search filtered by a relation (follows, followedBy, likes) to its public profile,
+ * plus when the relation started under the given field, if asked for (includeTimestamps).
+ * @param timestamp the field with the date (e.g. "followedAt"), or null to leave it out
+ */
+export function toRelatedProfile(user: FoundUserVO, timestamp: string | null): UserRes {
+    return timestamp === null ? toProfile(user) : { ...toProfile(user), [timestamp]: user.relationDate };
+}
+
+/**
  * Converts a UserVO to what the API shows of a user to admins.
  */
 export function toModerated(user: UserVO): ModeratedUserRes {
@@ -112,15 +121,17 @@ export function toArtistRequest(
  * One page of the artists a user follows, as public profiles sorted by username, and how many it follows on every page.
  * Banned artists are hidden. Shared by the routes of the artists followed by a user.
  * @param after username of the artist the page starts after, or null for the first page
+ * @param includeTimestamps whether each artist also says when the user followed it (followedAt)
  */
 export async function listFollowing(
-    db: Database, username: string, pageSize: number, after: string | null
+    db: Database, username: string, pageSize: number, after: string | null, includeTimestamps: boolean
 ): Promise<{ following: UserRes[]; total: number; nextCursor: string | null }> {
     const filter: UserFilter = { query: null, followedBy: username };
     // One artist more than asked tells whether there is a next page
     const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after });
     const page = toPage(users, pageSize, "username");
-    return { following: page.rows.map(toProfile), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
+    const following = page.rows.map(user => toRelatedProfile(user, includeTimestamps ? "followedAt" : null));
+    return { following, total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
 }
 
 // -------- Validation -----------------------------------------------------------------

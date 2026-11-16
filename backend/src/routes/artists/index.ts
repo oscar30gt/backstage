@@ -7,10 +7,10 @@ import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { ArtistDAO, type ArtistFilter } from "../../tables/artists.ts";
 import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { viewerIsAdmin } from "../users/helpers.ts";
-import * as me from "./me.ts";
+import * as me from "./me/index.ts";
+import * as meFollowers from "./me/followers.ts";
 import * as username from "./username/index.ts";
 import * as follow from "./username/follow.ts";
-import * as followers from "./username/followers.ts";
 
 /**
  * Searches artists by username or name (q) and genres (any of them, each one of the app), one page at a time (limit, after),
@@ -50,6 +50,9 @@ artistsRouter.route("/me").all(requireAuth)
     .get(me.GET)
     .patch(me.PATCH);
 
+artistsRouter.route("/me/followers").all(requireAuth)
+    .get(meFollowers.GET);
+
 artistsRouter.route("/:username")
     .get(optionalAuth, username.GET);
 
@@ -58,5 +61,3 @@ artistsRouter.route("/:username/follow").all(requireAuth)
     .post(follow.POST)
     .delete(follow.DELETE);
 
-artistsRouter.route("/:username/followers")
-    .get(optionalAuth, followers.GET);

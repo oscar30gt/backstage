@@ -21,6 +21,7 @@ import { HelpSettings } from "./_components/HelpSettings";
 import { LinkedAccountsSettings } from "./_components/LinkedAccountsSettings";
 import { MetricsSettings } from "./_components/MetricsSettings";
 import { PasswordSettings } from "./_components/PasswordSettings";
+import { PostEngagementSettings } from "./_components/post-engagement-settings/PostEngagementSettings";
 import { PrivacySettings } from "./_components/PrivacySettings";
 import { ReportsSettings } from "./_components/reports-settings/ReportsSettings";
 import { SettingsHome } from "./_components/SettingsHome";
@@ -84,6 +85,7 @@ export default function Page() {
                 ...isArtist && {
                     "artist-profile": { title: "Artist Profile", content: <ArtistProfileSettings /> },
                     metrics: { title: "Metrics", content: <MetricsSettings /> },
+                    "post-engagement": { title: "Post Engagement", content: <PostEngagementSettings /> },
                 },
                 help: { title: "Help", content: <HelpSettings /> },
             }} />

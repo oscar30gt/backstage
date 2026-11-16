@@ -3,22 +3,18 @@ import { API } from "@/lib/api/endpoints";
 import { type UserRes } from "@/lib/api/types";
 
 /**
- * Hook that loads the followers of an artist, one page at a time. Only the artist itself gets
- * them: for anyone else the list stays empty.
- *
- * @param username artist whose followers are loaded.
+ * Hook that loads the followers of the logged artist, one page at a time. Only the artist can
+ * list them.
  *
  * @example
- * const { followers, loadMore } = useFollowers(username);
+ * const { followers, loadMore } = useFollowers();
  */
-export function useFollowers(username: string) {
+export function useFollowers() {
     const { items, ...list } = usePagedList<UserRes, string>(
-        `followers:${username}`,
+        "followers:me",
         async (after) => {
-            const page = await API.getFollowers(username, { after });
-            return "followers" in page
-                ? { items: page.followers, nextCursor: page.nextCursor }
-                : { items: [], nextCursor: null };
+            const page = await API.listMyFollowers({ after });
+            return { items: page.followers, nextCursor: page.nextCursor };
         },
         "Couldn't load the followers",
     );

@@ -726,7 +726,7 @@ The artist profile of a user, the same for everyone. Banned artists are only fou
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
+`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); only the artist lists them, with `GET /api/artists/me/followers`.
 
 ##### Response codes
 
@@ -759,7 +759,7 @@ The artist profile of the user that owns the token.
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); the artist lists them with `GET /api/artists/:username/followers`.
+`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); only the artist lists them, with `GET /api/artists/me/followers`.
 
 ##### Response codes
 
@@ -876,7 +876,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 
 ### Follows
 
-Users follow artists. Anyone can see the artists a user follows. Each artist sees who follows it; everyone else, admins included, only sees how many followers an artist has (also in `followers` of the artist profile).
+Users follow artists. Anyone can see the artists a user follows. Each artist sees who follows it; everyone else, admins included, only sees how many followers an artist has, in `followers` of the artist profile.
 
 <details>
 <summary><h4>List who I follow — <code>GET /api/users/me/following</code> 🔑</h4></summary>
@@ -891,6 +891,7 @@ Lists the public profiles of the artists followed by the user that owns the toke
 
 - `limit` (query, optional): artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+- `includeTimestamps` (query, optional): `true` to also get when the user followed each artist (`followedAt`), `false` (the default) to leave it out.
 
 ##### Example response
 
@@ -900,12 +901,14 @@ Lists the public profiles of the artists followed by the user that owns the toke
 		{
 			"username": "abeltesfaye",
 			"name": "The Weeknd",
-			"avatarUrl": "https://images.example.com/avatars/abeltesfaye.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/abeltesfaye.jpg", // or null
+			"followedAt": "2024-03-11T17:20:00.000Z" // only with includeTimestamps=true
 		},
 		{
 			"username": "travisscott",
 			"name": "Travis Scott",
-			"avatarUrl": null
+			"avatarUrl": null,
+			"followedAt": "2023-11-02T08:45:12.000Z" // only with includeTimestamps=true
 		}
 	],
 	"total": 14,
@@ -913,14 +916,14 @@ Lists the public profiles of the artists followed by the user that owns the toke
 }
 ```
 
-Each artist is given as its public user profile. Its artist profile is read with `GET /api/artists/:username`.
+Each artist is given as its public user profile. Its artist profile is read with `GET /api/artists/:username`. `followedAt` is when the user followed the artist, only sent with `includeTimestamps=true`.
 
 `total` is the number of artists the user follows, counting every page. `nextCursor` is the username of the last artist of the page, or `null` on the last page.
 
 ##### Response codes
 
 - `200`: returns one page of the artists the user follows, how many it follows in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
@@ -941,6 +944,7 @@ Lists the public profiles of the artists followed by the user with the given use
 - `username` (path): the username of the user.
 - `limit` (query, optional): artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+- `includeTimestamps` (query, optional): `true` to also get when the user followed each artist (`followedAt`), `false` (the default) to leave it out.
 
 ##### Example response
 
@@ -950,12 +954,14 @@ Lists the public profiles of the artists followed by the user with the given use
 		{
 			"username": "abeltesfaye",
 			"name": "The Weeknd",
-			"avatarUrl": "https://images.example.com/avatars/abeltesfaye.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/abeltesfaye.jpg", // or null
+			"followedAt": "2024-03-11T17:20:00.000Z" // only with includeTimestamps=true
 		},
 		{
 			"username": "travisscott",
 			"name": "Travis Scott",
-			"avatarUrl": null
+			"avatarUrl": null,
+			"followedAt": "2023-11-02T08:45:12.000Z" // only with includeTimestamps=true
 		}
 	],
 	"total": 14,
@@ -963,14 +969,14 @@ Lists the public profiles of the artists followed by the user with the given use
 }
 ```
 
-Each artist is given as its public user profile. Its artist profile is read with `GET /api/artists/:username`.
+Each artist is given as its public user profile. Its artist profile is read with `GET /api/artists/:username`. `followedAt` is when the user followed the artist, only sent with `includeTimestamps=true`.
 
 `total` is the number of artists the user follows, counting every page. `nextCursor` is the username of the last artist of the page, or `null` on the last page.
 
 ##### Response codes
 
 - `200`: the user was found. Returns one page of the artists it follows, how many it follows in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 - `404`: there is no user with that username, or it is banned and the user making the request is not an admin.
 
@@ -1056,23 +1062,21 @@ Makes the user that owns the token stop following the artist with the given user
 </details>
 
 <details>
-<summary><h4>Get an artist's followers — <code>GET /api/artists/:username/followers</code></h4></summary>
+<summary><h4>List my followers — <code>GET /api/artists/me/followers</code> 🔑</h4></summary>
 
-How many users follow an artist. The artist itself also gets who they are: their public profiles, sorted by username, one page at a time. Banned followers are left out, and not counted, even for admins. Banned artists are only found by admins.
+Lists the public profiles of the users that follow the artist that owns the token, sorted by username, one page at a time. Only the artist can list them: everyone else gets how many there are from `followers` in `GET /api/artists/:username`. Banned followers are left out, and not counted.
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): needed by the artist to get the list of followers, and by admins to find banned artists.
+- `Authorization: Bearer <token>`
 
 ##### Parameters
 
-- `username` (path): the username of the artist.
-- `limit` (query, optional): followers per page, from 1 to 100 (out of range values are clamped). Default `20`. Only used for the artist.
-- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned. Only used for the artist.
+- `limit` (query, optional): followers per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+- `includeTimestamps` (query, optional): `true` to also get when each user followed the artist (`followedAt`), `false` (the default) to leave it out.
 
 ##### Example response
-
-For the artist:
 
 ```json
 {
@@ -1080,12 +1084,14 @@ For the artist:
 		{
 			"username": "hugo",
 			"name": "Hugo García Sánchez",
-			"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null
+			"followedAt": "2024-03-11T17:20:00.000Z" // only with includeTimestamps=true
 		},
 		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatarUrl": null // or the URL of the profile picture
+			"avatarUrl": null, // or the URL of the profile picture
+			"followedAt": "2024-06-02T21:04:37.000Z" // only with includeTimestamps=true
 		}
 	],
 	"total": 1284,
@@ -1093,22 +1099,17 @@ For the artist:
 }
 ```
 
-For anyone else, admins included:
-
-```json
-{
-	"total": 1284
-}
-```
+Each follower is given as its public user profile. `followedAt` is when the user followed the artist, only sent with `includeTimestamps=true`.
 
 `total` is the number of followers of the artist, counting every page. `nextCursor` is the username of the last follower of the page, or `null` on the last page.
 
 ##### Response codes
 
-- `200`: the artist was found. Returns how many followers it has, plus one page of them and the cursor of the next page if the user making the request is the artist.
-- `400`: `limit` is not an integer, or a parameter is sent more than once.
-- `401`: the token sent is invalid.
-- `404`: there is no such user, it is not an artist, or it is banned and the user making the request is not an admin.
+- `200`: returns one page of the followers of the artist, how many it has in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, or is not an artist.
 
 </details>
 
@@ -1623,6 +1624,7 @@ How many users like a post. The artist of the post also gets who they are: their
 - `id` (path): the id of the post.
 - `limit` (query, optional): users per page, from 1 to 100 (out of range values are clamped). Default `20`. Only used for the artist of the post.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned. Only used for the artist of the post.
+- `includeTimestamps` (query, optional): `true` to also get when each user liked the post (`likedAt`), `false` (the default) to leave it out. Only used for the artist of the post.
 
 ##### Example response
 
@@ -1634,12 +1636,14 @@ For the artist of the post:
 		{
 			"username": "hugo",
 			"name": "Hugo García Sánchez",
-			"avatarUrl": "https://images.example.com/avatars/hugo.jpg" // or null
+			"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null
+			"likedAt": "2024-05-20T12:31:09.000Z" // only with includeTimestamps=true
 		},
 		{
 			"username": "marco",
 			"name": "Marco Benavides Rubia",
-			"avatarUrl": null // or the URL of the profile picture
+			"avatarUrl": null, // or the URL of the profile picture
+			"likedAt": "2024-05-14T10:02:44.000Z" // only with includeTimestamps=true
 		}
 	],
 	"total": 312,
@@ -1655,12 +1659,14 @@ For anyone else, admins included:
 }
 ```
 
+Each user is given as its public profile. `likedAt` is when the user liked the post, only sent with `includeTimestamps=true`.
+
 `total` is the number of users that like the post, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page.
 
 ##### Response codes
 
 - `200`: the post was found. Returns how many users like it, plus one page of them and the cursor of the next page if the user making the request is its artist.
-- `400`: `limit` is not an integer, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 - `404`: there is no post with that id, or its artist is banned.
 
@@ -1679,6 +1685,7 @@ Lists the posts liked by the user that owns the token, the latest liked first, o
 
 - `limit` (query, optional): posts per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+- `includeTimestamps` (query, optional): `true` to also get when the user liked each post (`likedAt`), `false` (the default) to leave it out.
 
 ##### Example response
 
@@ -1700,7 +1707,8 @@ Lists the posts liked by the user that owns the token, the latest liked first, o
 			"dates": [3, 4],
 			"likes": 312,
 			"comments": 27,
-			"liked": true // always true here
+			"liked": true, // always true here
+			"likedAt": "2024-05-20T12:31:09.000Z" // only with includeTimestamps=true
 		}
 	],
 	"total": 9,
@@ -1708,14 +1716,14 @@ Lists the posts liked by the user that owns the token, the latest liked first, o
 }
 ```
 
-Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is always `true`, as the user likes every post listed.
+Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is always `true`, as the user likes every post listed. `likedAt` is when the user liked the post, only sent with `includeTimestamps=true`.
 
 `total` is the number of posts the user likes, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page. The next page starts after the like of that post: if the user unlikes it (or it is deleted) before then, the next page comes back empty.
 
 ##### Response codes
 
 - `200`: returns one page of the posts the user likes, how many it likes in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `after` is not a positive integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet.
@@ -1736,6 +1744,7 @@ Lists the posts liked by the user with the given username, the latest liked firs
 - `username` (path): the username of the user.
 - `limit` (query, optional): posts per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+- `includeTimestamps` (query, optional): `true` to also get when the user liked each post (`likedAt`), `false` (the default) to leave it out.
 
 ##### Example response
 
@@ -1757,7 +1766,8 @@ Lists the posts liked by the user with the given username, the latest liked firs
 			"dates": [3, 4],
 			"likes": 312,
 			"comments": 27,
-			"liked": false // whether the user making the request likes it, always false without a token
+			"liked": false, // whether the user making the request likes it, always false without a token
+			"likedAt": "2024-05-20T12:31:09.000Z" // only with includeTimestamps=true
 		}
 	],
 	"total": 9,
@@ -1765,14 +1775,14 @@ Lists the posts liked by the user with the given username, the latest liked firs
 }
 ```
 
-Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is `true` if the user making the request (not the one in the path) likes the post: it is always `false` without a token, or for banned users.
+Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner picture and `themeColor` the color of the post. `ageRating` is the minimum recommended age, or `null`. `owner` is the username of the artist that created the post, and `creationDate` when it was created. `mentions` are the usernames of the artists mentioned in the post, sorted (banned ones are left out). `dates` are the ids of the dates (concerts) of the post, by start time. `likes` is the number of users that like the post, and `comments` the number of comments on it that reply to none (those of banned users are not counted in either). `liked` is `true` if the user making the request (not the one in the path) likes the post: it is always `false` without a token, or for banned users. `likedAt` is when the user in the path liked the post, only sent with `includeTimestamps=true`.
 
 `total` is the number of posts the user likes, counting every page. `nextCursor` is the id of the last post of the page, or `null` on the last page. The next page starts after the like of that post: if the user unlikes it (or it is deleted) before then, the next page comes back empty.
 
 ##### Response codes
 
 - `200`: the user was found. Returns one page of the posts it likes, how many it likes in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `after` is not a positive integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 - `404`: there is no user with that username, or it is banned and the user making the request is not an admin.
 

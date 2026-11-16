@@ -182,9 +182,9 @@ export class API {
         return request<void>("DELETE", `/artists/${param(username)}/follow`, { auth: "required" });
     }
 
-    /** `GET /api/artists/:username/followers`: how many follow an artist, and who for the artist itself. */
-    static getFollowers(username: string, query: T.GetFollowersQuery = {}) {
-        return request<T.GetFollowersResponse>("GET", `/artists/${param(username)}/followers`, { auth: "optional", query });
+    /** `GET /api/artists/me/followers` 🔑: one page of the followers of the logged artist, sorted by username. */
+    static listMyFollowers(query: T.ListMyFollowersQuery = {}) {
+        return request<T.ListMyFollowersResponse>("GET", "/artists/me/followers", { auth: "required", query });
     }
 
     // ---- Posts ----

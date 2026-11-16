@@ -34,14 +34,29 @@ export function parseLimit(limit: string | undefined): number {
 }
 
 /**
+ * A true or false parameter.
+ * @param name the name of the parameter, for the error
+ * @returns true, false, or undefined if missing
+ * @throws HttpError 400 if it is neither true nor false
+ */
+export function parseBoolean(value: string | undefined, name: string): boolean | undefined {
+    if (value === undefined) return undefined;
+    if (value !== "true" && value !== "false") throw new HttpError(BAD_REQUEST_400, `${name} must be true or false`);
+    return value === "true";
+}
+
+/**
  * The banned parameter: true, false, or undefined if missing.
  * @throws HttpError 400 if it is neither true nor false
  */
-export function parseBanned(banned: string | undefined): boolean | undefined {
-    if (banned === undefined) return undefined;
-    if (banned !== "true" && banned !== "false") throw new HttpError(BAD_REQUEST_400, "banned must be true or false");
-    return banned === "true";
-}
+export const parseBanned = (banned: string | undefined): boolean | undefined => parseBoolean(banned, "banned");
+
+/**
+ * The includeTimestamps parameter of the lists of relations (follows, likes): whether each record also says
+ * when the relation started. False if missing.
+ * @throws HttpError 400 if it is neither true nor false
+ */
+export const parseIncludeTimestamps = (value: string | undefined): boolean => parseBoolean(value, "includeTimestamps") ?? false;
 
 /**
  * A day parameter, as YYYY-MM-DD.

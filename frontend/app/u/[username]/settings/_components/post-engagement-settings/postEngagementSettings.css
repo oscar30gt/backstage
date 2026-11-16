@@ -1,0 +1,39 @@
+/* The artist's posts, each a row that opens into how its likes grew */
+.post-engagement {
+
+    /* Rows with a line between them, as the lists of the settings */
+    .post-engagement-list > .backstage-collapsible + .backstage-collapsible,
+    .post-engagement-list > .backstage-collapsible + .post-engagement-skeleton {
+        border-top: 1px solid #ffffff26;
+    }
+
+    /* Inset like the sections of the page, with room for the chart's tooltip and focus ring */
+    .post-engagement-details {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        padding: 0 var(--settings-inset) 1.25rem;
+
+        > .backstage-typography[data-variant="caption"] {
+            color: var(--backstage-textfield-placeholder);
+        }
+    }
+
+    /* A chart under its title */
+    .post-engagement-chart {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .post-engagement-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        padding: 1rem 0.25rem;
+    }
+
+    .post-engagement-status {
+        padding-inline: var(--settings-inset);
+    }
+}

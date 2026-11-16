@@ -73,7 +73,7 @@ describe("reads", () => {
     it("limits the page and starts it after a username", async () => {
         await givenUsers(oscar, marco, hugo);
         expect(usernames(await tx(db => UserDAO.search(db, { query: null, limit: 2, after: null })))).toEqual(["hugo", "marco"]);
-        expect(await tx(db => UserDAO.search(db, { query: null, limit: 2, after: "marco" }))).toEqual([oscar]);
+        expect(await tx(db => UserDAO.search(db, { query: null, limit: 2, after: "marco" }))).toEqual([{ ...oscar, relationDate: null }]);
     });
 
     it("filters the search by ban, without showing hidden users", async () => {
@@ -122,6 +122,18 @@ describe("reads", () => {
         expect(await followed("oscar")).toEqual(["marco"]);
         expect(await followed("marco")).toEqual(["hugo"]);
         expect(await followed("nobody")).toEqual([]);
+    });
+
+    it("says when the relation of the filter started", async () => {
+        await givenUsers(oscar, hugo);
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"]);
+        const followedAt = await tx(db => db.queryOne<{ date: Date }>(`SELECT creation_date AS date FROM following`));
+        const relationDates = (filter: { follows?: string; followedBy?: string }) =>
+            tx(async db => (await UserDAO.search(db, { query: null, limit: 10, after: null, ...filter })).map(u => [u.username, u.relationDate]));
+        expect(await relationDates({ follows: "hugo" })).toEqual([["oscar", followedAt!.date]]);
+        expect(await relationDates({ followedBy: "oscar" })).toEqual([["hugo", followedAt!.date]]);
+        expect(await relationDates({})).toEqual([["hugo", null], ["oscar", null]]);
     });
 
     it("counts the users that match the filter on every page, without showing hidden users", async () => {
