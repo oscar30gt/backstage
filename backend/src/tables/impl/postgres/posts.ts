@@ -1,5 +1,5 @@
 import type { Database } from "../../../lib/database.ts";
-import { FEED_BASE_SCORE, FEED_FOLLOW_BONUS, type FeedSearch, type LikedPostSearch, type NewPost, type PostDAO, type PostDetails, type PostFilter, type PostSearch, type PostVO } from "../../posts.ts";
+import { FEED_BASE_SCORE, FEED_FOLLOW_BONUS, type FeedSearch, type LikedPostDetails, type LikedPostSearch, type NewPost, type PostDAO, type PostDetails, type PostFilter, type PostSearch, type PostVO } from "../../posts.ts";
 import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
 import { point } from "../../../utils/sql.ts";
 
@@ -106,10 +106,10 @@ export class PgPostDAO implements PostDAO {
         return row!.count;
     }
 
-    async searchLiked(db: Database, search: LikedPostSearch, viewer: string | null = null): Promise<PostDetails[]> {
+    async searchLiked(db: Database, search: LikedPostSearch, viewer: string | null = null): Promise<LikedPostDetails[]> {
         // The page starts after the like of the post $2. If the user no longer likes it, the page is empty
-        return db.query<PostDetails>(
-            `SELECT ${DETAILS} FROM ${LIKED} ${joinViewerLike(4)}
+        return db.query<LikedPostDetails>(
+            `SELECT ${DETAILS}, liker.creation_date AS "likeDate" FROM ${LIKED} ${joinViewerLike(4)}
              WHERE ${LIKED_BY} AND ($2::bigint IS NULL OR (liker.creation_date, liker.post) <
                     (SELECT l.creation_date, l.post FROM likes l WHERE l.username = $1 AND l.post = $2))
              ORDER BY liker.creation_date DESC, liker.post DESC LIMIT $3`,

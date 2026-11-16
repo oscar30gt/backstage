@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { NewUser, UserChanges, UserDAO, UserFilter, UserSearch, UserVO } from "../../users.ts";
+import type { FoundUserVO, NewUser, UserChanges, UserDAO, UserFilter, UserSearch, UserVO } from "../../users.ts";
 import { hideBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
 
@@ -23,6 +23,13 @@ const matches = (includeBanned: boolean): string =>
      AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.username = users.username AND l.post = $4))
      AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.artist = users.username AND f.follower = $5))
      AND ${visible(includeBanned)}`;
+
+/** When the relation of the filter started (see `FoundUserVO`), using the placeholders $3 to $5 of `matches` */
+const RELATION_DATE = `COALESCE(
+    (SELECT f.creation_date FROM following f WHERE f.follower = users.username AND f.artist = $3),
+    (SELECT l.creation_date FROM likes l WHERE l.username = users.username AND l.post = $4),
+    (SELECT f.creation_date FROM following f WHERE f.artist = users.username AND f.follower = $5)
+) AS "relationDate"`;
 
 /** The values of the placeholders $1 to $5 of `matches` */
 const filterParams = ({ query, isBanned, follows, likes, followedBy }: UserFilter): unknown[] =>
@@ -55,9 +62,9 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async search(db: Database, search: UserSearch, includeBanned = false): Promise<UserVO[]> {
-        return db.query<UserVO>(
-            `SELECT ${COLS} FROM users
+    async search(db: Database, search: UserSearch, includeBanned = false): Promise<FoundUserVO[]> {
+        return db.query<FoundUserVO>(
+            `SELECT ${COLS}, ${RELATION_DATE} FROM users
              WHERE ${matches(includeBanned)} AND ($6::text IS NULL OR username > $6)
              ORDER BY username LIMIT $7`,
             [...filterParams(search), search.after, search.limit]

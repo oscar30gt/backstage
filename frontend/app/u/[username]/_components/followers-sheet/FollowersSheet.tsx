@@ -37,26 +37,21 @@ function FollowerSkeleton() {
 export interface FollowersSheetProps {
 
     /**
-     * The artist, who is the only one that can see them.
-     */
-    username: string;
-
-    /**
      * Called once it's closed. Stop rendering it in it.
      */
     onClose: () => void;
 }
 
 /**
- * Sheet with who follows an artist, for the artist itself: each one leads to their profile.
- * More load as it's scrolled to the end.
+ * Sheet with who follows the logged artist, only for the artist itself: each one leads to their
+ * profile. More load as it's scrolled to the end.
  *
  * @example
- * {showingFollowers && <FollowersSheet username={profile.username} onClose={() => setShowingFollowers(false)} />}
+ * {showingFollowers && <FollowersSheet onClose={() => setShowingFollowers(false)} />}
  */
-export function FollowersSheet({ username, onClose }: FollowersSheetProps) {
+export function FollowersSheet({ onClose }: FollowersSheetProps) {
 
-    const { followers, loading, nextCursor, error, loadMore } = useFollowers(username);
+    const { followers, loading, nextCursor, error, loadMore } = useFollowers();
     const end = useNearEnd(loadMore, !!nextCursor && !error, [loadMore, followers.length]);
 
     /** The list, or what's shown instead. */

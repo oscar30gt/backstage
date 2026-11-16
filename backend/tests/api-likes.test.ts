@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { profile, startApi } from "./utils/api.ts";
+import { ISO_DATE, profile, startApi } from "./utils/api.ts";
 import { HUGO, MARCO, NEWCOMER, OSCAR, givenHugoPost, givenPost, givenUsers, admin, hugoPost, marco, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { UserDAO } from "../src/tables/users.ts";
@@ -71,6 +71,15 @@ describe("GET /posts/:id/likes", () => {
         expect((await request("GET", `/posts/${post}/likes`, { token: NEWCOMER })).body).toEqual({ total: 2 });
     });
 
+    it("says when each user liked the post with includeTimestamps", async () => {
+        const post = await givenHugoPost();
+        await request("POST", `/posts/${post}/like`, { token: OSCAR });
+        expect((await request("GET", `/posts/${post}/likes?includeTimestamps=true`, { token: HUGO })).body)
+            .toEqual({ likes: [{ ...profile(oscar), likedAt: expect.stringMatching(ISO_DATE) }], total: 1, nextCursor: null });
+        expect((await request("GET", `/posts/${post}/likes?includeTimestamps=true`)).body).toEqual({ total: 1 });
+        expect((await request("GET", `/posts/${post}/likes?includeTimestamps=yes`, { token: HUGO })).status).toBe(400);
+    });
+
     it("leaves banned users out, and answers 404 if there is no such post or its artist is banned", async () => {
         const post = await givenHugoPost();
         await request("POST", `/posts/${post}/like`, { token: MARCO });
@@ -114,6 +123,17 @@ describe("GET /users/me/liked-posts", () => {
         expect([liked(next), next.body.total, next.body.nextCursor]).toEqual([[[second, true]], 2, null]);
 
         expect((await request("GET", "/users/me/liked-posts", { token: MARCO })).body).toEqual({ posts: [], total: 0, nextCursor: null });
+    });
+
+    it("says when the user liked each post with includeTimestamps", async () => {
+        const post = await givenHugoPost();
+        await like(post, OSCAR);
+        const timed = await request("GET", "/users/me/liked-posts?includeTimestamps=true", { token: OSCAR });
+        expect(timed.body.posts[0]).toMatchObject({ id: post, likedAt: expect.stringMatching(ISO_DATE) });
+        expect((await request("GET", "/users/me/liked-posts", { token: OSCAR })).body.posts[0]).not.toHaveProperty("likedAt");
+        const other = await request("GET", "/users/oscar/liked-posts?includeTimestamps=true");
+        expect(other.body.posts[0]).toMatchObject({ id: post, likedAt: timed.body.posts[0].likedAt });
+        expect((await request("GET", "/users/me/liked-posts?includeTimestamps=yes", { token: OSCAR })).status).toBe(400);
     });
 
     it("hides the posts of banned artists", async () => {

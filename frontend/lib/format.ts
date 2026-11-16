@@ -57,6 +57,21 @@ export class Format {
     }
 
     /**
+     * Short month of a date, in lowercase, e.g. `"aug"`.
+     */
+    static shortMonth(date: string | Date) {
+        return Format.SHORT_MONTH.format(new Date(date)).toLowerCase().replace(".", "");
+    }
+
+    /**
+     * Short month and day of a date, in lowercase, e.g. `"aug 21"`.
+     */
+    static shortDay(date: string | Date) {
+        const day = new Date(date);
+        return `${Format.shortMonth(day)} ${day.getDate()}`;
+    }
+
+    /**
      * Names in a list, the last one after an `&`, e.g. `"A"`, `"A & B"` or `"A, B & C"`.
      */
     static names(names: string[]) {
@@ -100,7 +115,7 @@ export class Format {
         const day = new Date(`${date}T00:00`);
         return {
             day: String(day.getDate()).padStart(2, "0"),
-            month: Format.SHORT_MONTH.format(day).toLowerCase().replace(".", ""),
+            month: Format.shortMonth(day),
         };
     }
 

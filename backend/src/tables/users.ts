@@ -90,6 +90,18 @@ export type UserFilter = {
     likes?: number;
 }
 
+/**
+ * A user listed by `UserDAO.search`, with when the relation its filter asks for started.
+ */
+export type FoundUserVO = UserVO & {
+
+    /**
+     * When the user followed the artist (follows), was followed by the user (followedBy), or liked the post (likes).
+     * Null without those filters
+     */
+    relationDate: Date | null;
+}
+
 /** A search of users, one page at a time */
 export type UserSearch = UserFilter & {
 
@@ -133,9 +145,9 @@ export interface UserDAO {
 
     /**
      * Lists the users whose username or name contains the query, ignoring case, one page at a time.
-     * @returns the list of users
+     * @returns the list of users, each with when the relation of the filter started
      */
-    search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<UserVO[]>;
+    search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<FoundUserVO[]>;
 
     /**
      * Counts the users that match the filter, on every page.

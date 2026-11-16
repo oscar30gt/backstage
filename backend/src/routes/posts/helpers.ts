@@ -49,6 +49,13 @@ export function toPostRes(post: PostDetails): PostRes {
     };
 }
 
+/**
+ * What the API shows of a post liked by a user, when asked for when it was liked (includeTimestamps).
+ */
+export type LikedPostRes = PostRes & {
+    likedAt: Date;
+};
+
 /** A page of posts, as the routes that list posts respond */
 export type PostPage = {
 
@@ -77,13 +84,16 @@ export function toPostPage(posts: PostDetails[], pageSize: number, total: number
  * Shared by the routes of the liked posts of a user.
  * @param after id of the post after whose like the page starts, or null for the first page
  * @param viewer username of the user making the request, to tell whether it likes each post, or null if anonymous
+ * @param includeTimestamps whether each post also says when the user liked it (likedAt)
  */
 export async function listLikedPosts(
-    db: Database, username: string, pageSize: number, after: number | null, viewer: string | null
+    db: Database, username: string, pageSize: number, after: number | null, viewer: string | null, includeTimestamps: boolean
 ): Promise<PostPage> {
     // One post more than asked tells whether there is a next page
     const posts = await PostDAO.searchLiked(db, { likedBy: username, limit: pageSize + 1, after }, viewer);
-    return toPostPage(posts, pageSize, await PostDAO.countLiked(db, username));
+    const page = toPostPage(posts, pageSize, await PostDAO.countLiked(db, username));
+    if (includeTimestamps) page.posts = page.posts.map((post, i): LikedPostRes => ({ ...post, likedAt: posts[i].likeDate }));
+    return page;
 }
 
 // -------- Validation -----------------------------------------------------------------

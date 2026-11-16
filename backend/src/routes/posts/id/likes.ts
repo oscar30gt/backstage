@@ -4,17 +4,19 @@
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { UserDAO, type UserFilter } from "../../../tables/users.ts";
-import { parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { findViewer, toProfile } from "../../users/helpers.ts";
+import { parseIncludeTimestamps, parseLimit, readQuery, toPage } from "../../pagination.ts";
+import { findViewer, toRelatedProfile } from "../../users/helpers.ts";
 import { findPost } from "../helpers.ts";
 
 /**
- * Users that like the post, one page at a time (limit, after), for the artist of the post.
+ * Users that like the post, one page at a time (limit, after), for the artist of the post,
+ * each with when it liked the post if asked for (includeTimestamps).
  * total counts them all, and is the only thing the rest get. Banned users are always hidden.
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
-    const { limit, after } = readQuery(req.query, "limit", "after");
+    const { limit, after, includeTimestamps } = readQuery(req.query, "limit", "after", "includeTimestamps");
     const pageSize = parseLimit(limit);
+    const timestamp = parseIncludeTimestamps(includeTimestamps) ? "likedAt" : null;
 
     const body = await Database.transaction(async db => {
         const viewer = await findViewer(db, res.locals.userId);
@@ -25,7 +27,7 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
         if (viewer?.username !== post.owner) return { total };
 
         const page = toPage(await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }), pageSize, "username");
-        return { likes: page.rows.map(toProfile), total, nextCursor: page.nextCursor };
+        return { likes: page.rows.map(user => toRelatedProfile(user, timestamp)), total, nextCursor: page.nextCursor };
     });
     res.json(body);
 };

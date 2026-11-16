@@ -149,6 +149,13 @@ export type FeedSearch = {
     limit: number;
 }
 
+/** A post listed by `PostDAO.searchLiked`, with when the user liked it */
+export type LikedPostDetails = PostDetails & {
+
+    /** When the user of the search liked the post */
+    likeDate: Date;
+}
+
 /** A search of the posts a user likes, one page at a time */
 export type LikedPostSearch = {
 
@@ -205,7 +212,7 @@ export interface PostDAO {
      * The posts of banned artists are hidden.
      * @returns the list of posts
      */
-    searchLiked(db: Database, search: LikedPostSearch, viewer?: string | null): Promise<PostDetails[]>;
+    searchLiked(db: Database, search: LikedPostSearch, viewer?: string | null): Promise<LikedPostDetails[]>;
 
     /**
      * Counts the posts a user likes, on every page. The posts of banned artists are not counted.

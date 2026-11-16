@@ -158,7 +158,7 @@ function OwnArtistProfile({ profile, artist }: OwnArtistProfileProps) {
                 ]} />
             </main>
 
-            {showingFollowers && <FollowersSheet username={profile.username} onClose={() => setShowingFollowers(false)} />}
+            {showingFollowers && <FollowersSheet onClose={() => setShowingFollowers(false)} />}
         </div>
     );
 }

@@ -452,6 +452,23 @@ export type PageQuery<Cursor> = {
     after?: Cursor;
 };
 
+/**
+ * Query parameter of the lists of relations (follows, likes), whose records can say when each one started.
+ */
+export type TimestampsQuery = {
+
+    /**
+     * Also gives when each relation started, under the field of the list (e.g. `followedAt`). Default `false`.
+     */
+    includeTimestamps?: boolean;
+};
+
+/**
+ * A record of a list of relations, with when the relation started under `Field` (e.g. `followedAt`), as an
+ * ISO date. It's only there when asked for with `TimestampsQuery.includeTimestamps`.
+ */
+export type Timestamped<Item, Field extends string> = Item & { [K in Field]?: string };
+
 /** A point as a query parameter: `lat,lng` in degrees, e.g. `40.4168,-3.7038`. */
 export type Coordinates = `${number},${number}`;
 
@@ -771,16 +788,16 @@ export type ListArtistsResponse = Page<"artists", ArtistRes, string>;
 // ---- Follows ----
 
 /** Query of `API.listMyFollowing`. */
-export type ListMyFollowingQuery = PageQuery<string>;
+export type ListMyFollowingQuery = PageQuery<string> & TimestampsQuery;
 
-/** Response of `API.listMyFollowing`: each artist as its public user profile. */
-export type ListMyFollowingResponse = Page<"following", UserRes, string>;
+/** Response of `API.listMyFollowing`: each artist as its public user profile, and when it was followed if asked for. */
+export type ListMyFollowingResponse = Page<"following", Timestamped<UserRes, "followedAt">, string>;
 
 /** Query of `API.listFollowing`. */
-export type ListFollowingQuery = PageQuery<string>;
+export type ListFollowingQuery = PageQuery<string> & TimestampsQuery;
 
-/** Response of `API.listFollowing`: each artist as its public user profile. */
-export type ListFollowingResponse = Page<"following", UserRes, string>;
+/** Response of `API.listFollowing`: each artist as its public user profile, and when it was followed if asked for. */
+export type ListFollowingResponse = Page<"following", Timestamped<UserRes, "followedAt">, string>;
 
 /**
  * Response of `API.checkFollow`.
@@ -793,11 +810,11 @@ export type CheckFollowResponse = {
     following: boolean;
 };
 
-/** Query of `API.getFollowers`. Only used for the artist. */
-export type GetFollowersQuery = PageQuery<string>;
+/** Query of `API.listMyFollowers`. */
+export type ListMyFollowersQuery = PageQuery<string> & TimestampsQuery;
 
-/** Response of `API.getFollowers`: the artist gets a page of its followers, anyone else only how many. */
-export type GetFollowersResponse = Page<"followers", UserRes, string> | Count;
+/** Response of `API.listMyFollowers`: each follower as its public user profile, and when it followed if asked for. */
+export type ListMyFollowersResponse = Page<"followers", Timestamped<UserRes, "followedAt">, string>;
 
 // ---- Posts ----
 
@@ -1028,22 +1045,28 @@ export type CheckLikeResponse = {
 };
 
 /** Query of `API.getLikes`. Only used for the artist of the post. */
-export type GetLikesQuery = PageQuery<string>;
+export type GetLikesQuery = PageQuery<string> & TimestampsQuery;
 
-/** Response of `API.getLikes`: the artist of the post gets a page of who likes it, anyone else only how many. */
-export type GetLikesResponse = Page<"likes", UserRes, string> | Count;
+/**
+ * Response of `API.getLikes`: the artist of the post gets a page of who likes it (and when, if asked for),
+ * anyone else only how many.
+ */
+export type GetLikesResponse = Page<"likes", Timestamped<UserRes, "likedAt">, string> | Count;
 
 /** Query of `API.listMyLikedPosts`. */
-export type ListMyLikedPostsQuery = PageQuery<number>;
+export type ListMyLikedPostsQuery = PageQuery<number> & TimestampsQuery;
 
-/** Response of `API.listMyLikedPosts`: `liked` is `true` in every post. */
-export type ListMyLikedPostsResponse = Page<"posts", PostRes, number>;
+/** Response of `API.listMyLikedPosts`: `liked` is `true` in every post, and `likedAt` says when if asked for. */
+export type ListMyLikedPostsResponse = Page<"posts", Timestamped<PostRes, "likedAt">, number>;
 
 /** Query of `API.listLikedPosts`. */
-export type ListLikedPostsQuery = PageQuery<number>;
+export type ListLikedPostsQuery = PageQuery<number> & TimestampsQuery;
 
-/** Response of `API.listLikedPosts`: `liked` tells whether the logged user (not the listed one) likes each post. */
-export type ListLikedPostsResponse = Page<"posts", PostRes, number>;
+/**
+ * Response of `API.listLikedPosts`: `liked` tells whether the logged user (not the listed one) likes each post,
+ * and `likedAt` when the listed one liked it, if asked for.
+ */
+export type ListLikedPostsResponse = Page<"posts", Timestamped<PostRes, "likedAt">, number>;
 
 // ---- Comments ----
 

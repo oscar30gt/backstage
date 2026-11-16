@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { artist, profile, startApi } from "./utils/api.ts";
+import { ISO_DATE, artist, profile, startApi } from "./utils/api.ts";
 import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
@@ -25,6 +25,15 @@ describe("GET /users/me/following", () => {
         expect(first.body).toEqual({ following: [profile(hugo)], total: 2, nextCursor: "hugo" });
         const second = await request("GET", "/users/me/following?limit=1&after=hugo", { token: OSCAR });
         expect(second.body).toEqual({ following: [profile(marco)], total: 2, nextCursor: null });
+    });
+
+    it("says when the user followed each artist with includeTimestamps", async () => {
+        await givenUsers(oscar, hugo);
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"]);
+        expect((await request("GET", "/users/me/following?includeTimestamps=true", { token: OSCAR })).body)
+            .toEqual({ following: [{ ...profile(hugo), followedAt: expect.stringMatching(ISO_DATE) }], total: 1, nextCursor: null });
+        expect((await request("GET", "/users/me/following?includeTimestamps=1", { token: OSCAR })).status).toBe(400);
     });
 
     it("hides banned artists", async () => {
@@ -58,6 +67,14 @@ describe("GET /users/:username/following", () => {
         const second = await request("GET", "/users/oscar/following?limit=1&after=hugo");
         expect(second.body).toEqual({ following: [profile(marco)], total: 2, nextCursor: null });
         expect((await request("GET", "/users/marco/following")).body).toEqual({ following: [], total: 0, nextCursor: null });
+    });
+
+    it("says when the user followed each artist with includeTimestamps", async () => {
+        await givenUsers(oscar, hugo);
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"]);
+        expect((await request("GET", "/users/oscar/following?includeTimestamps=true")).body)
+            .toEqual({ following: [{ ...profile(hugo), followedAt: expect.stringMatching(ISO_DATE) }], total: 1, nextCursor: null });
     });
 
     it("hides banned artists", async () => {
@@ -128,7 +145,7 @@ describe("GET, POST and DELETE /artists/:username/follow", () => {
     });
 });
 
-describe("GET /artists/:username/followers", () => {
+describe("GET /artists/me/followers", () => {
 
     it("counts the followers in the artist profile, without the banned ones", async () => {
         await givenUsers(oscar, hugo, { ...marco, isBanned: true });
@@ -141,35 +158,48 @@ describe("GET /artists/:username/followers", () => {
         await givenUsers(oscar, hugo, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
-        expect(await request("GET", "/artists/hugo/followers", { token: HUGO })).toEqual({
+        expect(await request("GET", "/artists/me/followers", { token: HUGO })).toEqual({
             status: 200, body: { followers: [profile(marco), profile(oscar)], total: 2, nextCursor: null },
         });
-        expect((await request("GET", "/artists/hugo/followers?limit=1", { token: HUGO })).body)
+        expect((await request("GET", "/artists/me/followers?limit=1", { token: HUGO })).body)
             .toEqual({ followers: [profile(marco)], total: 2, nextCursor: "marco" });
+        expect((await request("GET", "/artists/me/followers?limit=1&after=marco", { token: HUGO })).body)
+            .toEqual({ followers: [profile(oscar)], total: 2, nextCursor: null });
     });
 
-    it("gives only the total to everyone else, admins included", async () => {
-        await givenUsers(admin, hugo, marco);
-        await givenArtists(hugoArtist, marcoArtist);
-        await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
-        expect(await request("GET", "/artists/hugo/followers")).toEqual({ status: 200, body: { total: 2 } });
-        expect((await request("GET", "/artists/hugo/followers", { token: MARCO })).body).toEqual({ total: 2 });
-        expect((await request("GET", "/artists/hugo/followers", { token: OSCAR })).body).toEqual({ total: 2 });
+    it("says when each follower followed the artist with includeTimestamps", async () => {
+        await givenUsers(oscar, hugo);
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"]);
+        expect((await request("GET", "/artists/me/followers?includeTimestamps=true", { token: HUGO })).body)
+            .toEqual({ followers: [{ ...profile(oscar), followedAt: expect.stringMatching(ISO_DATE) }], total: 1, nextCursor: null });
+        expect((await request("GET", "/artists/me/followers?includeTimestamps=false", { token: HUGO })).body.followers)
+            .toEqual([profile(oscar)]);
+        expect(await request("GET", "/artists/me/followers?includeTimestamps=yes", { token: HUGO }))
+            .toEqual({ status: 400, body: { error: "includeTimestamps must be true or false" } });
     });
 
-    it("hides banned followers, even to the artist", async () => {
+    it("hides banned followers", async () => {
         await givenUsers({ ...oscar, isBanned: true }, hugo, marco);
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
-        expect((await request("GET", "/artists/hugo/followers", { token: HUGO })).body)
+        expect((await request("GET", "/artists/me/followers", { token: HUGO })).body)
             .toEqual({ followers: [profile(marco)], total: 1, nextCursor: null });
     });
 
-    it("answers 404 if the user is not an artist, or the artist is banned and the viewer is not an admin", async () => {
-        await givenUsers(admin, { ...hugo, isBanned: true }, marco);
+    it("answers 401 without token, 403 to banned users and 404 if the user has not signed up or is not an artist", async () => {
+        await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist);
-        expect((await request("GET", "/artists/marco/followers")).status).toBe(404);
-        expect((await request("GET", "/artists/hugo/followers")).status).toBe(404);
-        expect((await request("GET", "/artists/hugo/followers", { token: OSCAR })).body).toEqual({ total: 0 });
+        expect((await request("GET", "/artists/me/followers")).status).toBe(401);
+        expect((await request("GET", "/artists/me/followers", { token: HUGO })).status).toBe(403);
+        expect((await request("GET", "/artists/me/followers", { token: NEWCOMER })).status).toBe(404);
+        expect(await request("GET", "/artists/me/followers", { token: MARCO })).toEqual({ status: 404, body: { error: "You are not an artist" } });
+    });
+
+    it("no longer lists the followers of other artists", async () => {
+        await givenUsers(oscar, hugo);
+        await givenArtists(hugoArtist);
+        await givenFollows(["oscar", "hugo"]);
+        expect((await request("GET", "/artists/hugo/followers", { token: HUGO })).status).toBe(404);
     });
 });

@@ -199,6 +199,16 @@ describe("liked posts", () => {
         expect(await searchLiked("oscar", { after: second })).toEqual([first]);
     });
 
+    it("says when the user liked each post", async () => {
+        await givenTheArtists();
+        await givenUsers(oscar);
+        const post = await givenPost(hugoPost);
+        await like("oscar", post);
+        const likedAt = await tx(db => db.queryOne<{ date: Date }>(`SELECT creation_date AS date FROM likes`));
+        const posts = await tx(db => PostDAO.searchLiked(db, { likedBy: "oscar", limit: 10, after: null }));
+        expect(posts.map(p => [p.id, p.likeDate])).toEqual([[post, likedAt!.date]]);
+    });
+
     it("gives an empty page after a post the user no longer likes", async () => {
         await givenTheArtists();
         await givenUsers(oscar);

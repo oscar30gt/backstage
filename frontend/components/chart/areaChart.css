@@ -1,0 +1,95 @@
+/*
+ * Chart of a count over time (see `AreaChart`). Override `--area-chart-color` on it, or on
+ * something around it, to change the color of the line and its fill.
+ */
+.backstage-area-chart {
+    --area-chart-color: #f7a823;
+    --area-chart-axis: #ffffff40;
+    --area-chart-text: #ffffff8c;
+    --area-chart-crosshair: #ffffff59;
+
+    position: relative;
+    width: 100%;
+
+    /* Out of the layout, so its width in pixels never keeps the chart from shrinking */
+    svg {
+        display: block;
+        inset: 0;
+        overflow: visible;
+        position: absolute;
+        /* Pointing at it on a touch screen still scrolls the page up and down */
+        touch-action: pan-y;
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            border-radius: 4px;
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: 6px;
+        }
+    }
+
+    text {
+        fill: var(--area-chart-text);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .area-chart-fill-start {
+        stop-color: var(--area-chart-color);
+        stop-opacity: 0.45;
+    }
+
+    .area-chart-fill-end {
+        stop-color: var(--area-chart-color);
+        stop-opacity: 0;
+    }
+
+    .area-chart-line {
+        fill: none;
+        stroke: var(--area-chart-color);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2.5;
+    }
+
+    .area-chart-baseline {
+        stroke: var(--area-chart-axis);
+        stroke-width: 1;
+    }
+
+    .area-chart-crosshair {
+        stroke: var(--area-chart-crosshair);
+        stroke-width: 1;
+    }
+
+    /* Ringed in the background, so it stands out from the line */
+    .area-chart-dot {
+        fill: var(--area-chart-color);
+        stroke: var(--backstage-background);
+        stroke-width: 2;
+    }
+
+    /* Over the dot, or under it when the dot is high in the chart */
+    .area-chart-tooltip {
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        padding: 0.4rem 0.7rem;
+        pointer-events: none;
+        position: absolute;
+        transform: translate(-50%, calc(-100% - 12px));
+        white-space: nowrap;
+
+        &[data-below] {
+            transform: translate(-50%, 12px);
+        }
+    }
+}
+
+/* As big as the chart */
+.backstage-area-chart-skeleton > .backstage-skeleton {
+    height: 100%;
+}
