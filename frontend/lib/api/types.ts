@@ -765,6 +765,23 @@ export type CheckFollowResponse = {
     following: boolean;
 };
 
+/** Query of `API.listMyBlocked`. */
+export type ListMyBlockedQuery = PageQuery<string>;
+
+/** Response of `API.listMyBlocked`: each blocked user as its public user profile. */
+export type ListMyBlockedResponse = Page<"blocked", UserRes, string>;
+
+/**
+ * Response of `API.checkBlock`.
+ */
+export type CheckBlockResponse = {
+
+    /**
+     * Whether the logged user blocks the user.
+     */
+    blocked: boolean;
+};
+
 /** Query of `API.getFollowers`. Only used for the artist. */
 export type GetFollowersQuery = PageQuery<string>;
 

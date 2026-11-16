@@ -162,6 +162,26 @@ export class API {
         return request<T.ListMyFollowingResponse>("GET", "/users/me/following", { auth: "required", query });
     }
 
+    /** `GET /api/users/:username/block` 🔑: whether the logged user blocks a user. */
+    static checkBlock(username: string) {
+        return request<T.CheckBlockResponse>("GET", `/users/${param(username)}/block`, { auth: "required" });
+    }
+
+    /** `POST /api/users/:username/block` 🔑: makes the logged user block a user. */
+    static blockUser(username: string) {
+        return request<void>("POST", `/users/${param(username)}/block`, { auth: "required" });
+    }
+
+    /** `DELETE /api/users/:username/block` 🔑: makes the logged user unblock a user. */
+    static unblockUser(username: string) {
+        return request<void>("DELETE", `/users/${param(username)}/block`, { auth: "required" });
+    }
+
+    /** `GET /api/users/me/blocked` 🔑: one page of the users the logged user blocks, sorted by username. */
+    static listMyBlocked(query: T.ListMyBlockedQuery = {}) {
+        return request<T.ListMyBlockedResponse>("GET", "/users/me/blocked", { auth: "required", query });
+    }
+
     /** `GET /api/users/:username/following`: one page of the artists a user follows, sorted by username. */
     static listFollowing(username: string, query: T.ListFollowingQuery = {}) {
         return request<T.ListFollowingResponse>("GET", `/users/${param(username)}/following`, { auth: "optional", query });

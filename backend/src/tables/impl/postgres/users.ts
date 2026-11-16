@@ -15,18 +15,19 @@ const COLS = `username, name, avatar_url AS "avatarUrl", auth_id AS "authId",
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, "NOT users.is_banned");
 
-/** The users a filter matches, using the placeholders $1 to $5 (see `filterParams`) */
+/** The users a filter matches, using the placeholders $1 to $6 (see `filterParams`) */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
      AND ($2::boolean IS NULL OR users.is_banned = $2)
      AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.follower = users.username AND f.artist = $3))
      AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.username = users.username AND l.post = $4))
      AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.artist = users.username AND f.follower = $5))
+     AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM blocks b WHERE b.blocked = users.username AND b.blocker = $6))
      AND ${visible(includeBanned)}`;
 
-/** The values of the placeholders $1 to $5 of `matches` */
-const filterParams = ({ query, isBanned, follows, likes, followedBy }: UserFilter): unknown[] =>
-    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null, followedBy ?? null];
+/** The values of the placeholders $1 to $6 of `matches` */
+const filterParams = ({ query, isBanned, follows, likes, followedBy, blockedBy }: UserFilter): unknown[] =>
+    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null, followedBy ?? null, blockedBy ?? null];
 
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
@@ -50,8 +51,8 @@ export class PgUserDAO implements UserDAO {
     async search(db: Database, search: UserSearch, includeBanned = false): Promise<UserVO[]> {
         return db.query<UserVO>(
             `SELECT ${COLS} FROM users
-             WHERE ${matches(includeBanned)} AND ($6::text IS NULL OR username > $6)
-             ORDER BY username LIMIT $7`,
+             WHERE ${matches(includeBanned)} AND ($7::text IS NULL OR username > $7)
+             ORDER BY username LIMIT $8`,
             [...filterParams(search), search.after, search.limit]
         );
     }
@@ -63,7 +64,6 @@ export class PgUserDAO implements UserDAO {
         );
         return row!.count;
     }
-
     // ---- Writes ----
 
     async insert(db: Database, vo: NewUser): Promise<void> {

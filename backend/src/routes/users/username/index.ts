@@ -11,6 +11,7 @@ import * as acceptArtistRequest from "./artist-request/accept.ts";
 import * as artistRequest from "./artist-request/index.ts";
 import * as rejectArtistRequest from "./artist-request/reject.ts";
 import * as ban from "./ban.ts";
+import * as block from "./block.ts";
 import * as following from "./following.ts";
 import * as likedPosts from "./liked-posts.ts";
 import * as report from "./report.ts";
@@ -46,6 +47,11 @@ usernameRouter.route("/following")
 
 usernameRouter.route("/liked-posts")
     .get(optionalAuth, likedPosts.GET);
+
+usernameRouter.route("/block").all(requireAuth)
+    .get(block.GET)
+    .post(block.POST)
+    .delete(block.DELETE);
 
 usernameRouter.route("/ban").all(requireAdmin)
     .get(ban.GET)

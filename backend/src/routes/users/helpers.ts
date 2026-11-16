@@ -123,6 +123,21 @@ export async function listFollowing(
     return { following: page.rows.map(toProfile), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
 }
 
+/**
+ * One page of the users blocked by a user, as public profiles sorted by username, and how many it blocks on every page.
+ * Banned users are hidden.
+ * @param after username of the user the page starts after, or null for the first page
+ */
+export async function listBlocked(
+    db: Database, username: string, pageSize: number, after: string | null
+): Promise<{ blocked: UserRes[]; total: number; nextCursor: string | null }> {
+    const filter: UserFilter = { query: null, blockedBy: username };
+    // One user more than asked tells whether there is a next page
+    const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after });
+    const page = toPage(users, pageSize, "username");
+    return { blocked: page.rows.map(toProfile), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
+}
+
 // -------- Validation -----------------------------------------------------------------
 
 /**

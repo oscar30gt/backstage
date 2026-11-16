@@ -9,6 +9,7 @@ import { ArtistDAO } from "../../../tables/artists.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findMe, isNonemptyString, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
+import * as blocked from "./blocked.ts";
 import * as following from "./following.ts";
 import * as likedPosts from "./liked-posts.ts";
 import * as settings from "./settings.ts";
@@ -80,6 +81,9 @@ meRouter.route("/settings")
 
 meRouter.route("/following")
     .get(following.GET);
+
+meRouter.route("/blocked")
+    .get(blocked.GET);
 
 meRouter.route("/liked-posts")
     .get(likedPosts.GET);

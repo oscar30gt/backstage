@@ -58,6 +58,16 @@ CREATE TABLE following (
     CONSTRAINT following_no_self_follow CHECK (follower <> artist)
 );
 
+-- Users blocking other users (N:M between users and users).
+CREATE TABLE blocks (
+    blocker       text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    blocked       text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (blocker, blocked),
+    -- Users cannot block themselves
+    CONSTRAINT blocks_no_self_block CHECK (blocker <> blocked)
+);
+
 -- --------------------------------------------------------------------------
 -- Posts, venues and concerts
 -- ---------------------------------------------------------------------------
@@ -194,3 +204,4 @@ CREATE INDEX idx_been_concert            ON been(concert);              -- atten
 CREATE INDEX idx_wanna_go_concert        ON wanna_go(concert);          -- interested users of a concert
 CREATE INDEX idx_following_artist        ON following(artist);          -- followers of an artist
 CREATE INDEX idx_venues_coordinates      ON venues USING GIST(coordinates); -- spatial queries
+CREATE INDEX idx_blocks_blocked          ON blocks(blocked);            -- lookup who blocked a user

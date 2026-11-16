@@ -86,6 +86,9 @@ export type UserFilter = {
     /** Only the artists followed by the user with this username. Missing to list everyone */
     followedBy?: string;
 
+    /** Only the users blocked by the user with this username. Missing to list everyone */
+    blockedBy?: string;
+
     /** Only the users that like the post with this id. Missing to list everyone */
     likes?: number;
 }

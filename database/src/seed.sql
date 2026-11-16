@@ -108,3 +108,4 @@ UNION ALL SELECT 'comments',      count(*), 2 FROM comments
 UNION ALL SELECT 'been',          count(*), 1 FROM been
 UNION ALL SELECT 'reports',       count(*), 0 FROM reports
 UNION ALL SELECT 'wanna_go',      count(*), 2 FROM wanna_go;
+UNION ALL SELECT 'blocks',        count(*), 0 FROM blocks
