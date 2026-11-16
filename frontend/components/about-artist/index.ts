@@ -1,0 +1,1 @@
+export { AboutArtist } from "./AboutArtist";

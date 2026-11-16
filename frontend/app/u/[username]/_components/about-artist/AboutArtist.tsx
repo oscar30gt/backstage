@@ -54,14 +54,14 @@ export function AboutArtist({ name, biography }: AboutArtistProps) {
         <section className="artist-section about-artist">
             <Typography variant="title">{`About ${name}`}</Typography>
             <div ref={clamp} className="about-artist-clamp">
-                <Typography align="justify" className="about-artist-biography">{text}</Typography>
+                <Typography className="about-artist-biography">{text}</Typography>
                 {clamped && <button type="button" className="about-artist-more" onClick={() => setReading(true)}>
                     read more
                 </button>}
             </div>
 
             {reading && <Sheet title={`About ${name}`} resizable onClose={() => setReading(false)}>
-                <Typography align="justify" className="about-artist-biography">{text}</Typography>
+                <Typography className="about-artist-biography">{text}</Typography>
             </Sheet>}
         </section>
     );

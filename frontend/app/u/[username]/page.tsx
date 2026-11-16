@@ -6,6 +6,7 @@ import { Add01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
 
+import { AboutArtist } from "@/components/about-artist";
 import { IconButton } from "@/components/buttons";
 import { FormError } from "@/components/forms";
 import { Header, HeaderLogo, HeaderSpacer } from "@/components/layout";
@@ -15,7 +16,6 @@ import { useLoggedUsername } from "@/hooks/useLoggedUser";
 import { useProfile } from "@/hooks/useProfile";
 import { type ArtistRes, type UserRes } from "@/lib/api/types";
 
-import { AboutArtist } from "./_components/about-artist/AboutArtist";
 import { ArtistPosts } from "./_components/artist-posts/ArtistPosts";
 import { CloseToYou } from "./_components/close-to-you/CloseToYou";
 import { FollowButton } from "./_components/FollowButton";
@@ -208,7 +208,7 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
                 <FormError message={follow.error} className="artist-follow-error" />
                 <CloseToYou dates={dates} />
                 <NextDates dates={dates} />
-                <AboutArtist name={profile.name} biography={artist.biography} />
+                <AboutArtist name={profile.name} biography={artist.biography} className="artist-section" />
                 <section className="artist-section" aria-labelledby="latest-posts-heading">
                     <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
                     <ArtistPosts posts={posts} username={profile.username} viewer={loggedIn ? "user" : "guest"} />
