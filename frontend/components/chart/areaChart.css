@@ -1,6 +1,6 @@
 /*
- * Chart of a count over time (see `AreaChart`). Override `--area-chart-color` on it, or on
- * something around it, to change the color of the line and its fill.
+ * Chart of a count over time (see `AreaChart`). Its `color` prop sets `--area-chart-color`,
+ * the color of the line and its fill.
  */
 .backstage-area-chart {
     --area-chart-color: #f7a823;

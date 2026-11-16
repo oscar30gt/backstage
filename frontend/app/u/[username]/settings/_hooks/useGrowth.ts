@@ -8,7 +8,7 @@ const DAY = 86_400_000;
 /**
  * A page of the timestamps of a list, as `useGrowth` asks for it.
  */
-export interface TimestampPage {
+export interface TimestampPage<C> {
 
     /**
      * When each relation of the page started, as ISO dates (e.g. the `followedAt` of each follower).
@@ -18,7 +18,7 @@ export interface TimestampPage {
     /**
      * Cursor of the next page, `null` on the last one.
      */
-    nextCursor: string | null;
+    nextCursor: C | null;
 }
 
 /**
@@ -57,7 +57,7 @@ export function growth(timestamps: string[], now = new Date()): ChartPoint[] {
  *     return { timestamps: page.followers.flatMap((f) => f.followedAt ?? []), nextCursor: page.nextCursor };
  * });
  */
-export function useGrowth(key: string, fetchPage: (after?: string) => Promise<TimestampPage>) {
+export function useGrowth<C = string>(key: string, fetchPage: (after?: C) => Promise<TimestampPage<C>>) {
     const [points, setPoints] = useState<ChartPoint[]>();
     const [error, setError] = useState(false);
 
@@ -72,7 +72,7 @@ export function useGrowth(key: string, fetchPage: (after?: string) => Promise<Ti
 
         (async () => {
             const timestamps: string[] = [];
-            let after: string | undefined;
+            let after: C | undefined;
             do {
                 const page = await fetchRef.current(after);
                 timestamps.push(...page.timestamps);

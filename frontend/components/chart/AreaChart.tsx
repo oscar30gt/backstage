@@ -2,7 +2,7 @@
 
 import "./areaChart.css";
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
@@ -48,6 +48,11 @@ export interface AreaChartProps {
      * Height in pixels. Defaults to `200`.
      */
     height?: number;
+
+    /**
+     * Color of the line and its fill, any CSS color, e.g. `"var(--backstage-color-info)"`. Defaults to amber.
+     */
+    color?: string;
 }
 
 /** Height when none is given, in pixels. */
@@ -126,7 +131,7 @@ function curve(points: [number, number][]): string {
  * @example
  * <AreaChart label="Followers over time" points={[{ x: new Date("2026-03-01"), y: 120 }, { x: new Date(), y: 410 }]} />
  */
-export function AreaChart({ points, label, formatValue = Format.count, height = DEFAULT_HEIGHT }: AreaChartProps) {
+export function AreaChart({ points, label, formatValue = Format.count, height = DEFAULT_HEIGHT, color }: AreaChartProps) {
 
     const ref = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
@@ -200,7 +205,7 @@ export function AreaChart({ points, label, formatValue = Format.count, height = 
     const readout = point ? `${formatValue(point.y)}, ${Format.fullDate(point.x)}` : "";
 
     return (
-        <div ref={ref} className="backstage-area-chart" style={{ height }}>
+        <div ref={ref} className="backstage-area-chart" style={{ height, ...color && { "--area-chart-color": color } } as CSSProperties}>
             {width > 0 && <svg
                 width={width}
                 height={height}
