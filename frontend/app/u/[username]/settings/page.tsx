@@ -15,6 +15,7 @@ import { AccessibilitySettings } from "./_components/AccessibilitySettings";
 import { AccountSettings } from "./_components/account-settings/AccountSettings";
 import { AppearanceSettings } from "./_components/AppearanceSettings";
 import { ArtistProfileSettings } from "./_components/artist-profile-settings/ArtistProfileSettings";
+import { ArtistRequestsSettings } from "./_components/ArtistRequestsSettings";
 import { BlockedUsersSettings } from "./_components/blocked-users-settings/BlockedUsersSettings";
 import { ControlPanelSettings } from "./_components/ControlPanelSettings";
 import { HelpSettings } from "./_components/HelpSettings";
@@ -25,6 +26,7 @@ import { PostEngagementSettings } from "./_components/post-engagement-settings/P
 import { PrivacySettings } from "./_components/PrivacySettings";
 import { ReportsSettings } from "./_components/reports-settings/ReportsSettings";
 import { SettingsHome } from "./_components/SettingsHome";
+import { UsersSettings } from "./_components/UsersSettings";
 
 /**
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
@@ -81,6 +83,8 @@ export default function Page() {
                 ...isAdmin && {
                     "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> },
                     reports: { title: "Reports", content: <ReportsSettings /> },
+                    "artist-requests": { title: "Artist Requests", content: <ArtistRequestsSettings /> },
+                    users: { title: "Users", content: <UsersSettings /> },
                 },
                 ...isArtist && {
                     "artist-profile": { title: "Artist Profile", content: <ArtistProfileSettings /> },

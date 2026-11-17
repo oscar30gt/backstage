@@ -208,7 +208,7 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
                 <FormError message={follow.error} className="artist-follow-error" />
                 <CloseToYou dates={dates} />
                 <NextDates dates={dates} />
-                <AboutArtist name={profile.name} biography={artist.biography} className="artist-section" />
+                <AboutArtist name={profile.name} city={artist.city} biography={artist.biography} className="artist-section" />
                 <section className="artist-section" aria-labelledby="latest-posts-heading">
                     <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
                     <ArtistPosts posts={posts} username={profile.username} viewer={loggedIn ? "user" : "guest"} />

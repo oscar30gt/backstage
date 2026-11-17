@@ -154,7 +154,7 @@ describe("POST /users/:username/artist-request/accept", () => {
 
     it("clears the request and creates an empty artist profile", async () => {
         await givenUsers(admin, pending);
-        const artist = { username: "hugo", biography: null, genres: [], city: null, followers: 0 };
+        const artist = { username: "hugo", biography: null, city: null, followers: 0 };
 
         expect(await request("POST", "/users/hugo/artist-request/accept", { token: OSCAR })).toEqual({ status: 201, body: { artist } });
         expect(await stored()).toEqual({ artistRequestDate: null, artistRequestPending: false });

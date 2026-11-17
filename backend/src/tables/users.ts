@@ -80,6 +80,9 @@ export type UserFilter = {
     /** Only banned (true) or not banned (false) users. Missing to list both */
     isBanned?: boolean;
 
+    /** Only users with (true) or without (false) a pending artist request. Missing to list both */
+    pendingRequest?: boolean;
+
     /** Only the followers of the artist with this username. Missing to list everyone */
     follows?: string;
 
@@ -110,7 +113,7 @@ export type FoundUserVO = ViewedUserVO & {
 
     /**
      * When the user followed the artist (follows), was followed by the user (followedBy), liked the post (likes),
-     * or was blocked by the user (blockedBy). Null without those filters
+     * was blocked by the user (blockedBy), or made its pending artist request (pendingRequest true). Null without those filters
      */
     relationDate: Date | null;
 }

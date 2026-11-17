@@ -2,8 +2,10 @@
 
 import "./aboutArtist.css";
 
+import { Location01Icon } from "@hugeicons/core-free-icons";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Typography } from "@/components/typography";
 import { Format } from "@/lib/format";
@@ -19,6 +21,11 @@ export interface AboutArtistProps {
     name: string;
 
     /**
+     * City they're based in, shown after the biography. `null` or left out shows none.
+     */
+    city?: string | null;
+
+    /**
      * Their biography, `null` if they haven't written one.
      */
     biography: string | null;
@@ -30,13 +37,14 @@ export interface AboutArtistProps {
 }
 
 /**
- * Biography of an artist, justified and keeping its line breaks. A long one is cut to a few
- * lines, its last one fading into a "read more" button that opens the whole of it in a sheet.
+ * Biography of an artist, justified and keeping its line breaks, followed by the city they're
+ * based in if known. A long one is cut to a few lines, its last one fading into a "read more" button that
+ * opens the whole of it in a sheet.
  *
  * @example
- * <AboutArtist name={profile.name} biography={artist.biography} className="artist-section" />
+ * <AboutArtist name={profile.name} city={artist.city} biography={artist.biography} className="artist-section" />
  */
-export function AboutArtist({ name, biography, className }: AboutArtistProps) {
+export function AboutArtist({ name, city, biography, className }: AboutArtistProps) {
 
     const clamp = useRef<HTMLDivElement>(null);
     // Longer than the clamp, so it's cut and can be read whole in the sheet
@@ -58,6 +66,10 @@ export function AboutArtist({ name, biography, className }: AboutArtistProps) {
     return (
         <section className={className ? `about-artist ${className}` : "about-artist"}>
             <Typography variant="title">{`About ${name}`}</Typography>
+            {city && <div className="about-artist-city">
+                <Icon icon={Location01Icon} size="s" />
+                <Typography variant="caption" as="span">{city}</Typography>
+            </div>}
             <div ref={clamp} className="about-artist-clamp">
                 <Typography className="about-artist-biography">{text}</Typography>
                 {clamped && <button type="button" className="about-artist-more" onClick={() => setReading(true)}>

@@ -376,8 +376,20 @@ describe("GET /users (search)", () => {
         expect(usernames(await request("GET", "/users?banned=false", { token: OSCAR }))).toEqual(["hugo", "oscar"]);
     });
 
-    it("answers 400 if limit or banned are not valid, or a parameter is repeated", async () => {
-        for (const query of ["limit=abc", "limit=1.5", "banned=yes", "q=a&q=b"]) {
+    it("lists the pending artist requests only to admins, with when they were made", async () => {
+        const date = new Date("2026-10-30T08:00:00.000Z");
+        const pending = { ...hugo, artistRequestDate: date, artistRequestPending: true };
+        await givenUsers(admin, pending, { ...marco, artistRequestDate: date });
+        expect(await request("GET", "/users?pending_request=true", { token: OSCAR })).toEqual({
+            status: 200, body: { users: [{ ...moderated(pending), requestedAt: date.toISOString() }], total: 1, nextCursor: null },
+        });
+        expect(usernames(await request("GET", "/users?pending_request=false", { token: OSCAR }))).toEqual(["marco", "oscar"]);
+        expect((await request("GET", "/users?pending_request=true", { token: MARCO })).status).toBe(403);
+        expect((await request("GET", "/users?pending_request=true")).status).toBe(403);
+    });
+
+    it("answers 400 if limit, banned or pending_request are not valid, or a parameter is repeated", async () => {
+        for (const query of ["limit=abc", "limit=1.5", "banned=yes", "pending_request=yes", "q=a&q=b"]) {
             expect((await request("GET", `/users?${query}`)).status, query).toBe(400);
         }
     });

@@ -15,7 +15,7 @@ const COLS = `username, name, avatar_url AS "avatarUrl", auth_id AS "authId",
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, "NOT users.is_banned");
 
-/** The users a filter matches, using the placeholders $1 to $6 (see `filterParams`) */
+/** The users a filter matches, using the placeholders $1 to $7 (see `filterParams`) */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
      AND ($2::boolean IS NULL OR users.is_banned = $2)
@@ -23,14 +23,16 @@ const matches = (includeBanned: boolean): string =>
      AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.username = users.username AND l.post = $4))
      AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.artist = users.username AND f.follower = $5))
      AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM blocked b WHERE b.blocked = users.username AND b.username = $6))
+     AND ($7::boolean IS NULL OR users.artist_request_pending = $7)
      AND ${visible(includeBanned)}`;
 
-/** When the relation of the filter started (see `FoundUserVO`), using the placeholders $3 to $6 of `matches` */
+/** When the relation of the filter started (see `FoundUserVO`), using the placeholders $3 to $7 of `matches` */
 const RELATION_DATE = `COALESCE(
     (SELECT f.creation_date FROM following f WHERE f.follower = users.username AND f.artist = $3),
     (SELECT l.creation_date FROM likes l WHERE l.username = users.username AND l.post = $4),
     (SELECT f.creation_date FROM following f WHERE f.artist = users.username AND f.follower = $5),
-    (SELECT b.creation_date FROM blocked b WHERE b.blocked = users.username AND b.username = $6)
+    (SELECT b.creation_date FROM blocked b WHERE b.blocked = users.username AND b.username = $6),
+    CASE WHEN $7 THEN users.artist_request_date END
 ) AS "relationDate"`;
 
 /** Whether the user blocks the viewer (see `ViewedUserVO`), the username in the given placeholder */
@@ -38,9 +40,10 @@ const blocksViewer = (viewer: number): string =>
     `($${viewer}::text IS NOT NULL AND EXISTS (SELECT 1 FROM blocked b WHERE b.username = users.username AND b.blocked = $${viewer}))
      AS "blocksViewer"`;
 
-/** The values of the placeholders $1 to $6 of `matches` */
-const filterParams = ({ query, isBanned, follows, likes, followedBy, blockedBy }: UserFilter): unknown[] =>
-    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null, followedBy ?? null, blockedBy ?? null];
+/** The values of the placeholders $1 to $7 of `matches` */
+const filterParams = ({ query, isBanned, follows, likes, followedBy, blockedBy, pendingRequest }: UserFilter): unknown[] =>
+    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null, followedBy ?? null, blockedBy ?? null,
+     pendingRequest ?? null];
 
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
@@ -71,9 +74,9 @@ export class PgUserDAO implements UserDAO {
 
     async search(db: Database, search: UserSearch, includeBanned = false): Promise<FoundUserVO[]> {
         return db.query<FoundUserVO>(
-            `SELECT ${COLS}, ${RELATION_DATE}, ${blocksViewer(9)} FROM users
-             WHERE ${matches(includeBanned)} AND ($7::text IS NULL OR username > $7)
-             ORDER BY username LIMIT $8`,
+            `SELECT ${COLS}, ${RELATION_DATE}, ${blocksViewer(10)} FROM users
+             WHERE ${matches(includeBanned)} AND ($8::text IS NULL OR username > $8)
+             ORDER BY username LIMIT $9`,
             [...filterParams(search), search.after, search.limit, search.viewer ?? null]
         );
     }

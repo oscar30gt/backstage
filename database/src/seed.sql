@@ -32,10 +32,10 @@ FROM (VALUES ('oscar', ARRAY['Rock', 'Indie', 'Pop']),
              ('marco', ARRAY['Jazz', 'Soul', 'Blues'])) AS u(username, favorites)
 CROSS JOIN unnest(genre_values()) AS g;
 
--- One artist with genres and one without
-INSERT INTO artists (username, biography, genres, city) VALUES
-    ('hugo',  'Indie rock from Zaragoza.', ARRAY['Indie', 'Rock'], 'Zaragoza'),
-    ('marco', NULL,                        '{}',                   'Huesca');
+-- One artist with a biography and one without
+INSERT INTO artists (username, biography, city) VALUES
+    ('hugo',  'Indie rock from Zaragoza.', 'Zaragoza'),
+    ('marco', NULL,                        'Huesca');
 
 INSERT INTO following (follower, artist) VALUES
     ('oscar', 'hugo'),

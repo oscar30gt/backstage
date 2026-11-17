@@ -1,0 +1,129 @@
+/* A user in a list of the Control Panel: their avatar, names and badges, and their actions */
+.admin-user-row {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    padding: 0.5rem var(--settings-inset);
+    position: relative;
+
+    /* Line between users */
+    & + &::before {
+        background-color: #ffffff26;
+        content: "";
+        height: 1px;
+        left: 0;
+        position: absolute;
+        right: 0;
+        top: 0;
+    }
+}
+
+.admin-user-link {
+    align-items: center;
+    border-radius: 0.75rem;
+    color: inherit;
+    corner-shape: var(--backstage-corner-shape);
+    display: flex;
+    flex: 1;
+    gap: 0.75rem;
+    min-width: 0;
+    text-decoration: none;
+    transition: filter 0.2s ease;
+
+    .backstage-avatar {
+        flex-shrink: 0;
+        width: 2.75rem;
+    }
+
+    &:is(a) {
+        @media (hover: hover) {
+            &:hover {
+                filter: brightness(1.25);
+            }
+        }
+
+        &:active {
+            filter: brightness(1.25);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.admin-user-names {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+
+    .backstage-typography {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .backstage-typography[data-variant="label"] {
+        font-weight: 600;
+        min-width: 0;
+    }
+}
+
+.admin-user-name {
+    align-items: center;
+    display: flex;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.admin-user-badge {
+    background: var(--backstage-button-secondary-bg);
+    border-radius: 999px;
+    color: var(--backstage-primary);
+    flex-shrink: 0;
+    padding: 0.05rem 0.5rem;
+}
+
+.admin-user-actions {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+}
+
+/* The "..." button of a user's menu */
+.admin-user-menu {
+    align-items: center;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    padding: 0.25rem;
+    transition: filter 0.2s ease;
+
+    @media (hover: hover) {
+        &:hover {
+            filter: brightness(1.4);
+        }
+    }
+
+    &:active {
+        filter: brightness(1.4);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--backstage-primary);
+    }
+}
+
+/* What a list of the Control Panel shows when it's empty or fails */
+.admin-users-status {
+    padding: 2rem 0;
+}

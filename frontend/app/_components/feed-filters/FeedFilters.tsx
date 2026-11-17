@@ -9,6 +9,7 @@ import { Collapsible } from "@/components/collapsible";
 import { ArtistsField, Slider, Textfield, Toggle } from "@/components/forms";
 import { GenreBubble } from "@/components/genre-bubble";
 import { Sheet, useSheet } from "@/components/sheet";
+import { MAX_AGE_RATING_OPTIONS } from "@/lib/ageRatings";
 import { Format } from "@/lib/format";
 import { GENRES } from "@/lib/genres";
 
@@ -20,7 +21,7 @@ import { LocationField } from "./LocationField";
 const PRICE_STEP = 5;
 
 /** Sections of the sheet, each opened on its own. */
-type Section = "artist" | "genre" | "location" | "date" | "pricing";
+type Section = "artist" | "genre" | "age" | "location" | "date" | "pricing";
 
 /** A price as it's shown, the highest one meaning any above it too, e.g. `"20 €"` or `"500 €+"`. */
 const formatPrice = (euros: number) => euros >= MAX_PRICE ? `${MAX_PRICE} €+` : `${euros} €`;
@@ -58,7 +59,8 @@ function FiltersForm({ filters, onApply }: FiltersFormProps) {
     const toggle = (section: Section) => setOpen((prev) => prev.includes(section) ? prev.filter((other) => other !== section) : [...prev, section]);
     const section = (name: Section) => ({ open: open.includes(name), onToggle: () => toggle(name) });
 
-    const { artists, genres, place, distanceKm, dateFrom, dateUntil, range, price } = draft;
+    const { artists, genres, maxAgeRating, place, distanceKm, dateFrom, dateUntil, range, price } = draft;
+    const ageSummary = MAX_AGE_RATING_OPTIONS.find((option) => option.value === maxAgeRating)?.label ?? "";
     const dateSummary = !dateFrom ? "" : range ? `${formatDay(dateFrom)} – ${dateUntil ? formatDay(dateUntil) : "…"}` : formatDay(dateFrom);
     const priceSummary = price[0] === 0 && price[1] === MAX_PRICE ? "" : price.map(formatPrice).join(" – ");
 
@@ -83,6 +85,20 @@ function FiltersForm({ filters, onApply }: FiltersFormProps) {
                                 name={genre}
                                 selected={selected}
                                 onToggle={() => change({ genres: selected ? genres.filter((other) => other !== genre) : [...genres, genre] })}
+                            />;
+                        })}
+                    </div>
+                </Collapsible>
+
+                <Collapsible title="Age rating" summary={ageSummary} {...section("age")}>
+                    <div className="feed-filters-genres">
+                        {MAX_AGE_RATING_OPTIONS.map(({ value, label }) => {
+                            const selected = maxAgeRating === value;
+                            return <GenreBubble
+                                key={value}
+                                name={label}
+                                selected={selected}
+                                onToggle={() => change({ maxAgeRating: selected ? null : value })}
                             />;
                         })}
                     </div>
@@ -152,9 +168,9 @@ export interface FeedFiltersProps {
 }
 
 /**
- * Sheet to filter the feed by artist, genre, location (and how far from it), date (or range)
- * and price range, each in a section that opens and closes. What's picked is applied only by
- * pressing Apply; Clear Filters applies none.
+ * Sheet to filter the feed by artist, genre, highest age rating, location (and how far from it),
+ * date (or range) and price range, each in a section that opens and closes. What's picked is
+ * applied only by pressing Apply; Clear Filters applies none.
  *
  * @example
  * {filtering && <FeedFilters filters={filters} onApply={setFilters} onClose={() => setFiltering(false)} />}

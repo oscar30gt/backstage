@@ -40,7 +40,7 @@ export interface Concert {
     artistBiography: string | null;
 
     /**
-     * Genre of the post, or the artist's first one.
+     * Genre of the post, or `"Live Music"` if it has none.
      */
     genre: string;
 
@@ -148,7 +148,7 @@ async function loadConcert(dateId: number, postId: number | null): Promise<Conce
         artistUsername: owner,
         artistName: user?.name ?? owner,
         artistBiography: artist?.biography ?? null,
-        genre: post.genre ?? artist?.genres[0] ?? "Live Music",
+        genre: post.genre ?? "Live Music",
         startTime: date.startTime,
         endTime: date.endTime,
         minPrice: date.minPrice,

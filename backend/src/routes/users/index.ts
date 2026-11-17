@@ -4,36 +4,42 @@ import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
-import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../middleware/errors.ts";
+import { BAD_REQUEST_400, CREATED_201, FORBIDDEN_403, HttpError } from "../../middleware/errors.ts";
 import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
-import { UserDAO, type UserFilter, type UserVO } from "../../tables/users.ts";
-import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
+import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../tables/users.ts";
+import { parseBanned, parseBoolean, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { findViewer, isNonemptyString, toModerated, toProfile } from "./helpers.ts";
 import { meRouter } from "./me/index.ts";
 import { usernameRouter } from "./username/index.ts";
 
 /**
  * Searches users by username or name (q), one page at a time (limit, after),
- * optionally filtered by ban (banned). total counts the matches on every page.
+ * optionally filtered by ban (banned) and, only for admins, by pending artist request (pending_request).
+ * total counts the matches on every page.
  * Banned users are hidden from non-admins requests, and those that block the viewer are shown
  * to non-admins as "User not found" (see `toProfile`).
  */
 export const GET: RequestHandler = async (req, res) => {
-    const { q, limit, after, banned } = readQuery(req.query, "q", "limit", "after", "banned");
+    const { q, limit, after, banned, pending_request } = readQuery(req.query, "q", "limit", "after", "banned", "pending_request");
     const pageSize = parseLimit(limit);
-    const filter: UserFilter = { query: q?.trim() ?? null, isBanned: parseBanned(banned) };
+    const pendingRequest = parseBoolean(pending_request, "pending_request");
+    const filter: UserFilter = { query: q?.trim() ?? null, isBanned: parseBanned(banned), pendingRequest };
 
     // One user more than asked tells whether there is a next page
     const [isAdmin, users, total] = await Database.transaction(async db => {
         const viewer = await findViewer(db, res.locals.userId);
         const isAdmin = viewer?.isAdmin ?? false;
+        if (pendingRequest !== undefined && !isAdmin) throw new HttpError(FORBIDDEN_403, "Only admins can filter by artist request");
         const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: isAdmin ? null : viewer?.username };
         const users = await UserDAO.search(db, search, isAdmin);
         return [isAdmin, users, await UserDAO.count(db, filter, isAdmin)] as const;
     });
 
     const page = toPage(users, pageSize, "username");
-    res.json({ users: page.rows.map(isAdmin ? toModerated : toProfile), total, nextCursor: page.nextCursor });
+    // The pending requests also say when they were made
+    const toUser = !isAdmin ? toProfile
+        : pendingRequest ? (user: FoundUserVO) => ({ ...toModerated(user), requestedAt: user.relationDate }) : toModerated;
+    res.json({ users: page.rows.map(toUser), total, nextCursor: page.nextCursor });
 };
 
 /** Message for genres that are not 3 different genres */

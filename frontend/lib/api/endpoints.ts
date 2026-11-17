@@ -145,7 +145,7 @@ export class API {
         return request<T.GetMyArtistProfileResponse>("GET", "/artists/me", { auth: "required" });
     }
 
-    /** `PATCH /api/artists/me` 🔑: changes the biography, genres and/or city of the logged user's artist profile. */
+    /** `PATCH /api/artists/me` 🔑: changes the biography and/or city of the logged user's artist profile. */
     static editMyArtistProfile(body: T.EditMyArtistProfileBody) {
         return request<T.EditMyArtistProfileResponse>("PATCH", "/artists/me", { auth: "required", body });
     }

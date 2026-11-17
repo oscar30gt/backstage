@@ -34,6 +34,9 @@ export type ModeratedUserRes = UserRes & {
 
     /** Whether the user is banned. */
     isBanned: boolean;
+
+    /** When it made its pending artist request. Only listed with `pending_request: true`. */
+    requestedAt?: string;
 };
 
 /** Account of the logged user: its public profile, its roles and its settings. */
@@ -79,11 +82,6 @@ export type ArtistRes = {
      * About the artist, or `null` if not set.
      */
     biography: string | null;
-
-    /**
-     * Genres of the artist, see `GENRES`. May be empty.
-     */
-    genres: string[];
 
     /**
      * Where the artist is from, or `null` if not set.
@@ -638,6 +636,9 @@ export type ListUsersQuery = PageQuery<string> & {
 
     /** Only banned users (`true`) or only the rest (`false`). Non-admins never see banned users. */
     banned?: boolean;
+
+    /** Only users with a pending artist request (`true`) or only the rest (`false`). Admins only. */
+    pending_request?: boolean;
 };
 
 /** Response of `API.listUsers`. Admins also get the moderation flags. */
@@ -748,11 +749,6 @@ export type EditMyArtistProfileBody = {
     biography?: string | null;
 
     /**
-     * Genres of `GENRES`, replacing the stored ones, saved as sent without repeats. `[]` removes them all.
-     */
-    genres?: string[];
-
-    /**
      * New city, or `null` to remove it.
      */
     city?: string | null;
@@ -774,9 +770,6 @@ export type ListArtistsQuery = PageQuery<string> & {
 
     /** Text the username or the name must contain, ignoring case. */
     q?: string;
-
-    /** Only artists with at least one of these genres, see `GENRES`. */
-    genres?: string[];
 
     /** Only banned artists (`true`) or only the rest (`false`). Non-admins never see banned artists. */
     banned?: boolean;

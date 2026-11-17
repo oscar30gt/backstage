@@ -23,6 +23,12 @@ export interface FeedFilters {
     genres: string[];
 
     /**
+     * Highest age rating of the posts shown, one of `MAX_AGE_RATING_OPTIONS`. Posts without a
+     * rating are always shown. `null` for any.
+     */
+    maxAgeRating: number | null;
+
+    /**
      * Where a date has to be, `null` for anywhere.
      */
     place: GeoPoint | null;
@@ -57,6 +63,7 @@ export interface FeedFilters {
 export const EMPTY_FILTERS: FeedFilters = {
     artists: [],
     genres: [],
+    maxAgeRating: null,
     place: null,
     distanceKm: DEFAULT_DISTANCE_KM,
     dateFrom: "",
@@ -69,7 +76,8 @@ export const EMPTY_FILTERS: FeedFilters = {
  * Whether any of them filters the feed.
  */
 export function isFiltering(filters: FeedFilters) {
-    return filters.artists.length > 0 || filters.genres.length > 0 || filters.place !== null || filters.dateFrom !== ""
+    return filters.artists.length > 0 || filters.genres.length > 0 || filters.maxAgeRating !== null
+        || filters.place !== null || filters.dateFrom !== ""
         || filters.price[0] > 0 || filters.price[1] < MAX_PRICE;
 }
 
@@ -77,11 +85,12 @@ export function isFiltering(filters: FeedFilters) {
  * The query of `API.listPosts` that lists the posts matching them.
  */
 export function toPostsQuery(filters: FeedFilters): ListPostsQuery {
-    const { artists, genres, place, distanceKm, dateFrom, dateUntil, range, price: [minPrice, maxPrice] } = filters;
+    const { artists, genres, maxAgeRating, place, distanceKm, dateFrom, dateUntil, range, price: [minPrice, maxPrice] } = filters;
     const until = range ? dateUntil : dateFrom;
     return {
         ...artists.length > 0 && { artists },
         ...genres.length > 0 && { genres },
+        ...maxAgeRating !== null && { max_age_rating: maxAgeRating },
         ...place && { location: toCoordinates(place), max_distance: distanceKm * 1000 },
         ...dateFrom && { starts_after: dateFrom },
         ...until && { starts_before: until },

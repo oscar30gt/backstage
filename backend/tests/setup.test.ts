@@ -108,7 +108,7 @@ describe("ddl.sql", () => {
     });
 
     it.each(["sisinf_app", "sisinf_dev"])("limits every genre column with the genre domain in %s", async schema => {
-        // A genre[] column is an array (_genre) whose elements are of the domain
+        // A genre[] column would be an array (_genre) whose elements are of the domain
         expect(await query(
             `SELECT c.relname AS table_name, a.attname AS column_name, t.typname AS type
              FROM pg_attribute a
@@ -117,7 +117,6 @@ describe("ddl.sql", () => {
              WHERE n.nspname = $1 AND c.relkind = 'r' AND t.typnamespace = n.oid AND 'genre' IN (t.typname, e.typname)
              ORDER BY c.relname`, [schema]
         )).toEqual([
-            { table_name: "artists", column_name: "genres", type: "_genre" },
             { table_name: "genre_affinity", column_name: "genre", type: "genre" },
             { table_name: "posts", column_name: "genre", type: "genre" },
         ]);

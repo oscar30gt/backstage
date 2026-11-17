@@ -1,5 +1,4 @@
 import type { Database } from "../lib/database.ts";
-import type { Genre } from "../lib/genres.ts";
 import { PgArtistDAO } from "./impl/postgres/artists.ts";
 
 
@@ -11,12 +10,11 @@ import { PgArtistDAO } from "./impl/postgres/artists.ts";
  *
  * Artists are users with an artist profile.
  *
- * | Column    | Type    | Constraints                 |
- * | --------- | ------- | --------------------------- |
- * | username  | text    | Primary, FK users(username) |
- * | biography | text    | Nullable                    |
- * | genres    | genre[] | Default '{}'                |
- * | city      | text    | Nullable                    |
+ * | Column    | Type | Constraints                 |
+ * | --------- | ---- | --------------------------- |
+ * | username  | text | Primary, FK users(username) |
+ * | biography | text | Nullable                    |
+ * | city      | text | Nullable                    |
  */
 export type ArtistVO = {
 
@@ -25,9 +23,6 @@ export type ArtistVO = {
 
     /** Artist's biography */
     biography: string | null;
-
-    /** Genres of the artist, each one of the genres of the app. Empty if the artist has no genres */
-    genres: Genre[];
 
     /** City the artist is based in */
     city: string | null;
@@ -46,7 +41,6 @@ export type ArtistDetails = ArtistVO & {
  */
 export type ArtistChanges = {
     biography?: string | null;
-    genres?: Genre[];
     city?: string | null;
 };
 
@@ -56,9 +50,6 @@ export type ArtistFilter = {
 
     /** Text that the username or the name of the user must contain, ignoring case. Null to list everyone */
     query: string | null;
-
-    /** Only artists with at least one of these genres. Null to list every genre */
-    genres: Genre[] | null;
 
     /** Only banned (true) or not banned (false) artists. Missing to list both */
     isBanned?: boolean;

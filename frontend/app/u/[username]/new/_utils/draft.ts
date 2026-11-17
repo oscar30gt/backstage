@@ -137,13 +137,6 @@ export interface PostDates {
 
 export const GENRE_OPTIONS = GENRES.map((genre) => ({ value: genre, label: genre }));
 
-export const AGE_RATING_OPTIONS = [
-    { value: "0", label: "All ages" },
-    { value: "12", label: "12+" },
-    { value: "16", label: "16+" },
-    { value: "18", label: "18+" },
-];
-
 /** Most artists a post can mention, as the backend accepts. */
 export const MAX_MENTIONS = 20;
 

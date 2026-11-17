@@ -14,7 +14,7 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     const artist = await Database.transaction(async db => {
         const user = await findUser(db, req.params.username);
         if (!user.artistRequestPending) throw new HttpError(CONFLICT_409, "User has no pending request");
-        const artist: ArtistVO = { username: user.username, biography: null, genres: [], city: null };
+        const artist: ArtistVO = { username: user.username, biography: null, city: null };
         await UserDAO.setArtistRequest(db, user.username, null, false);
         await ArtistDAO.insert(db, artist);
         return artist;

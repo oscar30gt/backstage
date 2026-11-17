@@ -6,8 +6,9 @@ import { Button } from "@/components/buttons";
 import { Combobox, FormError, Select, Textfield } from "@/components/forms";
 import { BottomActions } from "@/components/layout";
 import { useNavigation } from "@/components/navigation";
+import { AGE_RATING_OPTIONS } from "@/lib/ageRatings";
 
-import { AGE_RATING_OPTIONS, detailsError, GENRE_OPTIONS, type PostDetails } from "../_utils/draft";
+import { detailsError, GENRE_OPTIONS, type PostDetails } from "../_utils/draft";
 import { HorizontalTicket } from "./horizontal-ticket/HorizontalTicket";
 import { MentionsField } from "./mentions-field/MentionsField";
 

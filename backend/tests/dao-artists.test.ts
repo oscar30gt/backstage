@@ -38,7 +38,7 @@ describe("reads", () => {
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
         expect((await tx(db => ArtistDAO.findByUsername(db, "hugo")))?.followers).toBe(1);
-        expect((await tx(db => ArtistDAO.search(db, { query: null, genres: null, limit: 10, after: null })))[0].followers).toBe(1);
+        expect((await tx(db => ArtistDAO.search(db, { query: null, limit: 10, after: null })))[0].followers).toBe(1);
         expect((await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" })))?.followers).toBe(1);
     });
 
@@ -59,7 +59,7 @@ describe("reads", () => {
 
     /** The usernames of the artists that match the search, in a page of 10 */
     const search = (filter: Partial<ArtistSearch>, includeBanned = false): Promise<string[]> =>
-        tx(async db => (await ArtistDAO.search(db, { query: null, genres: null, limit: 10, after: null, ...filter }, includeBanned))
+        tx(async db => (await ArtistDAO.search(db, { query: null, limit: 10, after: null, ...filter }, includeBanned))
             .map(a => a.username));
 
     it("searches artists by the username or the name of their user, ignoring case", async () => {
@@ -70,14 +70,6 @@ describe("reads", () => {
         expect(await search({ query: "hug" })).toEqual(["hugo"]);
         expect(await search({ query: "oscar" })).toEqual([]);
         expect(await search({ query: "%" })).toEqual([]);
-    });
-
-    it("finds artists with any of the genres", async () => {
-        await givenUsers(hugo, marco);
-        await givenArtists(hugoArtist, { ...marcoArtist, genres: ["Rock", "Pop"] });
-        expect(await search({ genres: ["Rock"] })).toEqual(["hugo", "marco"]);
-        expect(await search({ genres: ["Indie", "Jazz"] })).toEqual(["hugo"]);
-        expect(await search({ genres: ["Jazz"] })).toEqual([]);
     });
 
     it("limits the page and starts it after a username", async () => {
@@ -102,10 +94,10 @@ describe("reads", () => {
         await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
         await tx(async db => {
-            expect(await ArtistDAO.count(db, { query: null, genres: null })).toBe(1);
-            expect(await ArtistDAO.count(db, { query: null, genres: null }, true)).toBe(2);
-            expect(await ArtistDAO.count(db, { query: null, genres: ["Rock"] }, true)).toBe(1);
-            expect(await ArtistDAO.count(db, { query: "nobody", genres: null })).toBe(0);
+            expect(await ArtistDAO.count(db, { query: null })).toBe(1);
+            expect(await ArtistDAO.count(db, { query: null }, true)).toBe(2);
+            expect(await ArtistDAO.count(db, { query: "hug" }, true)).toBe(1);
+            expect(await ArtistDAO.count(db, { query: "nobody" })).toBe(0);
         });
     });
 });
@@ -114,7 +106,7 @@ describe("writes", () => {
 
     it("inserts an artist profile for an existing user", async () => {
         await givenUsers(oscar);
-        const artist: ArtistVO = { username: "oscar", biography: null, genres: ["Jazz"], city: null };
+        const artist: ArtistVO = { username: "oscar", biography: null, city: "Teruel" };
         await tx(db => ArtistDAO.insert(db, artist));
         expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toEqual({ ...artist, followers: 0 });
     });
@@ -133,8 +125,8 @@ describe("writes", () => {
     it("updates only the given fields, and returns the artist", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        const updated = { ...hugoArtist, biography: null, genres: ["Jazz"], followers: 0 };
-        expect(await tx(db => ArtistDAO.update(db, "hugo", { biography: null, genres: ["Jazz"] }))).toEqual(updated);
+        const updated = { ...hugoArtist, biography: null, followers: 0 };
+        expect(await tx(db => ArtistDAO.update(db, "hugo", { biography: null }))).toEqual(updated);
         expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual(updated);
         expect(await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" }))).toEqual({ ...updated, city: "Teruel" });
     });

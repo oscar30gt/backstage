@@ -67,7 +67,6 @@ CREATE TABLE users (
 CREATE TABLE artists (
     username  text PRIMARY KEY REFERENCES users(username) ON DELETE CASCADE,
     biography text,
-    genres    genre[] NOT NULL DEFAULT '{}',
     city      text
 );
 

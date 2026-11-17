@@ -136,6 +136,16 @@ describe("reads", () => {
         expect(await relationDates({})).toEqual([["hugo", null], ["oscar", null]]);
     });
 
+    it("filters by pending artist request, saying when it was made", async () => {
+        const date = new Date("2026-10-30T08:00:00.000Z");
+        await givenUsers(oscar, { ...hugo, artistRequestDate: date, artistRequestPending: true }, { ...marco, artistRequestDate: date });
+        const search = (pendingRequest: boolean) =>
+            tx(async db => (await UserDAO.search(db, { query: null, limit: 10, after: null, pendingRequest })).map(u => [u.username, u.relationDate]));
+        expect(await search(true)).toEqual([["hugo", date]]);
+        expect(await search(false)).toEqual([["marco", null], ["oscar", null]]);
+        expect(await tx(db => UserDAO.count(db, { query: null, pendingRequest: true }))).toBe(1);
+    });
+
     it("counts the users that match the filter on every page, without showing hidden users", async () => {
         await givenUsers(oscar, hugo, { ...marco, isBanned: true });
         await givenArtists(hugoArtist);

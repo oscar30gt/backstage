@@ -16,7 +16,7 @@ Public endpoints also read the token to hide what the users that block the user 
 
 ## Genres
 
-Genres are a fixed list of 22, the same for posts, artists and the favorites of each user:
+Genres are a fixed list of 22, the same for posts and the favorites of each user:
 
 `Pop`, `Rock`, `Indie`, `Hip-Hop`, `Rap`, `R&B`, `Reggaeton`, `Latin`, `Electronic`, `Techno`, `House`, `Jazz`, `Blues`, `Soul`, `Funk`, `Metal`, `Punk`, `Folk`, `Country`, `Classical`, `Flamenco`, `K-Pop`
 
@@ -310,6 +310,7 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 
 - `q` (query, optional): text that the username or the name must contain, ignoring case. Without it, every user is listed.
 - `banned` (query, optional): `true` lists only banned users, and `false` only the rest. Non-admins never see banned users, so `true` lists nobody to them.
+- `pending_request` (query, optional, admins only): `true` lists only the users with a pending [artist request](#artist-requests), and `false` only the rest. Non-admins that send it get a `403`.
 - `limit` (query, optional): users per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
 
@@ -334,13 +335,14 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 }
 ```
 
-`total` is the number of users that match, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page. For admins, each user also has `"isAdmin"` and `"isBanned"`.
+`total` is the number of users that match, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page. For admins, each user also has `"isAdmin"` and `"isBanned"`. With `pending_request=true`, each one also has `"requestedAt"`, when it made its request (e.g. `"2026-10-30T08:00:00.000Z"`).
 
 ##### Response codes
 
 - `200`: returns one page of users, how many match in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, `banned` is not `true` or `false`, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `banned` or `pending_request` is not `true` or `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: `pending_request` is sent and the user making the request is not an admin.
 
 </details>
 
@@ -658,7 +660,6 @@ Accepts the pending request of the user with the given username: clears the requ
 	"artist": {
 		"username": "travisscott",
 		"biography": null,
-		"genres": [],
 		"city": null,
 		"followers": 0
 	}
@@ -722,14 +723,13 @@ The artist profile of a user. Banned artists are only found by admins. The artis
 	"artist": {
 		"username": "travisscott",
 		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-		"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 		"city": "Houston", // or null
 		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); only the artist lists them, with `GET /api/artists/me/followers`.
+`biography` and `city` are text, or `null` if not set. `followers` is the number of users that follow the artist (banned ones are not counted); only the artist lists them, with `GET /api/artists/me/followers`.
 
 ##### Response codes
 
@@ -755,14 +755,13 @@ The artist profile of the user that owns the token.
 	"artist": {
 		"username": "travisscott",
 		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-		"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 		"city": "Houston", // or null
 		"followers": 1284 // banned followers are not counted
 	}
 }
 ```
 
-`biography` and `city` are text, or `null` if not set. `genres` is a list of [genres](#genres) of the app, empty if there are none. `followers` is the number of users that follow the artist (banned ones are not counted); only the artist lists them, with `GET /api/artists/me/followers`.
+`biography` and `city` are text, or `null` if not set. `followers` is the number of users that follow the artist (banned ones are not counted); only the artist lists them, with `GET /api/artists/me/followers`.
 
 ##### Response codes
 
@@ -776,7 +775,7 @@ The artist profile of the user that owns the token.
 <details>
 <summary><h4>Edit my artist profile — <code>PATCH /api/artists/me</code> 🔑</h4></summary>
 
-Changes the biography, the genres and/or the city of the artist profile of the user that owns the token. Only the fields sent are changed.
+Changes the biography and/or the city of the artist profile of the user that owns the token. Only the fields sent are changed.
 
 ##### Headers
 
@@ -788,7 +787,6 @@ Changes the biography, the genres and/or the city of the artist profile of the u
 ```json
 {
 	"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // optional, or null to remove it
-	"genres": ["Hip-Hop", "Rap", "Rap"], // optional, replaces the stored ones; saved as ["Hip-Hop", "Rap"]
 	"city": "Houston" // optional, or null to remove it
 }
 ```
@@ -796,7 +794,6 @@ Changes the biography, the genres and/or the city of the artist profile of the u
 Send at least one of the fields.
 
 - `biography` (optional): non-empty text, or `null` to remove it.
-- `genres` (optional): a list of [genres](#genres) that replaces the stored one (`[]` removes every genre). Genres are saved as sent, without repeats: `["Hip-Hop", "Rap", "Rap"]` is saved as `["Hip-Hop", "Rap"]`. Unknown genres are a `400`.
 - `city` (optional): non-empty text, or `null` to remove it.
 
 ##### Example response
@@ -806,7 +803,6 @@ Send at least one of the fields.
 	"artist": {
 		"username": "travisscott",
 		"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-		"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 		"city": "Houston", // or null
 		"followers": 1284 // banned followers are not counted
 	}
@@ -816,7 +812,7 @@ Send at least one of the fields.
 ##### Response codes
 
 - `200`: the artist profile was changed. Returns the updated artist profile.
-- `400`: no field is sent, or one is not valid (e.g. a genre that is not of the app).
+- `400`: no field is sent, or one is not valid (e.g. an empty `biography`).
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
 - `404`: the user making the request has not signed up yet, or is not an artist.
@@ -835,7 +831,6 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 ##### Parameters
 
 - `q` (query, optional): text that the username or the name of the artist must contain, ignoring case. Without it, every artist is listed.
-- `genres` (query, optional): comma separated [genres](#genres) (e.g. `Rap,Rock`), written as in the list. Only the artists with at least one of them are listed. Without it, every genre is listed. Unknown genres are a `400`.
 - `banned` (query, optional): `true` lists only banned artists, and `false` only the rest. Non-admins never see banned artists, so `true` lists nobody to them.
 - `limit` (query, optional): artists per page, from 1 to 100 (out of range values are clamped). Default `20`.
 - `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
@@ -848,14 +843,12 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 		{
 			"username": "abeltesfaye",
 			"biography": null, // or text
-			"genres": ["R&B", "Pop"], // genres of the app, may be empty
 			"city": "Toronto", // or null
 			"followers": 356 // banned followers are not counted
 		},
 		{
 			"username": "travisscott",
 			"biography": "Rapper and producer from Houston. Founder of Cactus Jack Records.", // or null
-			"genres": ["Hip-Hop", "Rap"], // genres of the app, may be empty
 			"city": "Houston", // or null
 			"followers": 1284 // banned followers are not counted
 		}
@@ -872,7 +865,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 ##### Response codes
 
 - `200`: returns one page of artists, how many match in total, and the cursor of the next page.
-- `400`: `limit` is not an integer, `banned` is not `true` or `false`, a genre is not of the app, or a parameter is sent more than once.
+- `400`: `limit` is not an integer, `banned` is not `true` or `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 
 </details>
