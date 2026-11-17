@@ -10,10 +10,13 @@ import { ArtistDAO } from "../../../tables/artists.ts";
 import { UserDAO } from "../../../tables/users.ts";
 import { findMe, isNonemptyString, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
+import * as beens from "./beens.ts";
 import * as blocked from "./blocked.ts";
+import * as comments from "./comments.ts";
 import * as following from "./following.ts";
 import * as likedPosts from "./liked-posts.ts";
 import * as settings from "./settings.ts";
+import * as wannagos from "./wannagos.ts";
 
 /**
  * Profile of the user making the request, with its roles and its settings.
@@ -91,3 +94,12 @@ meRouter.route("/blocked")
 
 meRouter.route("/liked-posts")
     .get(likedPosts.GET);
+
+meRouter.route("/comments")
+    .get(comments.GET);
+
+meRouter.route("/beens")
+    .get(beens.GET);
+
+meRouter.route("/wannagos")
+    .get(wannagos.GET);

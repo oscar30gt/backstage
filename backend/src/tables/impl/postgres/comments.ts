@@ -1,5 +1,5 @@
 import type { Database } from "../../../lib/database.ts";
-import type { CommentDAO, CommentDetails, CommentFilter, CommentSearch, CommentVO, NewComment } from "../../comments.ts";
+import type { AuthorCommentSearch, CommentDAO, CommentDetails, CommentFilter, CommentSearch, CommentVO, NewComment } from "../../comments.ts";
 import { hideBanned, notBlockedBy, userNotBanned } from "../../../utils/moderation.ts";
 
 
@@ -50,6 +50,23 @@ export class PgCommentDAO implements CommentDAO {
         const row = await db.queryOne<{ count: number }>(
             `SELECT count(*) FROM ${FROM} WHERE ${MATCHES} AND ${notBlockedBy("comments.author", 3)}`,
             [...filterParams(filter), viewer]
+        );
+        return row!.count;
+    }
+
+    async searchByAuthor(db: Database, search: AuthorCommentSearch): Promise<CommentDetails[]> {
+        return db.query<CommentDetails>(
+            `SELECT ${DETAILS} FROM ${FROM}
+             WHERE comments.author = $1 AND ${visible(false)} AND ($2::bigint IS NULL OR comments.id > $2)
+             ORDER BY comments.id LIMIT $3`,
+            [search.author, search.after, search.limit]
+        );
+    }
+
+    async countByAuthor(db: Database, author: string): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM ${FROM} WHERE comments.author = $1 AND ${visible(false)}`,
+            [author]
         );
         return row!.count;
     }

@@ -2,8 +2,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { startApi } from "./utils/api.ts";
-import { HUGO, MARCO, NEWCOMER, OSCAR, admin, givenHugoPost, givenUsers } from "./utils/sample-data.ts";
+import { ISO_DATE, startApi } from "./utils/api.ts";
+import { HUGO, MARCO, NEWCOMER, OSCAR, admin, givenHugoPost, givenPost, givenUsers, hugoPost } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
@@ -164,5 +164,48 @@ describe("GET /dates/:id/wannagos", () => {
         await givenHugoPost();
         expect((await request("GET", "/dates/1/wannagos?limit=abc")).status).toBe(400);
         expect((await request("GET", "/dates/1/wannagos", { token: "bad" })).status).toBe(401);
+    });
+});
+
+describe("GET /users/me/beens and /users/me/wannagos", () => {
+
+    it("lists the dates the user has been to with its ratings, and those it wants to go to with when", async () => {
+        await givenHugoPost();
+        await givenPost({ ...hugoPost, title: "Second" });
+        await request("POST", "/dates/2/been", { token: OSCAR });
+        await request("POST", "/dates/1/been", { token: OSCAR, body: { rating: 4 } });
+        await request("POST", "/dates/1/been", { token: MARCO, body: { rating: 1 } });
+        await request("POST", "/dates/2/wannago", { token: OSCAR });
+
+        const beens = await request("GET", "/users/me/beens", { token: OSCAR });
+        expect(beens.status).toBe(200);
+        expect(beens.body.dates.map((d: { id: number; rating: number | null }) => [d.id, d.rating])).toEqual([[1, 4], [2, null]]);
+        expect(beens.body.dates[0]).toMatchObject({ post: 1, venue: { name: "Sala del Ebro" } });
+        expect([beens.body.total, beens.body.nextCursor]).toEqual([2, null]);
+        expect((await request("GET", "/users/me/beens?limit=1", { token: OSCAR })).body).toMatchObject({ total: 2, nextCursor: 1 });
+        expect((await request("GET", "/users/me/beens?after=1", { token: OSCAR })).body.dates.map((d: { id: number }) => d.id)).toEqual([2]);
+
+        const wannagos = (await request("GET", "/users/me/wannagos", { token: OSCAR })).body;
+        expect(wannagos).toMatchObject({ dates: [{ id: 2, post: 2, markedAt: expect.stringMatching(ISO_DATE) }], total: 1, nextCursor: null });
+    });
+
+    it("hides the dates of banned artists", async () => {
+        await givenHugoPost();
+        await request("POST", "/dates/1/been", { token: OSCAR });
+        await request("POST", "/dates/1/wannago", { token: OSCAR });
+        await ban("hugo");
+        expect((await request("GET", "/users/me/beens", { token: OSCAR })).body).toEqual({ dates: [], total: 0, nextCursor: null });
+        expect((await request("GET", "/users/me/wannagos", { token: OSCAR })).body).toEqual({ dates: [], total: 0, nextCursor: null });
+    });
+
+    it("answers 400 if limit or after are not valid, 401 without token, 403 to banned users and 404 if not signed up", async () => {
+        await givenHugoPost();
+        for (const path of ["/users/me/beens", "/users/me/wannagos"]) {
+            expect((await request("GET", `${path}?after=abc`, { token: OSCAR })).status, path).toBe(400);
+            expect((await request("GET", path)).status, path).toBe(401);
+            expect((await request("GET", path, { token: NEWCOMER })).status, path).toBe(404);
+        }
+        await ban("oscar");
+        expect((await request("GET", "/users/me/beens", { token: OSCAR })).status).toBe(403);
     });
 });

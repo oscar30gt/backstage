@@ -2164,6 +2164,52 @@ Deletes the comment with the given id, along with its replies. Only its author, 
 
 </details>
 
+<details>
+<summary><h4>List my comments — <code>GET /api/users/me/comments</code> 🔑</h4></summary>
+
+Lists the comments written by the user that owns the token, replies included, oldest first, one page at a time. The comments on the posts of banned artists are left out, and not counted.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `limit` (query, optional): comments per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"comments": [
+		{
+			"id": 31,
+			"content": "See you in Madrid!",
+			"author": "oscar", // always the user that owns the token
+			"post": 7,
+			"parent": null, // or the id of the comment it replies to
+			"creationDate": "2024-05-20T12:31:09.000Z",
+			"replies": 2
+		}
+	],
+	"total": 14,
+	"nextCursor": 31 // null on the last page
+}
+```
+
+Each comment is given as in `GET /api/comments/:id`. `total` is the number of comments of the user, counting every page. `nextCursor` is the id of the last comment of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: returns one page of the comments of the user, how many it wrote in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
+
+</details>
+
 ### Been and Wanna go
 
 Users mark the dates they have been to, optionally rating them, and the dates they want to go to. Each user only sees its own marks, except the artist of the post, who sees who marked its dates.
@@ -2437,6 +2483,110 @@ For anyone else, admins included:
 - `400`: `limit` is not an integer, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
 - `404`: there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
+
+</details>
+
+<details>
+<summary><h4>List the dates I have been to — <code>GET /api/users/me/beens</code> 🔑</h4></summary>
+
+Lists the dates the user that owns the token has been to, with its ratings, sorted by id, one page at a time. The dates of the posts of banned artists are left out, and not counted.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `limit` (query, optional): dates per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"dates": [
+		{
+			"id": 12,
+			"post": 7,
+			"venue": {
+				"name": "WiZink Center",
+				"location": { "lat": 40.4240, "lng": -3.6717 }, // degrees, or null for a custom venue
+				"meta": { "osmId": 5130, "city": "Madrid", "country": "Spain" } // as sent, or null
+			},
+			"startTime": "2024-07-30T21:00:00", // local time of the venue
+			"endTime": null, // or the end time
+			"minPrice": 76, // or null
+			"maxPrice": 451, // or null
+			"ticketsUrl": "https://www.wizinkcenter.es", // or null
+			"rating": 5 // 1 to 5, or null if not rated
+		}
+	],
+	"total": 3,
+	"nextCursor": 12 // null on the last page
+}
+```
+
+Each date is given as in `GET /api/dates/:id`, plus the user's `rating`. `total` is the number of dates the user has been to, counting every page. `nextCursor` is the id of the last date of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: returns one page of the dates the user has been to, how many in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
+
+</details>
+
+<details>
+<summary><h4>List the dates I want to go to — <code>GET /api/users/me/wannagos</code> 🔑</h4></summary>
+
+Lists the dates the user that owns the token wants to go to, sorted by id, one page at a time. The dates of the posts of banned artists are left out, and not counted.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `limit` (query, optional): dates per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+
+##### Example response
+
+```json
+{
+	"dates": [
+		{
+			"id": 12,
+			"post": 7,
+			"venue": {
+				"name": "WiZink Center",
+				"location": { "lat": 40.4240, "lng": -3.6717 }, // degrees, or null for a custom venue
+				"meta": { "osmId": 5130, "city": "Madrid", "country": "Spain" } // as sent, or null
+			},
+			"startTime": "2024-07-30T21:00:00", // local time of the venue
+			"endTime": null, // or the end time
+			"minPrice": 76, // or null
+			"maxPrice": 451, // or null
+			"ticketsUrl": "https://www.wizinkcenter.es", // or null
+			"markedAt": "2024-05-20T12:31:09.000Z"
+		}
+	],
+	"total": 5,
+	"nextCursor": 12 // null on the last page
+}
+```
+
+Each date is given as in `GET /api/dates/:id`, plus `markedAt`, when the user marked it. `total` is the number of dates the user wants to go to, counting every page. `nextCursor` is the id of the last date of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: returns one page of the dates the user wants to go to, how many in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
 
 </details>
 

@@ -78,6 +78,20 @@ export type CommentSearch = CommentFilter & {
 }
 
 
+/** The comments of an author, one page at a time */
+export type AuthorCommentSearch = {
+
+    /** Username of the author */
+    author: string;
+
+    /** Maximum number of comments in the page */
+    limit: number;
+
+    /** Id of the comment after which the page starts, or null for the first page */
+    after: number | null;
+}
+
+
 // ------- Data Access Object (DAO) ----------------------------------------------------
 
 
@@ -106,6 +120,18 @@ export interface CommentDAO {
      * @returns the number of comments
      */
     count(db: Database, filter: CommentFilter, viewer?: string | null): Promise<number>;
+
+    /**
+     * Lists the comments of an author, replies included, with their details, one page at a time.
+     * @returns the list of comments
+     */
+    searchByAuthor(db: Database, search: AuthorCommentSearch): Promise<CommentDetails[]>;
+
+    /**
+     * Counts the comments of an author, replies included, on every page.
+     * @returns the number of comments
+     */
+    countByAuthor(db: Database, author: string): Promise<number>;
 
     // ---- Writes ----
 

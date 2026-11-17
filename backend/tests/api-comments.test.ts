@@ -167,3 +167,35 @@ describe("DELETE /comments/:id", () => {
         expect((await request("DELETE", `/comments/${id}`, { token: OSCAR })).status).toBe(403);
     });
 });
+
+describe("GET /users/me/comments", () => {
+
+    it("lists the comments of the user, replies included, oldest first", async () => {
+        const post = await givenHugoPost();
+        const first = await givenComment("oscar", post);
+        await givenComment("marco", post);
+        const reply = await givenComment("oscar", post, first);
+
+        expect(await request("GET", "/users/me/comments", { token: OSCAR })).toEqual({
+            status: 200, body: { comments: [commentRes(first, "oscar", post, null, 1), commentRes(reply, "oscar", post, first)], total: 2, nextCursor: null },
+        });
+        expect((await request("GET", "/users/me/comments?limit=1", { token: OSCAR })).body).toMatchObject({ total: 2, nextCursor: first });
+        expect(ids((await request("GET", `/users/me/comments?after=${first}`, { token: OSCAR })).body.comments)).toEqual([reply]);
+    });
+
+    it("hides the comments on the posts of banned artists", async () => {
+        const post = await givenHugoPost();
+        await givenComment("oscar", post);
+        await ban("hugo");
+        expect((await request("GET", "/users/me/comments", { token: OSCAR })).body).toEqual({ comments: [], total: 0, nextCursor: null });
+    });
+
+    it("answers 400 if after is not valid, 401 without token, 403 to banned users and 404 if not signed up", async () => {
+        await givenHugoPost();
+        expect((await request("GET", "/users/me/comments?after=0", { token: OSCAR })).status).toBe(400);
+        expect((await request("GET", "/users/me/comments")).status).toBe(401);
+        expect((await request("GET", "/users/me/comments", { token: NEWCOMER })).status).toBe(404);
+        await ban("oscar");
+        expect((await request("GET", "/users/me/comments", { token: OSCAR })).status).toBe(403);
+    });
+});

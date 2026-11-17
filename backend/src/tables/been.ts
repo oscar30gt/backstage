@@ -42,6 +42,19 @@ export type BeenSearch = {
     after: string | null;
 }
 
+/** The marks of a user, one page at a time */
+export type UserBeenSearch = {
+
+    /** Username of the user */
+    username: string;
+
+    /** Maximum number of marks in the page */
+    limit: number;
+
+    /** ID of the concert after which the page starts, or null for the first page */
+    after: number | null;
+}
+
 /** Summary of the marks on a concert, on every page */
 export type BeenStats = {
 
@@ -78,6 +91,18 @@ export interface BeenDAO {
      * @returns the number of marks and the average rating
      */
     stats(db: Database, concert: number): Promise<BeenStats>;
+
+    /**
+     * Lists the marks of a user sorted by concert, one page at a time. Those on the concerts of banned artists are hidden.
+     * @returns the list of marks
+     */
+    searchByUser(db: Database, search: UserBeenSearch): Promise<BeenVO[]>;
+
+    /**
+     * Counts the marks of a user, on every page. Those on the concerts of banned artists are not counted.
+     * @returns the number of marks
+     */
+    countByUser(db: Database, username: string): Promise<number>;
 
     // ---- Writes ----
 

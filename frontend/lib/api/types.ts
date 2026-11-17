@@ -1132,6 +1132,12 @@ export type ListRepliesQuery = PageQuery<number>;
 /** Response of `API.listReplies`. */
 export type ListRepliesResponse = Page<"replies", CommentRes, number>;
 
+/** Query of `API.listMyComments`. */
+export type ListMyCommentsQuery = PageQuery<number>;
+
+/** Response of `API.listMyComments`: the comments of the logged user, replies included, oldest first. */
+export type ListMyCommentsResponse = Page<"comments", CommentRes, number>;
+
 // ---- Been and wanna go ----
 
 /**
@@ -1186,6 +1192,18 @@ export type ListWannaGosQuery = PageQuery<string>;
 
 /** Response of `API.listWannaGos`: the artist of the post gets a page of usernames, anyone else only how many. */
 export type ListWannaGosResponse = Page<"wannagos", string, string> | Count;
+
+/** Query of `API.listMyBeens`. */
+export type ListMyBeensQuery = PageQuery<number>;
+
+/** Response of `API.listMyBeens`: the dates the logged user has been to, each with its rating (1 to 5, or `null`). */
+export type ListMyBeensResponse = Page<"dates", DateRes & { rating: number | null }, number>;
+
+/** Query of `API.listMyWannaGos`. */
+export type ListMyWannaGosQuery = PageQuery<number>;
+
+/** Response of `API.listMyWannaGos`: the dates the logged user wants to go to, each with when it was marked. */
+export type ListMyWannaGosResponse = Page<"dates", DateRes & { markedAt: string }, number>;
 
 // ---- Reports ----
 

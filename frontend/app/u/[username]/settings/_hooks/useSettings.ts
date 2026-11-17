@@ -22,7 +22,7 @@ export interface Settings {
 }
 
 /** Used for the settings never saved, or saved with another type. */
-const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
     showFollowing: true,
     showLikedPosts: false,
 };

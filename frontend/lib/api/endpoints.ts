@@ -302,6 +302,11 @@ export class API {
         return request<T.ListRepliesResponse>("GET", `/comments/${param(commentId)}/replies`, { auth: "optional", query });
     }
 
+    /** `GET /api/users/me/comments` 🔑: one page of the comments of the logged user, replies included, oldest first. */
+    static listMyComments(query: T.ListMyCommentsQuery = {}) {
+        return request<T.ListMyCommentsResponse>("GET", "/users/me/comments", { auth: "required", query });
+    }
+
     /** `DELETE /api/comments/:id` 🔑: deletes a comment and its replies. Its author, the post's artist or an admin. */
     static deleteComment(id: number) {
         return request<void>("DELETE", `/comments/${param(id)}`, { auth: "required" });
@@ -347,6 +352,16 @@ export class API {
     /** `GET /api/dates/:id/wannagos`: how many want to go to a date, and who for the post's artist. */
     static listWannaGos(dateId: number, query: T.ListWannaGosQuery = {}) {
         return request<T.ListWannaGosResponse>("GET", `/dates/${param(dateId)}/wannagos`, { auth: "optional", query });
+    }
+
+    /** `GET /api/users/me/beens` 🔑: one page of the dates the logged user has been to, with its ratings. */
+    static listMyBeens(query: T.ListMyBeensQuery = {}) {
+        return request<T.ListMyBeensResponse>("GET", "/users/me/beens", { auth: "required", query });
+    }
+
+    /** `GET /api/users/me/wannagos` 🔑: one page of the dates the logged user wants to go to. */
+    static listMyWannaGos(query: T.ListMyWannaGosQuery = {}) {
+        return request<T.ListMyWannaGosResponse>("GET", "/users/me/wannagos", { auth: "required", query });
     }
 
     // ---- Reports ----
