@@ -11,7 +11,8 @@ import { findPost } from "../helpers.ts";
 /**
  * Users that like the post, one page at a time (limit, after), for the artist of the post,
  * each with when it liked the post if asked for (includeTimestamps).
- * total counts them all, and is the only thing the rest get. Banned users are always hidden.
+ * total counts them all, and is the only thing the rest get. Banned users are always hidden, and those
+ * that block the artist are shown to it as "User not found". The posts of the artists that block the viewer are not found.
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const { limit, after, includeTimestamps } = readQuery(req.query, "limit", "after", "includeTimestamps");
@@ -20,13 +21,14 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
 
     const body = await Database.transaction(async db => {
         const viewer = await findViewer(db, res.locals.userId);
-        const post = await findPost(db, req.params.id);
+        const post = await findPost(db, req.params.id, false, viewer?.username ?? null);
 
         const filter: UserFilter = { query: null, likes: post.id };
         const total = await UserDAO.count(db, filter);
         if (viewer?.username !== post.owner) return { total };
 
-        const page = toPage(await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }), pageSize, "username");
+        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: viewer.username };
+        const page = toPage(await UserDAO.search(db, search), pageSize, "username");
         return { likes: page.rows.map(user => toRelatedProfile(user, timestamp)), total, nextCursor: page.nextCursor };
     });
     res.json(body);

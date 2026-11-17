@@ -86,18 +86,31 @@ export type UserFilter = {
     /** Only the artists followed by the user with this username. Missing to list everyone */
     followedBy?: string;
 
+    /** Only the users blocked by the user with this username. Missing to list everyone */
+    blockedBy?: string;
+
     /** Only the users that like the post with this id. Missing to list everyone */
     likes?: number;
 }
 
 /**
+ * A user read for someone (the viewer), with whether it blocks the viewer.
+ * The routes show the users that block the viewer as "User not found" (see `toProfile`).
+ */
+export type ViewedUserVO = UserVO & {
+
+    /** Whether the user blocks the viewer. False if the read had no viewer */
+    blocksViewer: boolean;
+}
+
+/**
  * A user listed by `UserDAO.search`, with when the relation its filter asks for started.
  */
-export type FoundUserVO = UserVO & {
+export type FoundUserVO = ViewedUserVO & {
 
     /**
-     * When the user followed the artist (follows), was followed by the user (followedBy), or liked the post (likes).
-     * Null without those filters
+     * When the user followed the artist (follows), was followed by the user (followedBy), liked the post (likes),
+     * or was blocked by the user (blockedBy). Null without those filters
      */
     relationDate: Date | null;
 }
@@ -110,6 +123,9 @@ export type UserSearch = UserFilter & {
 
     /** Username after which the page starts, or null for the first page */
     after: string | null;
+
+    /** Username of the user making the request, to tell which users block it. Missing or null if anonymous */
+    viewer?: string | null;
 }
 
 
@@ -126,9 +142,10 @@ export interface UserDAO {
 
     /**
      * Finds a user given its username, or null if there is none
+     * @param viewer username of the user making the request, to tell whether the user blocks it. Null if anonymous
      * @returns the user, or null if there is no such user
      */
-    findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<UserVO | null>;
+    findByUsername(db: Database, username: string, includeBanned?: boolean, viewer?: string | null): Promise<ViewedUserVO | null>;
 
     /**
      * Finds the user of a Supabase Auth account, or null if there is none
@@ -139,12 +156,14 @@ export interface UserDAO {
     /**
      * Finds the users with the given usernames, in no particular order. Those that don't exist,
      * or are banned, are left out.
+     * @param viewer username of the user making the request, to tell which users block it. Null if anonymous
      * @returns the list of users
      */
-    findAllByUsername(db: Database, usernames: string[]): Promise<UserVO[]>;
+    findAllByUsername(db: Database, usernames: string[], viewer?: string | null): Promise<ViewedUserVO[]>;
 
     /**
      * Lists the users whose username or name contains the query, ignoring case, one page at a time.
+     * The users that block the viewer are listed too, telling it in `blocksViewer`.
      * @returns the list of users, each with when the relation of the filter started
      */
     search(db: Database, search: UserSearch, includeBanned?: boolean): Promise<FoundUserVO[]>;

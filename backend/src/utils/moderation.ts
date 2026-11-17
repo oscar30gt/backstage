@@ -1,4 +1,5 @@
-// SQL conditions used by the DAO implementations to hide banned users and their content.
+// SQL conditions used by the DAO implementations to hide banned users and their content,
+// and the content of the users in a block with the viewer.
 // Columns must be qualified with their table name (e.g. "posts.owner"): an unqualified
 // "username" would refer to the subquery's users column.
 
@@ -22,6 +23,25 @@ export const commentNotBanned = (column: string): string =>
     `NOT EXISTS (SELECT 1 FROM comments c JOIN posts p ON p.id = c.post
                  JOIN users u ON u.username IN (c.author, p.owner)
                  WHERE c.id = ${column} AND u.is_banned)`;
+
+/**
+ * The user in the given column does not block the viewer, the username in the given placeholder.
+ * True for everyone if the viewer is null (anonymous). Usage: `AND ${notBlockedBy("posts.owner", 2)}`
+ * @param viewer the number of the placeholder of the viewer, e.g. 2 for $2
+ */
+export const notBlockedBy = (column: string, viewer: number): string =>
+    `($${viewer}::text IS NULL OR NOT EXISTS (SELECT 1 FROM blocked b WHERE b.username = ${column} AND b.blocked = $${viewer}))`;
+
+/**
+ * Neither the user in the given column blocks the viewer, the username in the given placeholder,
+ * nor the viewer blocks it. True for everyone if the viewer is null (anonymous).
+ * Used where the viewer stops seeing the content of the users it blocks too: the feed and the search.
+ * @param viewer the number of the placeholder of the viewer, e.g. 2 for $2
+ */
+export const notBlockedEither = (column: string, viewer: number): string =>
+    `($${viewer}::text IS NULL OR NOT EXISTS (SELECT 1 FROM blocked b
+                                           WHERE (b.username = ${column} AND b.blocked = $${viewer})
+                                              OR (b.username = $${viewer} AND b.blocked = ${column})))`;
 
 /**
  * Joins the given conditions with AND, or returns TRUE (no filter) if banned users are included.

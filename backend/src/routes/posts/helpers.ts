@@ -81,7 +81,7 @@ export function toPostPage(posts: PostDetails[], pageSize: number, total: number
 
 /**
  * One page of the posts a user likes, the latest liked first, and how many it likes on every page.
- * Shared by the routes of the liked posts of a user.
+ * The posts of the artists that block the viewer are hidden. Shared by the routes of the liked posts of a user.
  * @param after id of the post after whose like the page starts, or null for the first page
  * @param viewer username of the user making the request, to tell whether it likes each post, or null if anonymous
  * @param includeTimestamps whether each post also says when the user liked it (likedAt)
@@ -91,7 +91,7 @@ export async function listLikedPosts(
 ): Promise<PostPage> {
     // One post more than asked tells whether there is a next page
     const posts = await PostDAO.searchLiked(db, { likedBy: username, limit: pageSize + 1, after }, viewer);
-    const page = toPostPage(posts, pageSize, await PostDAO.countLiked(db, username));
+    const page = toPostPage(posts, pageSize, await PostDAO.countLiked(db, username, viewer));
     if (includeTimestamps) page.posts = page.posts.map((post, i): LikedPostRes => ({ ...post, likedAt: posts[i].likeDate }));
     return page;
 }
@@ -227,7 +227,8 @@ export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; ment
 /**
  * The post in the path. Used by the routes under /api/posts/:id.
  * @param includeBanned whether the posts of banned artists are found too
- * @param viewer username of the user making the request, to tell whether it likes the post, or null
+ * @param viewer username of the user making the request, to tell whether it likes the post, or null.
+ *        The posts of the artists that block it are not found
  * @throws HttpError 404 if there is no such post, or the id is not a positive integer
  */
 export async function findPost(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<PostDetails> {

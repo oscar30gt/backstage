@@ -178,7 +178,8 @@ export type LikedPostSearch = {
  * Reads hide banned users and their content, unless includeBanned is true.
  * Lists are sorted by id, newest first, but the liked posts, sorted by like date, and the feed, drawn at random.
  * Reads take the username of the viewer (the user making the request), to tell whether it likes each
- * post: without one (null), it likes none.
+ * post: without one (null), it likes none. They also hide from the viewer the posts of the artists that block it,
+ * and the feed those of the artists it blocks too.
  */
 export interface PostDAO {
 
@@ -201,10 +202,10 @@ export interface PostDAO {
     search(db: Database, search: PostSearch, viewer?: string | null): Promise<PostDetails[]>;
 
     /**
-     * Counts the posts that match the filter, on every page.
+     * Counts the posts that match the filter, on every page, as the viewer sees them.
      * @returns the number of posts
      */
-    count(db: Database, filter: PostFilter): Promise<number>;
+    count(db: Database, filter: PostFilter, viewer?: string | null): Promise<number>;
 
     /**
      * Lists the posts a user likes, the latest liked first, one page at a time. The page starts after the
@@ -215,16 +216,17 @@ export interface PostDAO {
     searchLiked(db: Database, search: LikedPostSearch, viewer?: string | null): Promise<LikedPostDetails[]>;
 
     /**
-     * Counts the posts a user likes, on every page. The posts of banned artists are not counted.
+     * Counts the posts a user likes, on every page, as the viewer sees them. The posts of banned artists are not counted.
      * @returns the number of posts
      */
-    countLiked(db: Database, username: string): Promise<number>;
+    countLiked(db: Database, username: string, viewer?: string | null): Promise<number>;
 
     /**
      * Draws posts for the feed of the viewer, at random, weighted by their score:
      * `FEED_BASE_SCORE` + the viewer's weight of the post's genre + `FEED_FOLLOW_BONUS` for each followed artist
      * among its owner and its mentioned artists (each once). Only posts with a concert starting today or later
-     * (local time of the venue), and leaves out the seen ones, the viewer's own posts and those of banned artists.
+     * (local time of the venue), and leaves out the seen ones, the viewer's own posts, those of banned artists
+     * and those of the artists in a block with the viewer, in either direction.
      * Without a viewer every post has the same score.
      * @returns the posts, in the order drawn
      */

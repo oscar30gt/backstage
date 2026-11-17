@@ -38,7 +38,7 @@ export interface MentionDAO {
 
     /**
      * Mentions the artists in a post, in a single query. Usernames that are not of a visible
-     * artist (not banned) are skipped, and so are repeated ones.
+     * artist (not banned, and not blocking the owner of the post) are skipped, and so are repeated ones.
      * @returns the usernames of the artists mentioned, sorted
      */
     insertAll(db: Database, post: number, artists: string[]): Promise<string[]>;

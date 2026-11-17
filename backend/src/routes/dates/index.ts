@@ -7,6 +7,7 @@ import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { ConcertDAO, type ConcertFilter } from "../../tables/concerts.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { parseNear } from "../location.ts";
+import { findViewer } from "../users/helpers.ts";
 import { toDateRes } from "./helpers.ts";
 import * as been from "./id/been.ts";
 import * as beens from "./id/beens.ts";
@@ -18,7 +19,8 @@ import * as wannagos from "./id/wannagos.ts";
 /**
  * Lists dates by start time, one page at a time (limit, after), optionally filtered by
  * distance (location, max_distance) and start day (starts_after, starts_before). total counts the matches on every page.
- * The dates of the posts of banned artists are hidden from everyone.
+ * The dates of the posts of banned artists are hidden from everyone, and those of the artists that block
+ * the user making the request from it.
  */
 export const GET: RequestHandler = async (req, res) => {
     const query = readQuery(req.query, "limit", "after", "location", "max_distance", "starts_after", "starts_before");
@@ -34,8 +36,9 @@ export const GET: RequestHandler = async (req, res) => {
 
     // One date more than asked tells whether there is a next page
     const [dates, total] = await Database.transaction(async db => {
-        const dates = await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after });
-        return [dates, await ConcertDAO.count(db, filter)] as const;
+        const viewer = (await findViewer(db, res.locals.userId))?.username ?? null;
+        const dates = await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after }, viewer);
+        return [dates, await ConcertDAO.count(db, filter, viewer)] as const;
     });
 
     const page = toPage(dates, pageSize, "id");
@@ -47,7 +50,7 @@ export const GET: RequestHandler = async (req, res) => {
 export const datesRouter = Router();
 
 datesRouter.route("/")
-    .get(GET);
+    .get(optionalAuth, GET);
 
 datesRouter.route("/:id")
     .get(optionalAuth, id.GET);

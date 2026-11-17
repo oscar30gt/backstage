@@ -1,4 +1,5 @@
 // /api/posts/:id/like — whether the user making the request likes a post. Requires authentication (postsRouter).
+// The posts of the artists that block the user are not found.
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
@@ -13,7 +14,7 @@ import { findPost } from "../helpers.ts";
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const liked = await Database.transaction(async db => {
         const me = await findMe(db, res.locals.userId);
-        const post = await findPost(db, req.params.id);
+        const post = await findPost(db, req.params.id, false, me.username);
         return LikeDAO.exists(db, me.username, post.id);
     });
     res.json({ liked });
@@ -25,7 +26,7 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
 export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     await Database.transaction(async db => {
         const me = await findMe(db, res.locals.userId);
-        const post = await findPost(db, req.params.id);
+        const post = await findPost(db, req.params.id, false, me.username);
         await LikeDAO.insert(db, me.username, post.id);
     });
     res.status(NO_CONTENT_204).end();
@@ -37,7 +38,7 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
 export const DELETE: RequestHandler<{ id: string }> = async (req, res) => {
     await Database.transaction(async db => {
         const me = await findMe(db, res.locals.userId);
-        const post = await findPost(db, req.params.id);
+        const post = await findPost(db, req.params.id, false, me.username);
         if (!await LikeDAO.delete(db, me.username, post.id)) throw new HttpError(CONFLICT_409, "You do not like this post");
     });
     res.status(NO_CONTENT_204).end();

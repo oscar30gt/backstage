@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
-import type { FoundUserVO, NewUser, UserChanges, UserDAO, UserFilter, UserSearch, UserVO } from "../../users.ts";
+import type { FoundUserVO, NewUser, UserChanges, UserDAO, UserFilter, UserSearch, UserVO, ViewedUserVO } from "../../users.ts";
 import { hideBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
 
@@ -15,35 +15,42 @@ const COLS = `username, name, avatar_url AS "avatarUrl", auth_id AS "authId",
 const visible = (includeBanned: boolean): string =>
     hideBanned(includeBanned, "NOT users.is_banned");
 
-/** The users a filter matches, using the placeholders $1 to $5 (see `filterParams`) */
+/** The users a filter matches, using the placeholders $1 to $6 (see `filterParams`) */
 const matches = (includeBanned: boolean): string =>
     `($1::text IS NULL OR users.username ILIKE $1 OR users.name ILIKE $1)
      AND ($2::boolean IS NULL OR users.is_banned = $2)
      AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.follower = users.username AND f.artist = $3))
      AND ($4::bigint IS NULL OR EXISTS (SELECT 1 FROM likes l WHERE l.username = users.username AND l.post = $4))
      AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM following f WHERE f.artist = users.username AND f.follower = $5))
+     AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM blocked b WHERE b.blocked = users.username AND b.username = $6))
      AND ${visible(includeBanned)}`;
 
-/** When the relation of the filter started (see `FoundUserVO`), using the placeholders $3 to $5 of `matches` */
+/** When the relation of the filter started (see `FoundUserVO`), using the placeholders $3 to $6 of `matches` */
 const RELATION_DATE = `COALESCE(
     (SELECT f.creation_date FROM following f WHERE f.follower = users.username AND f.artist = $3),
     (SELECT l.creation_date FROM likes l WHERE l.username = users.username AND l.post = $4),
-    (SELECT f.creation_date FROM following f WHERE f.artist = users.username AND f.follower = $5)
+    (SELECT f.creation_date FROM following f WHERE f.artist = users.username AND f.follower = $5),
+    (SELECT b.creation_date FROM blocked b WHERE b.blocked = users.username AND b.username = $6)
 ) AS "relationDate"`;
 
-/** The values of the placeholders $1 to $5 of `matches` */
-const filterParams = ({ query, isBanned, follows, likes, followedBy }: UserFilter): unknown[] =>
-    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null, followedBy ?? null];
+/** Whether the user blocks the viewer (see `ViewedUserVO`), the username in the given placeholder */
+const blocksViewer = (viewer: number): string =>
+    `($${viewer}::text IS NOT NULL AND EXISTS (SELECT 1 FROM blocked b WHERE b.username = users.username AND b.blocked = $${viewer}))
+     AS "blocksViewer"`;
+
+/** The values of the placeholders $1 to $6 of `matches` */
+const filterParams = ({ query, isBanned, follows, likes, followedBy, blockedBy }: UserFilter): unknown[] =>
+    [query === null ? null : contains(query), isBanned ?? null, follows ?? null, likes ?? null, followedBy ?? null, blockedBy ?? null];
 
 /** PostgreSQL implementation of `UserDAO`. */
 export class PgUserDAO implements UserDAO {
 
     // ---- Reads ----
 
-    async findByUsername(db: Database, username: string, includeBanned = false): Promise<UserVO | null> {
-        return db.queryOne<UserVO>(
-            `SELECT ${COLS} FROM users WHERE username = $1 AND ${visible(includeBanned)}`,
-            [username]
+    async findByUsername(db: Database, username: string, includeBanned = false, viewer: string | null = null): Promise<ViewedUserVO | null> {
+        return db.queryOne<ViewedUserVO>(
+            `SELECT ${COLS}, ${blocksViewer(2)} FROM users WHERE username = $1 AND ${visible(includeBanned)}`,
+            [username, viewer]
         );
     }
 
@@ -54,20 +61,20 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async findAllByUsername(db: Database, usernames: string[]): Promise<UserVO[]> {
+    async findAllByUsername(db: Database, usernames: string[], viewer: string | null = null): Promise<ViewedUserVO[]> {
         if (usernames.length === 0) return [];
-        return db.query<UserVO>(
-            `SELECT ${COLS} FROM users WHERE username = ANY($1::text[]) AND ${visible(false)}`,
-            [usernames]
+        return db.query<ViewedUserVO>(
+            `SELECT ${COLS}, ${blocksViewer(2)} FROM users WHERE username = ANY($1::text[]) AND ${visible(false)}`,
+            [usernames, viewer]
         );
     }
 
     async search(db: Database, search: UserSearch, includeBanned = false): Promise<FoundUserVO[]> {
         return db.query<FoundUserVO>(
-            `SELECT ${COLS}, ${RELATION_DATE} FROM users
-             WHERE ${matches(includeBanned)} AND ($6::text IS NULL OR username > $6)
-             ORDER BY username LIMIT $7`,
-            [...filterParams(search), search.after, search.limit]
+            `SELECT ${COLS}, ${RELATION_DATE}, ${blocksViewer(9)} FROM users
+             WHERE ${matches(includeBanned)} AND ($7::text IS NULL OR username > $7)
+             ORDER BY username LIMIT $8`,
+            [...filterParams(search), search.after, search.limit, search.viewer ?? null]
         );
     }
 

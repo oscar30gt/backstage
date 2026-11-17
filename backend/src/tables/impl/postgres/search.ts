@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import type { Search, SearchDAO, SearchHit, SearchPage } from "../../search.ts";
-import { postNotBanned, userNotBanned } from "../../../utils/moderation.ts";
+import { notBlockedEither, postNotBanned, userNotBanned } from "../../../utils/moderation.ts";
 import { contains, point, startsWith } from "../../../utils/sql.ts";
 
 
@@ -36,6 +36,8 @@ const CENTER = point("$5", "$6");
  * counts most, then what the viewer follows, likes or wants to go to. Popularity (followers, likes) only
  * breaks ties between results that match alike, as its logarithm grows slowly.
  * Dates are only looked for with a distance ($7): the upcoming ones, the closest first.
+ * The posts and dates of the artists in a block with the viewer, in either direction, are left out.
+ * Users are not: those that block the viewer are shown to it as "User not found" by the route.
  */
 const HITS = `
     SELECT CASE WHEN a.username IS NULL THEN 'user' ELSE 'artist' END AS type, u.username AS key,
@@ -54,7 +56,7 @@ const HITS = `
            + CASE WHEN EXISTS (SELECT 1 FROM likes l WHERE l.post = p.id AND l.username = $4) THEN 1.5 ELSE 0 END
            + CASE WHEN ${viewerFollows("p.owner")} THEN 2 ELSE 0 END
     FROM posts p
-    WHERE (p.title ILIKE $2 OR ${POST_ARTIST_MATCHES}) AND ${userNotBanned("p.owner")}
+    WHERE (p.title ILIKE $2 OR ${POST_ARTIST_MATCHES}) AND ${userNotBanned("p.owner")} AND ${notBlockedEither("p.owner", 4)}
 
     UNION ALL
 
@@ -64,7 +66,8 @@ const HITS = `
            + CASE WHEN EXISTS (SELECT 1 FROM posts p WHERE p.id = c.post AND ${viewerFollows("p.owner")}) THEN 2 ELSE 0 END
     FROM concerts c
     WHERE $7::float8 IS NOT NULL AND c.start_time >= CURRENT_DATE
-      AND ST_DWithin(c.venue_location, ${CENTER}, $7) AND ${postNotBanned("c.post")}`;
+      AND ST_DWithin(c.venue_location, ${CENTER}, $7) AND ${postNotBanned("c.post")}
+      AND ${notBlockedEither("(SELECT p.owner FROM posts p WHERE p.id = c.post)", 4)}`;
 
 /** The values of the placeholders $1 to $7 of `HITS` */
 const params = ({ query, near, viewer }: Search): unknown[] => [

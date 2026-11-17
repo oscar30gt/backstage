@@ -107,6 +107,7 @@ WHERE p.title = 'Gira de otoño';
 SELECT 'users' AS table_name, count(*) AS rows, 3 AS expected FROM users
 UNION ALL SELECT 'artists',       count(*), 2 FROM artists
 UNION ALL SELECT 'following',     count(*), 2 FROM following
+UNION ALL SELECT 'blocked',       count(*), 0 FROM blocked
 UNION ALL SELECT 'genre_affinity', count(*), 66 FROM genre_affinity
 UNION ALL SELECT 'posts',         count(*), 2 FROM posts
 UNION ALL SELECT 'concerts',      count(*), 3 FROM concerts

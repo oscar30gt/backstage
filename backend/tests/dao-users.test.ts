@@ -31,7 +31,7 @@ describe("reads", () => {
             artistRequestPending: true, isAdmin: true,
         };
         await givenUsers(full);
-        expect(await tx(db => UserDAO.findByUsername(db, "hugo"))).toEqual(full);
+        expect(await tx(db => UserDAO.findByUsername(db, "hugo"))).toEqual({ ...full, blocksViewer: false });
     });
 
     it("finds a user by its Supabase Auth account", async () => {
@@ -73,7 +73,7 @@ describe("reads", () => {
     it("limits the page and starts it after a username", async () => {
         await givenUsers(oscar, marco, hugo);
         expect(usernames(await tx(db => UserDAO.search(db, { query: null, limit: 2, after: null })))).toEqual(["hugo", "marco"]);
-        expect(await tx(db => UserDAO.search(db, { query: null, limit: 2, after: "marco" }))).toEqual([{ ...oscar, relationDate: null }]);
+        expect(await tx(db => UserDAO.search(db, { query: null, limit: 2, after: "marco" }))).toEqual([{ ...oscar, relationDate: null, blocksViewer: false }]);
     });
 
     it("filters the search by ban, without showing hidden users", async () => {
@@ -96,7 +96,7 @@ describe("reads", () => {
             expect(await UserDAO.findByAuthId(db, HUGO)).toBeNull();
             expect(usernames(await everyone(db))).toEqual(["oscar"]);
 
-            expect(await UserDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugo, isBanned: true });
+            expect(await UserDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugo, isBanned: true, blocksViewer: false });
             expect(await UserDAO.findByAuthId(db, HUGO, true)).not.toBeNull();
             expect(usernames(await everyone(db, true))).toEqual(["hugo", "oscar"]);
         });
@@ -156,7 +156,7 @@ describe("writes", () => {
 
     it("inserts a user, with the database defaults for the fields not given", async () => {
         await tx(db => UserDAO.insert(db, { username: "marco", name: marco.name, avatarUrl: null, authId: MARCO }));
-        expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual(marco);
+        expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual({ ...marco, blocksViewer: false });
     });
 
     it("rejects a repeated username or Supabase Auth account, saying which user", async () => {
@@ -240,17 +240,17 @@ describe("moderation", () => {
     it("gives and removes the admin role", async () => {
         await givenUsers(oscar);
         expect(await tx(db => UserDAO.setAdmin(db, "oscar", true))).toBe(true);
-        expect(await tx(db => UserDAO.findByUsername(db, "oscar"))).toEqual({ ...oscar, isAdmin: true });
+        expect(await tx(db => UserDAO.findByUsername(db, "oscar"))).toEqual({ ...oscar, isAdmin: true, blocksViewer: false });
         expect(await tx(db => UserDAO.setAdmin(db, "oscar", false))).toBe(true);
-        expect(await tx(db => UserDAO.findByUsername(db, "oscar"))).toEqual(oscar);
+        expect(await tx(db => UserDAO.findByUsername(db, "oscar"))).toEqual({ ...oscar, blocksViewer: false });
     });
 
     it("bans and unbans a user", async () => {
         await givenUsers(marco);
         expect(await tx(db => UserDAO.setBanned(db, "marco", true))).toBe(true);
-        expect(await tx(db => UserDAO.findByUsername(db, "marco", true))).toEqual({ ...marco, isBanned: true });
+        expect(await tx(db => UserDAO.findByUsername(db, "marco", true))).toEqual({ ...marco, isBanned: true, blocksViewer: false });
         expect(await tx(db => UserDAO.setBanned(db, "marco", false))).toBe(true);
-        expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual(marco);
+        expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual({ ...marco, blocksViewer: false });
     });
 
     it("says when there is no such user", async () => {

@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertCircleIcon, Delete02Icon, Flag01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, Delete02Icon, Flag01Icon, UnavailableIcon, UserIcon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { Menu } from "@/components/menu";
 import { Notification } from "@/components/notification";
+import { useBlock } from "@/hooks/useBlock";
 import { useReport } from "@/hooks/useReport";
 import { API } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
@@ -28,7 +29,8 @@ export interface PostMenuOptions {
     owner: string;
 
     /**
-     * Who is looking at it. Owners can delete it (see `onDeleted`), the rest can report it.
+     * Who is looking at it. Owners can delete it (see `onDeleted`), the rest can report it,
+     * and logged in users block its artist.
      */
     viewer: PostViewer;
 
@@ -41,11 +43,17 @@ export interface PostMenuOptions {
      * Called once the post is deleted, to stop showing it. Without it, deleting isn't offered.
      */
     onDeleted?: () => void;
+
+    /**
+     * Called once its artist is blocked, e.g. to stop showing its posts in the feed.
+     */
+    onBlocked?: () => void;
 }
 
 /**
  * Hook that builds the "..." menu of a post: going to the profile of each of its artists (see
- * `PostData.artists`), reporting it (see `useReport`), or deleting it when it's yours.
+ * `PostData.artists`), blocking its artist (see `useBlock`), reporting it (see `useReport`), or deleting it
+ * when it's yours.
  * Confirmations and results are shown as notifications.
  *
  * @param post the post it's for.
@@ -62,6 +70,9 @@ export function usePostMenu(post: PostData, options: PostMenuOptions | undefined
 
     const router = useRouter();
     const report = useReport({ noun: "post", send: (reason) => API.reportPost(post.id, { reason }) });
+    // The owner comes first in the artists of the post
+    const owner = options?.owner ?? post.artists[0];
+    const blocking = useBlock(owner, { onBlocked: options?.onBlocked });
     const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [deleteError, setDeleteError] = useState("");
 
@@ -84,11 +95,13 @@ export function usePostMenu(post: PostData, options: PostMenuOptions | undefined
             icon={UserIcon}
             onSelect={() => router.push(`/u/${username}`)}
         >{`See ${names[index] ?? username}'s Profile`}</Menu.Item>),
+        viewer === "user" && <Menu.Item key="block" icon={UnavailableIcon} onSelect={blocking.block}>{`Block @${owner}`}</Menu.Item>,
         viewer !== "owner" && <Menu.Item key="report" icon={Flag01Icon} onSelect={report.open}>Report Post</Menu.Item>,
         viewer === "owner" && onDeleted && <Menu.Item key="delete" icon={Delete02Icon} onSelect={() => setConfirmingDelete(true)}>Delete Post</Menu.Item>,
     ].filter(Boolean);
 
     const dialogs = <>
+        {blocking.dialog}
         {report.dialog}
 
         {confirmingDelete && <Notification

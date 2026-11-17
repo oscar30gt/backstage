@@ -81,13 +81,15 @@ export type ArtistSearch = ArtistFilter & {
 /**
  * Data Access Object (DAO) interface for the "artists" table.
  * Reads hide banned users and their content, unless includeBanned is true.
+ * They take the username of the viewer (the user making the request), and hide from it the artists that block it.
+ * Without one (null), none are hidden.
  */
 export interface ArtistDAO {
 
     // ---- Reads ----
 
     /** Finds an artist given its username, or null if there is none */
-    findByUsername(db: Database, username: string, includeBanned?: boolean): Promise<ArtistDetails | null>;
+    findByUsername(db: Database, username: string, includeBanned?: boolean, viewer?: string | null): Promise<ArtistDetails | null>;
 
     /** Whether the user has an artist profile, banned or not. Cheaper than `findByUsername` */
     exists(db: Database, username: string): Promise<boolean>;
@@ -96,13 +98,13 @@ export interface ArtistDAO {
      * Lists the artists that match the search, sorted by username, one page at a time.
      * @returns the list of artists
      */
-    search(db: Database, search: ArtistSearch, includeBanned?: boolean): Promise<ArtistDetails[]>;
+    search(db: Database, search: ArtistSearch, includeBanned?: boolean, viewer?: string | null): Promise<ArtistDetails[]>;
 
     /**
      * Counts the artists that match the filter, on every page.
      * @returns the number of artists
      */
-    count(db: Database, filter: ArtistFilter, includeBanned?: boolean): Promise<number>;
+    count(db: Database, filter: ArtistFilter, includeBanned?: boolean, viewer?: string | null): Promise<number>;
 
     // ---- Writes ----
 

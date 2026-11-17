@@ -1,7 +1,7 @@
 import type { Database } from "../../../lib/database.ts";
 import { DuplicateError } from "../../../lib/daoError.ts";
 import type { ArtistChanges, ArtistDAO, ArtistDetails, ArtistFilter, ArtistSearch, ArtistVO } from "../../artists.ts";
-import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
+import { hideBanned, notBlockedBy, userNotBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
 
 
@@ -32,10 +32,11 @@ export class PgArtistDAO implements ArtistDAO {
 
     // ---- Reads ----
 
-    async findByUsername(db: Database, username: string, includeBanned = false): Promise<ArtistDetails | null> {
+    async findByUsername(db: Database, username: string, includeBanned = false, viewer: string | null = null): Promise<ArtistDetails | null> {
         return db.queryOne<ArtistDetails>(
-            `SELECT ${DETAILS} FROM artists WHERE username = $1 AND ${visible(includeBanned)}`,
-            [username]
+            `SELECT ${DETAILS} FROM artists
+             WHERE username = $1 AND ${visible(includeBanned)} AND ${notBlockedBy("artists.username", 2)}`,
+            [username, viewer]
         );
     }
 
@@ -47,20 +48,21 @@ export class PgArtistDAO implements ArtistDAO {
         return row!.exists;
     }
 
-    async search(db: Database, search: ArtistSearch, includeBanned = false): Promise<ArtistDetails[]> {
+    async search(db: Database, search: ArtistSearch, includeBanned = false, viewer: string | null = null): Promise<ArtistDetails[]> {
         return db.query<ArtistDetails>(
             `SELECT ${DETAILS} FROM artists JOIN users ON users.username = artists.username
-             WHERE ${matches(includeBanned)} AND ($4::text IS NULL OR artists.username > $4)
+             WHERE ${matches(includeBanned)} AND ${notBlockedBy("artists.username", 6)}
+               AND ($4::text IS NULL OR artists.username > $4)
              ORDER BY artists.username LIMIT $5`,
-            [...filterParams(search), search.after, search.limit]
+            [...filterParams(search), search.after, search.limit, viewer]
         );
     }
 
-    async count(db: Database, filter: ArtistFilter, includeBanned = false): Promise<number> {
+    async count(db: Database, filter: ArtistFilter, includeBanned = false, viewer: string | null = null): Promise<number> {
         const row = await db.queryOne<{ count: number }>(
             `SELECT count(*) FROM artists JOIN users ON users.username = artists.username
-             WHERE ${matches(includeBanned)}`,
-            filterParams(filter)
+             WHERE ${matches(includeBanned)} AND ${notBlockedBy("artists.username", 4)}`,
+            [...filterParams(filter), viewer]
         );
         return row!.count;
     }

@@ -2,6 +2,7 @@
 
 import { Database } from "../../src/lib/database.ts";
 import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
+import { BlockedDAO } from "../../src/tables/blocked.ts";
 import { CommentDAO } from "../../src/tables/comments.ts";
 import { ConcertDAO, type NewConcert, type VenueInfo } from "../../src/tables/concerts.ts";
 import { FollowingDAO } from "../../src/tables/following.ts";
@@ -13,7 +14,7 @@ import { UserDAO, type UserVO } from "../../src/tables/users.ts";
 
 /** Every table of ddl.sql */
 export const TABLES = [
-    "artists", "been", "comments", "concerts", "following", "genre_affinity", "likes",
+    "artists", "been", "blocked", "comments", "concerts", "following", "genre_affinity", "likes",
     "mentions", "posts", "reports", "users", "wanna_go",
 ];
 
@@ -89,6 +90,12 @@ export const givenFollows = (...follows: [string, string][]): Promise<void> =>
         for (const [follower, artist] of follows) await FollowingDAO.insert(db, follower, artist);
     });
 
+/** Inserts the blocks, as [username, blocked] pairs, in one transaction. Both users must exist */
+export const givenBlocks = (...blocks: [string, string][]): Promise<void> =>
+    Database.transaction(async db => {
+        for (const [username, blocked] of blocks) await BlockedDAO.insert(db, username, blocked);
+    });
+
 /**
  * Inserts a post with its concerts and mentions, in one transaction. Its owner and mentioned artists must exist.
  * @returns the id of the post
@@ -124,6 +131,10 @@ export const readWeights = async (username: string): Promise<Record<Genre, numbe
     Object.fromEntries((await Database.transaction(db => GenreAffinityDAO.findByUsername(db, username)))
         .map(row => [row.genre, row.weight])) as Record<Genre, number>;
 
-/** Reads a user, banned or not, in its own transaction */
-export const readUser = (username: string): Promise<UserVO | null> =>
-    Database.transaction(db => UserDAO.findByUsername(db, username, true));
+/** Reads a user, banned or not, in its own transaction. Read for nobody, so without blocksViewer */
+export const readUser = async (username: string): Promise<UserVO | null> => {
+    const user = await Database.transaction(db => UserDAO.findByUsername(db, username, true));
+    if (user === null) return null;
+    const { blocksViewer: _, ...vo } = user;
+    return vo;
+};

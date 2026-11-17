@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import { FEED_BASE_SCORE, FEED_FOLLOW_BONUS, type FeedSearch, type LikedPostDetails, type LikedPostSearch, type NewPost, type PostDAO, type PostDetails, type PostFilter, type PostSearch, type PostVO } from "../../posts.ts";
-import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
+import { hideBanned, notBlockedBy, notBlockedEither, userNotBanned } from "../../../utils/moderation.ts";
 import { point } from "../../../utils/sql.ts";
 
 
@@ -79,7 +79,8 @@ export class PgPostDAO implements PostDAO {
 
     async findById(db: Database, id: number, includeBanned = false, viewer: string | null = null): Promise<PostDetails | null> {
         return db.queryOne<PostDetails>(
-            `SELECT ${DETAILS} FROM posts ${joinViewerLike(2)} WHERE posts.id = $1 AND ${visible(includeBanned)}`,
+            `SELECT ${DETAILS} FROM posts ${joinViewerLike(2)}
+             WHERE posts.id = $1 AND ${visible(includeBanned)} AND ${notBlockedBy("posts.owner", 2)}`,
             [id, viewer]
         );
     }
@@ -87,7 +88,8 @@ export class PgPostDAO implements PostDAO {
     async findAllById(db: Database, ids: number[], viewer: string | null = null): Promise<PostDetails[]> {
         if (ids.length === 0) return [];
         return db.query<PostDetails>(
-            `SELECT ${DETAILS} FROM posts ${joinViewerLike(2)} WHERE posts.id = ANY($1::bigint[]) AND ${visible(false)}`,
+            `SELECT ${DETAILS} FROM posts ${joinViewerLike(2)}
+             WHERE posts.id = ANY($1::bigint[]) AND ${visible(false)} AND ${notBlockedBy("posts.owner", 2)}`,
             [ids, viewer]
         );
     }
@@ -95,14 +97,17 @@ export class PgPostDAO implements PostDAO {
     async search(db: Database, search: PostSearch, viewer: string | null = null): Promise<PostDetails[]> {
         return db.query<PostDetails>(
             `SELECT ${DETAILS} FROM posts ${joinViewerLike(16)}
-             WHERE ${MATCHES} AND ($14::bigint IS NULL OR posts.id < $14)
+             WHERE ${MATCHES} AND ${notBlockedBy("posts.owner", 16)} AND ($14::bigint IS NULL OR posts.id < $14)
              ORDER BY posts.id DESC LIMIT $15`,
             [...filterParams(search), search.after, search.limit, viewer]
         );
     }
 
-    async count(db: Database, filter: PostFilter): Promise<number> {
-        const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM posts WHERE ${MATCHES}`, filterParams(filter));
+    async count(db: Database, filter: PostFilter, viewer: string | null = null): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM posts WHERE ${MATCHES} AND ${notBlockedBy("posts.owner", 14)}`,
+            [...filterParams(filter), viewer]
+        );
         return row!.count;
     }
 
@@ -110,15 +115,18 @@ export class PgPostDAO implements PostDAO {
         // The page starts after the like of the post $2. If the user no longer likes it, the page is empty
         return db.query<LikedPostDetails>(
             `SELECT ${DETAILS}, liker.creation_date AS "likeDate" FROM ${LIKED} ${joinViewerLike(4)}
-             WHERE ${LIKED_BY} AND ($2::bigint IS NULL OR (liker.creation_date, liker.post) <
+             WHERE ${LIKED_BY} AND ${notBlockedBy("posts.owner", 4)} AND ($2::bigint IS NULL OR (liker.creation_date, liker.post) <
                     (SELECT l.creation_date, l.post FROM likes l WHERE l.username = $1 AND l.post = $2))
              ORDER BY liker.creation_date DESC, liker.post DESC LIMIT $3`,
             [search.likedBy, search.after, search.limit, viewer]
         );
     }
 
-    async countLiked(db: Database, username: string): Promise<number> {
-        const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM ${LIKED} WHERE ${LIKED_BY}`, [username]);
+    async countLiked(db: Database, username: string, viewer: string | null = null): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM ${LIKED} WHERE ${LIKED_BY} AND ${notBlockedBy("posts.owner", 2)}`,
+            [username, viewer]
+        );
         return row!.count;
     }
 
@@ -129,6 +137,7 @@ export class PgPostDAO implements PostDAO {
              FROM posts ${joinViewerLike(1)}
              LEFT JOIN genre_affinity ga ON ga.username = $1 AND ga.genre = posts.genre
              WHERE ${visible(false)}
+               AND ${notBlockedEither("posts.owner", 1)}
                AND posts.owner IS DISTINCT FROM $1
                AND posts.id <> ALL ($2::bigint[])
                AND EXISTS (SELECT 1 FROM concerts c WHERE c.post = posts.id AND c.start_time >= CURRENT_DATE)

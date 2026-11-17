@@ -119,6 +119,8 @@ export type ConcertSearch = ConcertFilter & {
 /**
  * Data Access Object (DAO) interface for the "concerts" table.
  * Reads hide the concerts of the posts of banned artists, unless includeBanned is true.
+ * They take the username of the viewer (the user making the request), and hide from it the concerts of the
+ * artists that block it. Without one (null), none are hidden.
  * Lists are sorted by start time (then id, as times may repeat).
  */
 export interface ConcertDAO {
@@ -126,27 +128,27 @@ export interface ConcertDAO {
     // ---- Reads ----
 
     /** Finds a concert given its id, or null if there is none */
-    findById(db: Database, id: number, includeBanned?: boolean): Promise<ConcertVO | null>;
+    findById(db: Database, id: number, includeBanned?: boolean, viewer?: string | null): Promise<ConcertVO | null>;
 
     /**
      * Finds the concerts with the given ids, in no particular order. Those that don't exist,
      * or whose post is of a banned artist, are left out.
      * @returns the list of concerts
      */
-    findAllById(db: Database, ids: number[]): Promise<ConcertVO[]>;
+    findAllById(db: Database, ids: number[], viewer?: string | null): Promise<ConcertVO[]>;
 
     /**
      * Lists the concerts that match the search, one page at a time.
      * A page after a concert that no longer exists is empty.
      * @returns the list of concerts
      */
-    search(db: Database, search: ConcertSearch): Promise<ConcertVO[]>;
+    search(db: Database, search: ConcertSearch, viewer?: string | null): Promise<ConcertVO[]>;
 
     /**
      * Counts the concerts that match the filter, on every page.
      * @returns the number of concerts
      */
-    count(db: Database, filter: ConcertFilter): Promise<number>;
+    count(db: Database, filter: ConcertFilter, viewer?: string | null): Promise<number>;
 
     // ---- Writes ----
 

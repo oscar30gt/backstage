@@ -14,7 +14,7 @@ import { NOT_AN_ARTIST } from "./index.ts";
 /**
  * Public profiles of the followers of the artist, sorted by username, one page at a time (limit, after),
  * each with when it followed the artist if asked for (includeTimestamps). total counts them all.
- * Banned followers are hidden.
+ * Banned followers are hidden, and those that block the artist are shown as "User not found".
  */
 export const GET: RequestHandler = async (req, res) => {
     const { limit, after, includeTimestamps } = readQuery(req.query, "limit", "after", "includeTimestamps");
@@ -27,7 +27,8 @@ export const GET: RequestHandler = async (req, res) => {
 
         // One follower more than asked tells whether there is a next page
         const filter: UserFilter = { query: null, follows: me.username };
-        const page = toPage(await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }), pageSize, "username");
+        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: me.username };
+        const page = toPage(await UserDAO.search(db, search), pageSize, "username");
         return { followers: page.rows.map(user => toRelatedProfile(user, timestamp)), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
     });
     res.json(body);

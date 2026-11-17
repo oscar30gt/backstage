@@ -84,6 +84,8 @@ export type CommentSearch = CommentFilter & {
 /**
  * Data Access Object (DAO) interface for the "comments" table.
  * Reads hide the comments of banned users, and those on the posts of banned artists, unless includeBanned is true.
+ * They take the username of the viewer (the user making the request), and hide from it the comments of the users
+ * that block it. Without one (null), none are hidden. The numbers of replies count every comment, though.
  * Lists are sorted by id, oldest first.
  */
 export interface CommentDAO {
@@ -91,19 +93,19 @@ export interface CommentDAO {
     // ---- Reads ----
 
     /** Finds a comment given its id, with its details, or null if there is none */
-    findById(db: Database, id: number, includeBanned?: boolean): Promise<CommentDetails | null>;
+    findById(db: Database, id: number, includeBanned?: boolean, viewer?: string | null): Promise<CommentDetails | null>;
 
     /**
      * Lists the comments that match the search, with their details, one page at a time.
      * @returns the list of comments
      */
-    search(db: Database, search: CommentSearch): Promise<CommentDetails[]>;
+    search(db: Database, search: CommentSearch, viewer?: string | null): Promise<CommentDetails[]>;
 
     /**
      * Counts the comments that match the filter, on every page.
      * @returns the number of comments
      */
-    count(db: Database, filter: CommentFilter): Promise<number>;
+    count(db: Database, filter: CommentFilter, viewer?: string | null): Promise<number>;
 
     // ---- Writes ----
 

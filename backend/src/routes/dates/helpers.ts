@@ -5,7 +5,7 @@ import type { Database } from "../../lib/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { ConcertDAO, type ConcertVO, type VenueInfo } from "../../tables/concerts.ts";
 import { PostDAO } from "../../tables/posts.ts";
-import { UserDAO } from "../../tables/users.ts";
+import type { UserVO } from "../../tables/users.ts";
 import { toLocationRes, type LocationRes } from "../location.ts";
 import { parseId } from "../pagination.ts";
 
@@ -58,23 +58,21 @@ export function toDateRes(date: ConcertVO): DateRes {
 /**
  * The date in the path. Used by the routes under /api/dates/:id.
  * @param includeBanned whether the dates of the posts of banned artists are found too
+ * @param viewer username of the user making the request, or null. The dates of the artists that block it are not found
  * @throws HttpError 404 if there is no such date, or the id is not a positive integer
  */
-export async function findDate(db: Database, id: string, includeBanned = false): Promise<ConcertVO> {
+export async function findDate(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<ConcertVO> {
     const dateId = parseId(id);
-    const date = dateId === null ? null : await ConcertDAO.findById(db, dateId, includeBanned);
+    const date = dateId === null ? null : await ConcertDAO.findById(db, dateId, includeBanned, viewer);
     if (!date) throw new HttpError(NOT_FOUND_404, "Date not found");
     return date;
 }
 
 /**
  * Whether the user making the request is the artist of the post of the date, for the routes that show more to it.
- * Banned artists are not: they act as if they were not logged in.
- * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
+ * @param viewer the user making the request (see `findViewer`), or null if anonymous (no query then)
  */
-export async function viewerOwnsDate(db: Database, authId: string | undefined, date: ConcertVO): Promise<boolean> {
-    if (authId === undefined) return false;
-    const viewer = await UserDAO.findByAuthId(db, authId);
+export async function viewerOwnsDate(db: Database, viewer: UserVO | null, date: ConcertVO): Promise<boolean> {
     if (viewer === null) return false;
     const post = await PostDAO.findById(db, date.post);
     return post?.owner === viewer.username;

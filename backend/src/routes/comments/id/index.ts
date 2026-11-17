@@ -4,16 +4,18 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { FORBIDDEN_403, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { CommentDAO } from "../../../tables/comments.ts";
-import { findMe, viewerIsAdmin } from "../../users/helpers.ts";
+import { findMe, findViewer } from "../../users/helpers.ts";
 import { findComment, toCommentRes } from "../helpers.ts";
 
 /**
  * The comment, the same for everyone. The comments of banned users, and those on the posts
- * of banned artists, are found only by admins.
+ * of banned artists, are found only by admins. Those of the users that block the viewer are not found.
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
-    const comment = await Database.transaction(async db =>
-        findComment(db, req.params.id, await viewerIsAdmin(db, res.locals.userId)));
+    const comment = await Database.transaction(async db => {
+        const viewer = await findViewer(db, res.locals.userId);
+        return findComment(db, req.params.id, viewer?.isAdmin ?? false, viewer?.username ?? null);
+    });
     res.json({ comment: toCommentRes(comment) });
 };
 
