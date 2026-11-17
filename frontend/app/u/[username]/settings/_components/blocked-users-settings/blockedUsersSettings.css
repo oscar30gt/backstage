@@ -1,0 +1,116 @@
+.blocked-users-settings {
+
+    .blocked-users-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* A blocked user: their avatar, their name over their username, and their menu */
+    .blocked-user {
+        align-items: center;
+        display: flex;
+        gap: 0.5rem;
+        justify-content: space-between;
+        padding: 0.5rem var(--settings-inset);
+        position: relative;
+
+        /* Line between users */
+        & + &::before {
+            background-color: #ffffff26;
+            content: "";
+            height: 1px;
+            left: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+        }
+
+        > .backstage-avatar {
+            flex-shrink: 0;
+            width: 2.75rem;
+        }
+    }
+
+    .blocked-user-link {
+        align-items: center;
+        border-radius: 0.75rem;
+        color: inherit;
+        corner-shape: var(--backstage-corner-shape);
+        display: flex;
+        flex: 1;
+        gap: 0.75rem;
+        min-width: 0;
+        text-decoration: none;
+        transition: filter 0.2s ease;
+
+        .backstage-avatar {
+            flex-shrink: 0;
+            width: 2.75rem;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                filter: brightness(1.25);
+            }
+        }
+
+        &:active {
+            filter: brightness(1.25);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: 2px;
+        }
+    }
+
+    .blocked-user-names {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 0;
+
+        > .backstage-typography {
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        > .backstage-typography[data-variant="label"] {
+            font-weight: 600;
+        }
+    }
+
+    .blocked-user-menu {
+        align-items: center;
+        background: transparent;
+        border: none;
+        border-radius: 50%;
+        color: inherit;
+        cursor: pointer;
+        display: flex;
+        flex-shrink: 0;
+        padding: 0.25rem;
+        transition: filter 0.2s ease;
+
+        @media (hover: hover) {
+            &:hover {
+                filter: brightness(1.4);
+            }
+        }
+
+        &:active {
+            filter: brightness(1.4);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+        }
+    }
+
+    .blocked-users-status {
+        padding: 2rem 0;
+    }
+}

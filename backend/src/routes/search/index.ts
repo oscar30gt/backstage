@@ -41,6 +41,8 @@ function parseOffset(after: string | undefined): number {
  * Searches users, artists, posts and, around a point (location, max_distance), upcoming dates, by relevance,
  * one page at a time (limit, after). The cursor is the number of results shown so far.
  * total counts the results on every page. Banned users and their content are hidden from everyone.
+ * The posts and dates of the artists in a block with the viewer, in either direction, are hidden from it,
+ * and the users that block it are shown as "User not found" (see `toProfile`), as users even if they are artists.
  */
 export const GET: RequestHandler = async (req, res) => {
     const query = readQuery(req.query, "q", "location", "max_distance", "limit", "after");
@@ -58,9 +60,9 @@ export const GET: RequestHandler = async (req, res) => {
         // The rows of the results, read at once for each table
         const keysOf = (...types: string[]) => hits.filter(hit => types.includes(hit.type)).map(hit => hit.key);
         const [users, posts, dates] = await Promise.all([
-            UserDAO.findAllByUsername(db, keysOf("user", "artist") as string[]),
+            UserDAO.findAllByUsername(db, keysOf("user", "artist") as string[], viewer),
             PostDAO.findAllById(db, keysOf("post") as number[], viewer),
-            ConcertDAO.findAllById(db, keysOf("date") as number[]),
+            ConcertDAO.findAllById(db, keysOf("date") as number[], viewer),
         ]);
         const usersByKey = new Map(users.map(user => [user.username, user]));
         const postsByKey = new Map(posts.map(post => [post.id, post]));
@@ -70,7 +72,7 @@ export const GET: RequestHandler = async (req, res) => {
         const results = hits.flatMap((hit): SearchResultRes[] => {
             if (hit.type === "user" || hit.type === "artist") {
                 const user = usersByKey.get(hit.key);
-                return user ? [{ type: hit.type, user: toProfile(user) }] : [];
+                return user ? [{ type: user.blocksViewer ? "user" : hit.type, user: toProfile(user) }] : [];
             }
             const post = hit.type === "post" ? postsByKey.get(hit.key) : undefined;
             if (post) return [{ type: "post", post: toPostRes(post) }];

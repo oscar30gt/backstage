@@ -8,14 +8,15 @@ import { BAD_REQUEST_400, CREATED_201, HttpError } from "../../middleware/errors
 import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
 import { UserDAO, type UserFilter, type UserVO } from "../../tables/users.ts";
 import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
-import { isNonemptyString, toModerated, toProfile, viewerIsAdmin } from "./helpers.ts";
+import { findViewer, isNonemptyString, toModerated, toProfile } from "./helpers.ts";
 import { meRouter } from "./me/index.ts";
 import { usernameRouter } from "./username/index.ts";
 
 /**
  * Searches users by username or name (q), one page at a time (limit, after),
  * optionally filtered by ban (banned). total counts the matches on every page.
- * Banned users are hidden from non-admins requests.
+ * Banned users are hidden from non-admins requests, and those that block the viewer are shown
+ * to non-admins as "User not found" (see `toProfile`).
  */
 export const GET: RequestHandler = async (req, res) => {
     const { q, limit, after, banned } = readQuery(req.query, "q", "limit", "after", "banned");
@@ -24,8 +25,10 @@ export const GET: RequestHandler = async (req, res) => {
 
     // One user more than asked tells whether there is a next page
     const [isAdmin, users, total] = await Database.transaction(async db => {
-        const isAdmin = await viewerIsAdmin(db, res.locals.userId);
-        const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin);
+        const viewer = await findViewer(db, res.locals.userId);
+        const isAdmin = viewer?.isAdmin ?? false;
+        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: isAdmin ? null : viewer?.username };
+        const users = await UserDAO.search(db, search, isAdmin);
         return [isAdmin, users, await UserDAO.count(db, filter, isAdmin)] as const;
     });
 

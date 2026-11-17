@@ -93,7 +93,7 @@ describe("ddl.sql", () => {
 
     it.each(["sisinf_app", "sisinf_dev"])("creates the indexes in %s", async schema => {
         expect(await query(`SELECT count(*)::int AS n FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'idx_%'`, [schema]))
-            .toEqual([{ n: 16 }]);
+            .toEqual([{ n: 17 }]);
     });
 
     it.each(["sisinf_app", "sisinf_dev"])("limits every URL column with the url domain in %s", async schema => {

@@ -41,8 +41,8 @@ function parsePrice(value: string | undefined, name: string): number | null {
  * (created_after, created_before), age rating, genres and type, and by their dates: distance (location,
  * max_distance), start day (starts_after, starts_before) and price (min_price, max_price), all of them
  * met by the same date. total counts the matches on every page.
- * The posts of banned artists are hidden from everyone, admins included.
- * liked tells whether the user making the request likes each post.
+ * The posts of banned artists are hidden from everyone, admins included, and those of the artists that block
+ * the user making the request from it. liked tells whether that user likes each post.
  */
 export const GET: RequestHandler = async (req, res) => {
     const query = readQuery(req.query,
@@ -75,7 +75,7 @@ export const GET: RequestHandler = async (req, res) => {
         const viewer = await findViewer(db, res.locals.userId);
         // One post more than asked tells whether there is a next page
         const posts = await PostDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }, viewer?.username ?? null);
-        return toPostPage(posts, pageSize, await PostDAO.count(db, filter));
+        return toPostPage(posts, pageSize, await PostDAO.count(db, filter, viewer?.username ?? null));
     });
     res.json(page);
 };
@@ -113,7 +113,7 @@ postsRouter.route("/:id")
     .delete(requireAuth, id.DELETE);
 
 postsRouter.route("/:id/dates")
-    .get(dates.GET);
+    .get(optionalAuth, dates.GET);
 
 postsRouter.route("/:id/like").all(requireAuth)
     .get(like.GET)
@@ -124,7 +124,7 @@ postsRouter.route("/:id/likes")
     .get(optionalAuth, likes.GET);
 
 postsRouter.route("/:id/comments")
-    .get(comments.GET)
+    .get(optionalAuth, comments.GET)
     .post(requireAuth, comments.POST);
 
 postsRouter.route("/:id/report")

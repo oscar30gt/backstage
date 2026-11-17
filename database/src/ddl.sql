@@ -81,6 +81,18 @@ CREATE TABLE following (
     CONSTRAINT following_no_self_follow CHECK (follower <> artist)
 );
 
+-- Users blocking other users (N:M between users and users). username blocks blocked: blocked
+-- sees username as "User not found" and none of its content, and username stops seeing blocked's
+-- content in the feed and the search.
+CREATE TABLE blocked (
+    username      text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    blocked       text NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+    creation_date timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (username, blocked),
+    -- Users cannot block themselves
+    CONSTRAINT blocked_no_self_block CHECK (username <> blocked)
+);
+
 -- --------------------------------------------------------------------------
 -- Posts and concerts
 -- ---------------------------------------------------------------------------
@@ -231,3 +243,4 @@ CREATE INDEX idx_reports_concert         ON reports(concert);
 CREATE INDEX idx_been_concert            ON been(concert);
 CREATE INDEX idx_wanna_go_concert        ON wanna_go(concert);
 CREATE INDEX idx_following_artist        ON following(artist);
+CREATE INDEX idx_blocked_blocked         ON blocked(blocked);

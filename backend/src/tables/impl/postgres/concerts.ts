@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import type { ConcertDAO, ConcertFilter, ConcertSearch, ConcertVO, NewConcert } from "../../concerts.ts";
-import { hideBanned, postNotBanned } from "../../../utils/moderation.ts";
+import { hideBanned, notBlockedBy, postNotBanned } from "../../../utils/moderation.ts";
 import { point } from "../../../utils/sql.ts";
 
 
@@ -31,6 +31,9 @@ const MATCHES =
      AND ($6::date IS NULL OR concerts.start_time < $6::date + 1)
      AND ${postNotBanned("concerts.post")}`;
 
+/** The artist of the concert: the owner of its post */
+const OWNER = `(SELECT p.owner FROM posts p WHERE p.id = concerts.post)`;
+
 /** The values of the placeholders $1 to $6 of `MATCHES` */
 const filterParams = ({ post, near, startsFrom, startsUntil }: ConcertFilter): unknown[] => [
     post,
@@ -43,34 +46,39 @@ export class PgConcertDAO implements ConcertDAO {
 
     // ---- Reads ----
 
-    async findById(db: Database, id: number, includeBanned = false): Promise<ConcertVO | null> {
+    async findById(db: Database, id: number, includeBanned = false, viewer: string | null = null): Promise<ConcertVO | null> {
         return db.queryOne<ConcertVO>(
-            `SELECT ${COLS} FROM concerts WHERE concerts.id = $1 AND ${hideBanned(includeBanned, postNotBanned("concerts.post"))}`,
-            [id]
+            `SELECT ${COLS} FROM concerts
+             WHERE concerts.id = $1 AND ${hideBanned(includeBanned, postNotBanned("concerts.post"))} AND ${notBlockedBy(OWNER, 2)}`,
+            [id, viewer]
         );
     }
 
-    async findAllById(db: Database, ids: number[]): Promise<ConcertVO[]> {
+    async findAllById(db: Database, ids: number[], viewer: string | null = null): Promise<ConcertVO[]> {
         if (ids.length === 0) return [];
         return db.query<ConcertVO>(
-            `SELECT ${COLS} FROM concerts WHERE concerts.id = ANY($1::bigint[]) AND ${postNotBanned("concerts.post")}`,
-            [ids]
+            `SELECT ${COLS} FROM concerts
+             WHERE concerts.id = ANY($1::bigint[]) AND ${postNotBanned("concerts.post")} AND ${notBlockedBy(OWNER, 2)}`,
+            [ids, viewer]
         );
     }
 
-    async search(db: Database, search: ConcertSearch): Promise<ConcertVO[]> {
+    async search(db: Database, search: ConcertSearch, viewer: string | null = null): Promise<ConcertVO[]> {
         // Times may repeat, so the page starts after the (start time, id) of the cursor concert
         return db.query<ConcertVO>(
             `SELECT ${COLS} FROM concerts
-             WHERE ${MATCHES}
+             WHERE ${MATCHES} AND ${notBlockedBy(OWNER, 9)}
                AND ($7::bigint IS NULL OR (concerts.start_time, concerts.id) > (SELECT c.start_time, c.id FROM concerts c WHERE c.id = $7))
              ORDER BY concerts.start_time, concerts.id LIMIT $8`,
-            [...filterParams(search), search.after, search.limit]
+            [...filterParams(search), search.after, search.limit, viewer]
         );
     }
 
-    async count(db: Database, filter: ConcertFilter): Promise<number> {
-        const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM concerts WHERE ${MATCHES}`, filterParams(filter));
+    async count(db: Database, filter: ConcertFilter, viewer: string | null = null): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM concerts WHERE ${MATCHES} AND ${notBlockedBy(OWNER, 7)}`,
+            [...filterParams(filter), viewer]
+        );
         return row!.count;
     }
 

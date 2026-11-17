@@ -816,6 +816,25 @@ export type ListMyFollowersQuery = PageQuery<string> & TimestampsQuery;
 /** Response of `API.listMyFollowers`: each follower as its public user profile, and when it followed if asked for. */
 export type ListMyFollowersResponse = Page<"followers", Timestamped<UserRes, "followedAt">, string>;
 
+// ---- Blocks ----
+
+/** Query of `API.listMyBlocked`. */
+export type ListMyBlockedQuery = PageQuery<string> & TimestampsQuery;
+
+/** Response of `API.listMyBlocked`: each blocked user as its public user profile, and when it was blocked if asked for. */
+export type ListMyBlockedResponse = Page<"blocked", Timestamped<UserRes, "blockedAt">, string>;
+
+/**
+ * Response of `API.checkBlock`.
+ */
+export type CheckBlockResponse = {
+
+    /**
+     * Whether the logged user blocks the user.
+     */
+    blocked: boolean;
+};
+
 // ---- Posts ----
 
 /** Query of `API.listPosts`. */

@@ -1,6 +1,6 @@
 import type { Database } from "../../../lib/database.ts";
 import type { CommentDAO, CommentDetails, CommentFilter, CommentSearch, CommentVO, NewComment } from "../../comments.ts";
-import { hideBanned, userNotBanned } from "../../../utils/moderation.ts";
+import { hideBanned, notBlockedBy, userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** Columns of the "comments" table */
@@ -29,24 +29,28 @@ export class PgCommentDAO implements CommentDAO {
 
     // ---- Reads ----
 
-    async findById(db: Database, id: number, includeBanned = false): Promise<CommentDetails | null> {
+    async findById(db: Database, id: number, includeBanned = false, viewer: string | null = null): Promise<CommentDetails | null> {
         return db.queryOne<CommentDetails>(
-            `SELECT ${DETAILS} FROM ${FROM} WHERE comments.id = $1 AND ${visible(includeBanned)}`,
-            [id]
+            `SELECT ${DETAILS} FROM ${FROM}
+             WHERE comments.id = $1 AND ${visible(includeBanned)} AND ${notBlockedBy("comments.author", 2)}`,
+            [id, viewer]
         );
     }
 
-    async search(db: Database, search: CommentSearch): Promise<CommentDetails[]> {
+    async search(db: Database, search: CommentSearch, viewer: string | null = null): Promise<CommentDetails[]> {
         return db.query<CommentDetails>(
             `SELECT ${DETAILS} FROM ${FROM}
-             WHERE ${MATCHES} AND ($3::bigint IS NULL OR comments.id > $3)
+             WHERE ${MATCHES} AND ${notBlockedBy("comments.author", 5)} AND ($3::bigint IS NULL OR comments.id > $3)
              ORDER BY comments.id LIMIT $4`,
-            [...filterParams(search), search.after, search.limit]
+            [...filterParams(search), search.after, search.limit, viewer]
         );
     }
 
-    async count(db: Database, filter: CommentFilter): Promise<number> {
-        const row = await db.queryOne<{ count: number }>(`SELECT count(*) FROM ${FROM} WHERE ${MATCHES}`, filterParams(filter));
+    async count(db: Database, filter: CommentFilter, viewer: string | null = null): Promise<number> {
+        const row = await db.queryOne<{ count: number }>(
+            `SELECT count(*) FROM ${FROM} WHERE ${MATCHES} AND ${notBlockedBy("comments.author", 3)}`,
+            [...filterParams(filter), viewer]
+        );
         return row!.count;
     }
 

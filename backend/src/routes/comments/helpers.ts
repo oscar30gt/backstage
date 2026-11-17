@@ -54,11 +54,12 @@ export function readNewComment(body: unknown): { content: string; parent: number
 /**
  * The comment in the path. Used by the routes under /api/comments/:id.
  * @param includeBanned whether the comments of banned users, or on the posts of banned artists, are found too
+ * @param viewer username of the user making the request, or null. The comments of the users that block it are not found
  * @throws HttpError 404 if there is no such comment, or the id is not a positive integer
  */
-export async function findComment(db: Database, id: string, includeBanned = false): Promise<CommentDetails> {
+export async function findComment(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<CommentDetails> {
     const commentId = parseId(id);
-    const comment = commentId === null ? null : await CommentDAO.findById(db, commentId, includeBanned);
+    const comment = commentId === null ? null : await CommentDAO.findById(db, commentId, includeBanned, viewer);
     if (!comment) throw new HttpError(NOT_FOUND_404, "Comment not found");
     return comment;
 }

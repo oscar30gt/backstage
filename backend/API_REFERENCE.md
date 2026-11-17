@@ -12,6 +12,8 @@ Users log in with Supabase in the frontend, which gets them a session token. End
 
 Banned users act as if they were not logged in: endpoints that require authorization answer `403`. Public endpoints can still be used.
 
+Public endpoints also read the token to hide what the users that block the user making the request have (see [Blocks](#blocks)).
+
 ## Genres
 
 Genres are a fixed list of 22, the same for posts, artists and the favorites of each user:
@@ -27,6 +29,7 @@ Every field and parameter with genres accepts only these, written exactly as abo
 - [Artist requests](#artist-requests)
 - [Artists](#artists)
 - [Follows](#follows)
+- [Blocks](#blocks)
 - [Posts](#posts)
 - [Concerts](#concerts)
 - [Likes](#likes)
@@ -89,11 +92,11 @@ Creates the profile of the user that owns the token, right after it signs up in 
 <details>
 <summary><h4>Get a user — <code>GET /api/users/:username</code></h4></summary>
 
-The public profile of a user, with its public settings. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users.
+The public profile of a user, with its public settings. Admins also get its moderation flags (`isAdmin` and `isBanned`), and are the only ones that find banned users. A user that blocks the user making the request is shown as not found (see [Blocks](#blocks)), except to admins. Its public settings are then all `false`.
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether the user blocks it.
 
 ##### Parameters
 
@@ -276,7 +279,7 @@ An object with at least one key. Its values can be any JSON. The resulting setti
 <details>
 <summary><h4>Delete my profile — <code>DELETE /api/users/me</code> 🔑</h4></summary>
 
-Deletes the profile of the user that owns the token (settings included) and everything that depends on it (artist profile, posts, comments, follows...).
+Deletes the profile of the user that owns the token (settings included) and everything that depends on it (artist profile, posts, comments, follows, blocks...).
 
 Its pictures (its folder in the `images` bucket) and its Supabase Auth account are deleted too, so it can no longer log in.
 
@@ -297,11 +300,11 @@ Its pictures (its folder in the `images` bucket) and its Supabase Auth account a
 <details>
 <summary><h4>List users — <code>GET /api/users</code></h4></summary>
 
-Lists users sorted by username, one page at a time, optionally filtered. Banned users are only listed to admins, which also get the moderation flags (`isAdmin` and `isBanned`) of each user.
+Lists users sorted by username, one page at a time, optionally filtered. Banned users are only listed to admins, which also get the moderation flags (`isAdmin` and `isBanned`) of each user. A user that blocks the user making the request is shown as not found (see [Blocks](#blocks)), except to admins.
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and which users block it.
 
 ##### Parameters
 
@@ -702,11 +705,11 @@ An artist is a user with an artist profile, created when an admin accepts its ar
 <details>
 <summary><h4>Get an artist — <code>GET /api/artists/:username</code></h4></summary>
 
-The artist profile of a user, the same for everyone. Banned artists are only found by admins.
+The artist profile of a user. Banned artists are only found by admins. The artists that block the user making the request are not found by it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether the artist blocks it.
 
 ##### Parameters
 
@@ -732,7 +735,7 @@ The artist profile of a user, the same for everyone. Banned artists are only fou
 
 - `200`: the artist was found. Returns its artist profile.
 - `401`: the token sent is invalid.
-- `404`: there is no such user, it is not an artist, or it is banned and the user making the request is not an admin.
+- `404`: there is no such user, it is not an artist, or it is banned and the user making the request is not an admin, or it blocks the user making the request.
 
 </details>
 
@@ -823,11 +826,11 @@ Send at least one of the fields.
 <details>
 <summary><h4>List artists — <code>GET /api/artists</code></h4></summary>
 
-Lists artist profiles sorted by username, one page at a time, optionally filtered. Banned artists are only listed to admins, which get the same profiles as anyone.
+Lists artist profiles sorted by username, one page at a time, optionally filtered. Banned artists are only listed to admins, which get the same profiles as anyone. The artists that block the user making the request are left out for it, and not counted (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and which artists block it.
 
 ##### Parameters
 
@@ -881,7 +884,7 @@ Users follow artists. Anyone can see the artists a user follows. Each artist see
 <details>
 <summary><h4>List who I follow — <code>GET /api/users/me/following</code> 🔑</h4></summary>
 
-Lists the public profiles of the artists followed by the user that owns the token, sorted by username, one page at a time. Banned artists are left out, and not counted.
+Lists the public profiles of the artists followed by the user that owns the token, sorted by username, one page at a time. Banned artists are left out, and not counted. The artists that block the user are shown as not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -933,11 +936,11 @@ Each artist is given as its public user profile. Its artist profile is read with
 <details>
 <summary><h4>List who a user follows — <code>GET /api/users/:username/following</code></h4></summary>
 
-Lists the public profiles of the artists followed by the user with the given username, sorted by username, one page at a time. Follows are public, so anyone can list them. Banned artists are left out, and not counted. Banned users are only found by admins.
+Lists the public profiles of the artists followed by the user with the given username, sorted by username, one page at a time. Follows are public, so anyone can list them. Banned artists are left out, and not counted. Banned users are only found by admins. The artists that block the user making the request are shown as not found, and a user that blocks it follows nobody for it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and who blocks it.
 
 ##### Parameters
 
@@ -985,7 +988,7 @@ Each artist is given as its public user profile. Its artist profile is read with
 <details>
 <summary><h4>Check my follow — <code>GET /api/artists/:username/follow</code> 🔑</h4></summary>
 
-Whether the user that owns the token follows the artist with the given username.
+Whether the user that owns the token follows the artist with the given username. The artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1010,14 +1013,14 @@ Whether the user that owns the token follows the artist with the given username.
 - `200`: returns whether the user follows the artist.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
+- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned), or it blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>Follow an artist — <code>POST /api/artists/:username/follow</code> 🔑</h4></summary>
 
-Makes the user that owns the token follow the artist with the given username.
+Makes the user that owns the token follow the artist with the given username. The artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1033,7 +1036,7 @@ Makes the user that owns the token follow the artist with the given username.
 - `400`: the artist is the user making the request.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
+- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned), or it blocks the user making the request.
 - `409`: the user already follows the artist.
 
 </details>
@@ -1041,7 +1044,7 @@ Makes the user that owns the token follow the artist with the given username.
 <details>
 <summary><h4>Unfollow an artist — <code>DELETE /api/artists/:username/follow</code> 🔑</h4></summary>
 
-Makes the user that owns the token stop following the artist with the given username.
+Makes the user that owns the token stop following the artist with the given username. The artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1056,7 +1059,7 @@ Makes the user that owns the token stop following the artist with the given user
 - `204`: the user no longer follows the artist. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned).
+- `404`: the user making the request has not signed up yet, or there is no such artist (the user does not exist, is not an artist, or is banned), or it blocks the user making the request.
 - `409`: the user does not follow the artist.
 
 </details>
@@ -1064,7 +1067,7 @@ Makes the user that owns the token stop following the artist with the given user
 <details>
 <summary><h4>List my followers — <code>GET /api/artists/me/followers</code> 🔑</h4></summary>
 
-Lists the public profiles of the users that follow the artist that owns the token, sorted by username, one page at a time. Only the artist can list them: everyone else gets how many there are from `followers` in `GET /api/artists/:username`. Banned followers are left out, and not counted.
+Lists the public profiles of the users that follow the artist that owns the token, sorted by username, one page at a time. Only the artist can list them: everyone else gets how many there are from `followers` in `GET /api/artists/:username`. Banned followers are left out, and not counted. The followers that block the artist are shown as not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1113,6 +1116,165 @@ Each follower is given as its public user profile. `followedAt` is when the user
 
 </details>
 
+### Blocks
+
+Any user can block any other one. Blocking also removes the follows between both users, in either direction. Unblocking undoes the rest, but not the follows. The likes, comments, wanna gos and beens they already had are kept.
+
+**What the blocked user sees of the user that blocks it:**
+
+- The user that blocks it is shown as **not found** wherever a user is returned: `GET /api/users/:username`, `GET /api/users`, the lists of follows and likes, and the users of `GET /api/search`. That is, as:
+
+  ```json
+  {
+  	"username": "hugo", // its real username
+  	"name": "User not found",
+  	"avatarUrl": "https://<project>.supabase.co/storage/v1/object/public/images/user-not-found.webp",
+  	"settings": { "showFollowing": false, "showLikedPosts": false } // only where settings are returned
+  }
+  ```
+
+- In `GET /api/search`, an artist that blocks it is returned with type `user`.
+- Its artist profile is not found (`404` from `GET /api/artists/:username`), and it is left out of `GET /api/artists`, so it can't be followed.
+- `GET /api/users/:username/following` and `/liked-posts` of the user that blocks it are empty.
+- Its posts and dates are left out of every list, the feed and the search. They are not found (`404`) when asked for by id, so they can't be liked, commented on, or marked as been or wanna go.
+- Its comments, on any post, are left out of the lists of comments and replies. They are not found (`404`) when asked for by id, so they can't be replied to.
+- It can't be mentioned in a post (`404`, as a user that is not an artist).
+
+**What the user that blocks sees of the blocked user:** everything, as usual. It can still interact with it. Only `GET /api/feed` and the posts and dates of `GET /api/search` leave out the blocked user's content.
+
+Both users can still report each other. Admins see users as they are, in the endpoints that show them more.
+
+<details>
+<summary><h4>List who I block — <code>GET /api/users/me/blocked</code> 🔑</h4></summary>
+
+Lists the public profiles of the users blocked by the user that owns the token, sorted by username, one page at a time. Banned users are left out, and not counted.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `limit` (query, optional): users per page, from 1 to 100 (out of range values are clamped). Default `20`.
+- `after` (query, optional): the `nextCursor` of the previous page, to get the next one. Without it, the first page is returned.
+- `includeTimestamps` (query, optional): `true` to also get when the user blocked each one (`blockedAt`), `false` (the default) to leave it out.
+
+##### Example response
+
+```json
+{
+	"blocked": [
+		{
+			"username": "hugo",
+			"name": "Hugo García Sánchez",
+			"avatarUrl": "https://images.example.com/avatars/hugo.jpg", // or null
+			"blockedAt": "2024-03-11T17:20:00.000Z" // only with includeTimestamps=true
+		},
+		{
+			"username": "marco",
+			"name": "User not found", // marco blocks the user back
+			"avatarUrl": "https://<project>.supabase.co/storage/v1/object/public/images/user-not-found.webp",
+			"blockedAt": "2024-06-02T21:04:37.000Z" // only with includeTimestamps=true
+		}
+	],
+	"total": 2,
+	"nextCursor": "marco" // null on the last page
+}
+```
+
+Each user is given as its public user profile, or as not found if it blocks the user back (see [Blocks](#blocks)). `blockedAt` is when the user blocked it, only sent with `includeTimestamps=true`.
+
+`total` is the number of users the user blocks, counting every page. `nextCursor` is the username of the last user of the page, or `null` on the last page.
+
+##### Response codes
+
+- `200`: returns one page of the users the user blocks, how many it blocks in total, and the cursor of the next page.
+- `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet.
+
+</details>
+
+<details>
+<summary><h4>Check my block — <code>GET /api/users/:username/block</code> 🔑</h4></summary>
+
+Whether the user that owns the token blocks the user with the given username.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `username` (path): the username of the user.
+
+##### Example response
+
+```json
+{
+	"blocked": true
+}
+```
+
+`blocked` is `true` if the user blocks the other one. Whether the other one blocks the user is never told.
+
+##### Response codes
+
+- `200`: returns whether the user blocks the other one.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, or there is no user with that username.
+
+</details>
+
+<details>
+<summary><h4>Block a user — <code>POST /api/users/:username/block</code> 🔑</h4></summary>
+
+Makes the user that owns the token block the user with the given username. Neither of them follows the other one any more.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `username` (path): the username of the user to block. It cannot be the user making the request.
+
+##### Response codes
+
+- `204`: the user now blocks the other one. Returns nothing.
+- `400`: the user to block is the user making the request.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, or there is no such user (it does not exist, or is banned).
+- `409`: the user already blocks the other one.
+
+</details>
+
+<details>
+<summary><h4>Unblock a user — <code>DELETE /api/users/:username/block</code> 🔑</h4></summary>
+
+Makes the user that owns the token stop blocking the user with the given username, even if it is banned. The follows removed when blocking are not restored.
+
+##### Headers
+
+- `Authorization: Bearer <token>`
+
+##### Parameters
+
+- `username` (path): the username of the user to unblock.
+
+##### Response codes
+
+- `204`: the user no longer blocks the other one. Returns nothing.
+- `401`: the token is missing or invalid.
+- `403`: the user making the request is banned.
+- `404`: the user making the request has not signed up yet, or there is no user with that username.
+- `409`: the user does not block the other one.
+
+</details>
+
 ### Posts
 
 Artists announce concerts in posts. A post has one date (a single) or several (a tour), and each date is a concert at a venue, read with the [Concerts](#concerts) endpoints. Everyone sees the same posts, except for `liked`, which tells whether the user making the request likes each one (see [Likes](#likes)). The posts of banned artists are left out of every list, and only admins find them by id.
@@ -1120,11 +1282,11 @@ Artists announce concerts in posts. A post has one date (a single) or several (a
 <details>
 <summary><h4>List posts — <code>GET /api/posts</code></h4></summary>
 
-Lists posts, newest first, one page at a time, optionally filtered. Everyone gets the same list: the posts of banned artists are left out, even for admins.
+Lists posts, newest first, one page at a time, optionally filtered. The posts of banned artists are left out, even for admins. The posts of the artists that block the user making the request are left out for it, and not counted (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request likes each post.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request likes each post, and which artists block it.
 
 ##### Parameters
 
@@ -1188,7 +1350,7 @@ The filters of the dates (`location` and `max_distance`, `starts_after`, `starts
 <details>
 <summary><h4>Create a post — <code>POST /api/posts</code> 🔑</h4></summary>
 
-Creates a post owned by the artist that owns the token, with its dates (concerts) and the artists it mentions. Only artists can create posts. The dates cannot be added, changed or deleted later: they are deleted with the post.
+Creates a post owned by the artist that owns the token, with its dates (concerts) and the artists it mentions. Only artists can create posts. The dates cannot be added, changed or deleted later: they are deleted with the post. Artists that block the user cannot be mentioned (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1288,11 +1450,11 @@ Creates a post owned by the artist that owns the token, with its dates (concerts
 <details>
 <summary><h4>Get a post — <code>GET /api/posts/:id</code></h4></summary>
 
-The post with the given id, the same for everyone except for `liked`. The posts of banned artists are only found by admins.
+The post with the given id, the same for everyone except for `liked`. The posts of banned artists are only found by admins. The posts of the artists that block the user making the request are not found by it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether it likes the post.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, whether it likes the post, and whether its artist blocks it.
 
 ##### Parameters
 
@@ -1328,7 +1490,7 @@ The post with the given id, the same for everyone except for `liked`. The posts 
 
 - `200`: the post was found. Returns it.
 - `401`: the token sent is invalid.
-- `404`: there is no post with that id, or its artist is banned and the user making the request is not an admin.
+- `404`: there is no post with that id, or its artist is banned and the user making the request is not an admin, or its artist blocks the user making the request.
 
 </details>
 
@@ -1361,7 +1523,11 @@ The dates of a post are its concerts, each at a venue. They are created with the
 <details>
 <summary><h4>List dates — <code>GET /api/dates</code></h4></summary>
 
-Lists the dates of every post by start time, one page at a time, optionally filtered. Everyone gets the same list: the dates of the posts of banned artists are left out, even for admins.
+Lists the dates of every post by start time, one page at a time, optionally filtered. The dates of the posts of banned artists are left out, even for admins. The dates of the artists that block the user making the request are left out for it, and not counted (see [Blocks](#blocks)).
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know which artists block the user making the request.
 
 ##### Parameters
 
@@ -1425,11 +1591,11 @@ Lists the dates of every post by start time, one page at a time, optionally filt
 <details>
 <summary><h4>Get a date — <code>GET /api/dates/:id</code></h4></summary>
 
-The date with the given id, the same for everyone. The dates of the posts of banned artists are only found by admins.
+The date with the given id. The dates of the posts of banned artists are only found by admins. The dates of the artists that block the user making the request are not found by it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether the artist blocks it.
 
 ##### Parameters
 
@@ -1462,14 +1628,18 @@ The date with the given id, the same for everyone. The dates of the posts of ban
 
 - `200`: the date was found. Returns it.
 - `401`: the token sent is invalid.
-- `404`: there is no date with that id, or the artist of its post is banned and the user making the request is not an admin.
+- `404`: there is no date with that id, or the artist of its post is banned and the user making the request is not an admin, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>List a post's dates — <code>GET /api/posts/:id/dates</code></h4></summary>
 
-Lists the dates of a post by start time, one page at a time. The same for everyone: the posts of banned artists are not found, even by admins.
+Lists the dates of a post by start time, one page at a time. The posts of banned artists are not found, even by admins. The posts of the artists that block the user making the request are not found by it (see [Blocks](#blocks)).
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know whether the artist of the post blocks the user making the request.
 
 ##### Parameters
 
@@ -1524,7 +1694,7 @@ Lists the dates of a post by start time, one page at a time. The same for everyo
 
 - `200`: the post was found. Returns one page of its dates, how many it has in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
-- `404`: there is no post with that id, or its artist is banned.
+- `404`: there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
 
@@ -1535,7 +1705,7 @@ Users like posts. Each user sees whether it likes a post (also in `liked` of eve
 <details>
 <summary><h4>Check my like — <code>GET /api/posts/:id/like</code> 🔑</h4></summary>
 
-Whether the user that owns the token likes the post with the given id.
+Whether the user that owns the token likes the post with the given id. The posts of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1560,14 +1730,14 @@ Whether the user that owns the token likes the post with the given id.
 - `200`: returns whether the user likes the post.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>Like a post — <code>POST /api/posts/:id/like</code> 🔑</h4></summary>
 
-Makes the user that owns the token like the post with the given id.
+Makes the user that owns the token like the post with the given id. The posts of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1582,7 +1752,7 @@ Makes the user that owns the token like the post with the given id.
 - `204`: the user now likes the post. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 - `409`: the user already likes the post.
 
 </details>
@@ -1590,7 +1760,7 @@ Makes the user that owns the token like the post with the given id.
 <details>
 <summary><h4>Unlike a post — <code>DELETE /api/posts/:id/like</code> 🔑</h4></summary>
 
-Makes the user that owns the token stop liking the post with the given id.
+Makes the user that owns the token stop liking the post with the given id. The posts of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1605,7 +1775,7 @@ Makes the user that owns the token stop liking the post with the given id.
 - `204`: the user no longer likes the post. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned.
+- `404`: the user making the request has not signed up yet, there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 - `409`: the user does not like the post.
 
 </details>
@@ -1613,7 +1783,7 @@ Makes the user that owns the token stop liking the post with the given id.
 <details>
 <summary><h4>Get a post's likes — <code>GET /api/posts/:id/likes</code></h4></summary>
 
-How many users like a post. The artist of the post also gets who they are: their public profiles, sorted by username, one page at a time. Banned users are left out, and not counted, even for admins. The posts of banned artists are not found, even by admins.
+How many users like a post. The artist of the post also gets who they are: their public profiles, sorted by username, one page at a time. Banned users are left out, and not counted, even for admins. The posts of banned artists are not found, even by admins. The posts of the artists that block the user making the request are not found by it, and the users that block the artist are shown to it as not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1668,14 +1838,14 @@ Each user is given as its public profile. `likedAt` is when the user liked the p
 - `200`: the post was found. Returns how many users like it, plus one page of them and the cursor of the next page if the user making the request is its artist.
 - `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
-- `404`: there is no post with that id, or its artist is banned.
+- `404`: there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>List my liked posts — <code>GET /api/users/me/liked-posts</code> 🔑</h4></summary>
 
-Lists the posts liked by the user that owns the token, the latest liked first, one page at a time. The posts of banned artists are left out, and not counted.
+Lists the posts liked by the user that owns the token, the latest liked first, one page at a time. The posts of banned artists are left out, and not counted. So are those of the artists that block the user (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1733,11 +1903,11 @@ Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner 
 <details>
 <summary><h4>List a user's liked posts — <code>GET /api/users/:username/liked-posts</code></h4></summary>
 
-Lists the posts liked by the user with the given username, the latest liked first, one page at a time. Likes are public, so anyone can list them. The posts of banned artists are left out, and not counted. Banned users are only found by admins.
+Lists the posts liked by the user with the given username, the latest liked first, one page at a time. Likes are public, so anyone can list them. The posts of banned artists are left out, and not counted. Banned users are only found by admins. The posts of the artists that block the user making the request are left out too, and a user that blocks it likes nothing for it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether it likes each post.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, whether it likes each post, and who blocks it.
 
 ##### Parameters
 
@@ -1795,7 +1965,7 @@ Users comment on posts, and reply to comments. Everyone sees the same comments, 
 <details>
 <summary><h4>Comment on a post — <code>POST /api/posts/:id/comments</code> 🔑</h4></summary>
 
-Makes the user that owns the token comment on the post with the given id, or reply to one of its comments. The post must have its comments enabled.
+Makes the user that owns the token comment on the post with the given id, or reply to one of its comments. The post must have its comments enabled. Neither the posts of the artists that block the user, nor the comments of the users that block it, are found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -1842,14 +2012,18 @@ Makes the user that owns the token comment on the post with the given id, or rep
 - `400`: `content` is missing or not valid, or `parent` is not an id.
 - `401`: the token is missing or invalid.
 - `403`: the post has its comments disabled, or the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no post with that id (or its artist is banned), or the `parent` comment is not found on the post.
+- `404`: the user making the request has not signed up yet, there is no post with that id (or its artist is banned), or the `parent` comment is not found on the post (or its author blocks the user making the request), or the artist of the post blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>List a post's comments — <code>GET /api/posts/:id/comments</code></h4></summary>
 
-Lists the comments on a post that reply to no other comment, oldest first, one page at a time. The same for everyone: the comments of banned users are left out, even for admins.
+Lists the comments on a post that reply to no other comment, oldest first, one page at a time. The comments of banned users are left out, even for admins. The comments of the users that block the user making the request are left out for it, and not counted, and the posts of the artists that block it are not found (see [Blocks](#blocks)).
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know who blocks the user making the request.
 
 ##### Parameters
 
@@ -1885,18 +2059,18 @@ Lists the comments on a post that reply to no other comment, oldest first, one p
 
 - `200`: the post was found. Returns one page of its comments, how many it has in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
-- `404`: there is no post with that id, or its artist is banned.
+- `404`: there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>Get a comment — <code>GET /api/comments/:id</code></h4></summary>
 
-The comment with the given id, the same for everyone. The comments of banned users, and those on the posts of banned artists, are only found by admins.
+The comment with the given id. The comments of banned users, and those on the posts of banned artists, are only found by admins. The comments of the users that block the user making the request are not found by it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin.
+- `Authorization: Bearer <token>` (optional): only read to know whether the user making the request is an admin, and whether the author blocks it.
 
 ##### Parameters
 
@@ -1924,14 +2098,18 @@ The comment with the given id, the same for everyone. The comments of banned use
 
 - `200`: the comment was found. Returns it.
 - `401`: the token sent is invalid.
-- `404`: there is no comment with that id, or its author or the artist of its post is banned and the user making the request is not an admin.
+- `404`: there is no comment with that id, or its author or the artist of its post is banned and the user making the request is not an admin, or its author blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>List a comment's replies — <code>GET /api/comments/:id/replies</code></h4></summary>
 
-Lists the replies to a comment, oldest first, one page at a time. The same for everyone: the replies of banned users are left out, even for admins.
+Lists the replies to a comment, oldest first, one page at a time. The replies of banned users are left out, even for admins. The replies of the users that block the user making the request are left out for it, and the comments of those users are not found (see [Blocks](#blocks)). `total` still counts every reply.
+
+##### Headers
+
+- `Authorization: Bearer <token>` (optional): only read to know who blocks the user making the request.
 
 ##### Parameters
 
@@ -1967,7 +2145,7 @@ Lists the replies to a comment, oldest first, one page at a time. The same for e
 
 - `200`: the comment was found. Returns one page of its replies, how many it has in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
-- `404`: there is no comment with that id, its author is banned, or the artist of its post is banned.
+- `404`: there is no comment with that id, its author is banned, or the artist of its post is banned, or its author blocks the user making the request.
 
 </details>
 
@@ -2000,7 +2178,7 @@ Users mark the dates they have been to, optionally rating them, and the dates th
 <details>
 <summary><h4>Check if I have been — <code>GET /api/dates/:id/been</code> 🔑</h4></summary>
 
-Whether the user that owns the token has been to the date with the given id, and its rating.
+Whether the user that owns the token has been to the date with the given id, and its rating. The dates of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -2026,14 +2204,14 @@ Whether the user that owns the token has been to the date with the given id, and
 - `200`: returns whether the user has been to the date, and its rating.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>Mark as been — <code>POST /api/dates/:id/been</code> 🔑</h4></summary>
 
-Marks that the user that owns the token has been to the date with the given id, optionally rating it.
+Marks that the user that owns the token has been to the date with the given id, optionally rating it. The dates of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -2060,7 +2238,7 @@ Marks that the user that owns the token has been to the date with the given id, 
 - `400`: `rating` is not an integer from 1 to 5, nor `null`.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 - `409`: the user already marked the date as been.
 
 </details>
@@ -2068,7 +2246,7 @@ Marks that the user that owns the token has been to the date with the given id, 
 <details>
 <summary><h4>Unmark as been — <code>DELETE /api/dates/:id/been</code> 🔑</h4></summary>
 
-Removes the been mark, and its rating, of the user that owns the token on the date with the given id.
+Removes the been mark, and its rating, of the user that owns the token on the date with the given id. The dates of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -2083,7 +2261,7 @@ Removes the been mark, and its rating, of the user that owns the token on the da
 - `204`: the mark was removed. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 - `409`: the user has not marked the date as been.
 
 </details>
@@ -2091,7 +2269,7 @@ Removes the been mark, and its rating, of the user that owns the token on the da
 <details>
 <summary><h4>Check if I want to go — <code>GET /api/dates/:id/wannago</code> 🔑</h4></summary>
 
-Whether the user that owns the token wants to go to the date with the given id.
+Whether the user that owns the token wants to go to the date with the given id. The dates of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -2116,14 +2294,14 @@ Whether the user that owns the token wants to go to the date with the given id.
 - `200`: returns whether the user wants to go to the date.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>Mark as wanna go — <code>POST /api/dates/:id/wannago</code> 🔑</h4></summary>
 
-Marks that the user that owns the token wants to go to the date with the given id.
+Marks that the user that owns the token wants to go to the date with the given id. The dates of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -2138,7 +2316,7 @@ Marks that the user that owns the token wants to go to the date with the given i
 - `204`: the date is now marked as wanna go. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 - `409`: the user already marked the date as wanna go.
 
 </details>
@@ -2146,7 +2324,7 @@ Marks that the user that owns the token wants to go to the date with the given i
 <details>
 <summary><h4>Unmark as wanna go — <code>DELETE /api/dates/:id/wannago</code> 🔑</h4></summary>
 
-Removes the wanna go mark of the user that owns the token on the date with the given id.
+Removes the wanna go mark of the user that owns the token on the date with the given id. The dates of the artists that block the user are not found (see [Blocks](#blocks)).
 
 ##### Headers
 
@@ -2161,7 +2339,7 @@ Removes the wanna go mark of the user that owns the token on the date with the g
 - `204`: the mark was removed. Returns nothing.
 - `401`: the token is missing or invalid.
 - `403`: the user making the request is banned.
-- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned.
+- `404`: the user making the request has not signed up yet, there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 - `409`: the user has not marked the date as wanna go.
 
 </details>
@@ -2169,11 +2347,11 @@ Removes the wanna go mark of the user that owns the token on the date with the g
 <details>
 <summary><h4>List a date's beens — <code>GET /api/dates/:id/beens</code></h4></summary>
 
-How many users have been to a date, and the average of their ratings. The artist of the post of the date also gets who they are and the rating each gave, sorted by username, one page at a time. Banned users are left out, and not counted nor averaged, even for admins. The dates of the posts of banned artists are not found, even by admins.
+How many users have been to a date, and the average of their ratings. The artist of the post of the date also gets who they are and the rating each gave, sorted by username, one page at a time. Banned users are left out, and not counted nor averaged, even for admins. The dates of the posts of banned artists are not found, even by admins. The dates of the artists that block the user making the request are not found by it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users.
+- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users, and read to know whether the artist blocks the user making the request.
 
 ##### Parameters
 
@@ -2219,18 +2397,18 @@ For anyone else, admins included:
 - `200`: the date was found. Returns how many users have been to it and their average rating, plus one page of them and the cursor of the next page if the user making the request is the artist of its post.
 - `400`: `limit` is not an integer, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
-- `404`: there is no date with that id, or the artist of its post is banned.
+- `404`: there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 
 </details>
 
 <details>
 <summary><h4>List a date's wanna gos — <code>GET /api/dates/:id/wannagos</code></h4></summary>
 
-How many users want to go to a date. The artist of the post of the date also gets who they are: their usernames, sorted, one page at a time. Banned users are left out, and not counted, even for admins. The dates of the posts of banned artists are not found, even by admins.
+How many users want to go to a date. The artist of the post of the date also gets who they are: their usernames, sorted, one page at a time. Banned users are left out, and not counted, even for admins. The dates of the posts of banned artists are not found, even by admins. The dates of the artists that block the user making the request are not found by it (see [Blocks](#blocks)).
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users.
+- `Authorization: Bearer <token>` (optional): needed by the artist of the post to get the list of users, and read to know whether the artist blocks the user making the request.
 
 ##### Parameters
 
@@ -2265,7 +2443,7 @@ For anyone else, admins included:
 - `200`: the date was found. Returns how many users want to go to it, plus one page of their usernames and the cursor of the next page if the user making the request is the artist of its post.
 - `400`: `limit` is not an integer, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
-- `404`: there is no date with that id, or the artist of its post is banned.
+- `404`: there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 
 </details>
 
@@ -2560,13 +2738,13 @@ Users, artists, posts and dates found together, by relevance, and the personaliz
 <details>
 <summary><h4>Search — <code>GET /api/search</code></h4></summary>
 
-Searches users, artists, posts and dates at once, one page at a time, the most relevant first. Users and artists are found by their username or name, and posts by their title or the names of their artists (the one that created them or those they mention). Dates are found by place: with `location` and `max_distance`, the upcoming dates (starting today or later) at venues that close are listed too, the closest first. Banned users and their content are left out, even for admins.
+Searches users, artists, posts and dates at once, one page at a time, the most relevant first. Users and artists are found by their username or name, and posts by their title or the names of their artists (the one that created them or those they mention). Dates are found by place: with `location` and `max_distance`, the upcoming dates (starting today or later) at venues that close are listed too, the closest first. Banned users and their content are left out, even for admins. The posts and dates of the artists in a block with the user making the request, in either direction, are left out for it, and the users that block it are shown as not found, as type `user` (see [Blocks](#blocks)).
 
 What comes first: how well the text matches (the whole username, name or title, then those that start with it or have a word that does, then those that only contain it), then what the user making the request follows (artists, and their posts and dates), likes (posts) or wants to go to (dates), and then the most followed artists and the most liked posts.
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): only read to rank first what the user making the request follows, likes or wants to go to, and to know whether it likes each post.
+- `Authorization: Bearer <token>` (optional): only read to rank first what the user making the request follows, likes or wants to go to, to know whether it likes each post, and to know who it is in a block with.
 
 ##### Parameters
 
@@ -2647,7 +2825,7 @@ Each result has a `type` and the thing found, as the other endpoints show it. `u
 <details>
 <summary><h4>Feed — <code>GET /api/feed</code></h4></summary>
 
-Posts with upcoming concerts for the user making the request, drawn at random but weighted by what it likes. Each request draws again, so the feed is not paginated: send the ids of the posts already shown in `seen` and they are left out. The posts of banned artists and the user's own posts are left out too.
+Posts with upcoming concerts for the user making the request, drawn at random but weighted by what it likes. Each request draws again, so the feed is not paginated: send the ids of the posts already shown in `seen` and they are left out. The posts of banned artists and the user's own posts are left out too. So are the posts of the artists in a block with the user, in either direction (see [Blocks](#blocks)).
 
 How each post is weighted: every post scores 2, plus the weight the user gives to its genre (see below), plus 25 for each artist the user follows among the artist that created it and those it mentions. A post with twice the score is twice as likely to come first. Without a token every post scores the same, so the feed is random.
 
@@ -2655,7 +2833,7 @@ The weights of the genres of a user always sum 100. At sign up its 3 favorite ge
 
 ##### Headers
 
-- `Authorization: Bearer <token>` (optional): to weight the posts by what the user likes and follows, and to know whether it likes each post.
+- `Authorization: Bearer <token>` (optional): to weight the posts by what the user likes and follows, to know whether it likes each post, and to leave out the artists in a block with it.
 
 ##### Parameters
 

@@ -74,9 +74,10 @@ export default function Page() {
     const forYou = useForYouPosts(filters !== null && !filtering, useLoggedUsername());
     const searchResults = useFeedPosts(filtering ? toPostsQuery(filters) : null);
     const posts = filtering ? searchResults : forYou.posts;
-    // Posts deleted from here, hidden without loading the feed again
+    // Posts deleted from here, and artists blocked from here, hidden without loading the feed again
     const [deleted, setDeleted] = useState<number[]>([]);
-    const shown = posts?.filter((post) => !deleted.includes(post.id));
+    const [blocked, setBlocked] = useState<string[]>([]);
+    const shown = posts?.filter((post) => !deleted.includes(post.id) && !blocked.includes(post.owner));
     const [editingFilters, setEditingFilters] = useState(false);
     const loadsMore = !filtering && !forYou.done && !forYou.error;
     const end = useNearEnd(forYou.loadMore, loadsMore, [forYou.loadMore, shown?.length]);
@@ -125,6 +126,7 @@ export default function Page() {
                         owner: post.owner,
                         viewer: profile?.username === post.owner ? "owner" : profile ? "user" : "guest",
                         onDeleted: () => setDeleted((ids) => [...ids, post.id]),
+                        onBlocked: () => setBlocked((owners) => [...owners, post.owner]),
                     }}
                 />)}
                 {!filtering && forYou.loadingMore && <PostSkeletons count={MORE_SKELETONS} />}

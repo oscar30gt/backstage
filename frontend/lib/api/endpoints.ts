@@ -187,6 +187,28 @@ export class API {
         return request<T.ListMyFollowersResponse>("GET", "/artists/me/followers", { auth: "required", query });
     }
 
+    // ---- Blocks ----
+
+    /** `GET /api/users/me/blocked` 🔑: one page of the users the logged user blocks, sorted by username. */
+    static listMyBlocked(query: T.ListMyBlockedQuery = {}) {
+        return request<T.ListMyBlockedResponse>("GET", "/users/me/blocked", { auth: "required", query });
+    }
+
+    /** `GET /api/users/:username/block` 🔑: whether the logged user blocks a user. */
+    static checkBlock(username: string) {
+        return request<T.CheckBlockResponse>("GET", `/users/${param(username)}/block`, { auth: "required" });
+    }
+
+    /** `POST /api/users/:username/block` 🔑: makes the logged user block a user. */
+    static blockUser(username: string) {
+        return request<void>("POST", `/users/${param(username)}/block`, { auth: "required" });
+    }
+
+    /** `DELETE /api/users/:username/block` 🔑: makes the logged user unblock a user. */
+    static unblockUser(username: string) {
+        return request<void>("DELETE", `/users/${param(username)}/block`, { auth: "required" });
+    }
+
     // ---- Posts ----
 
     /** `GET /api/posts`: one page of posts, newest first. */
@@ -213,7 +235,7 @@ export class API {
 
     /** `GET /api/dates`: one page of the dates of every post, by start time. */
     static listDates(query: T.ListDatesQuery = {}) {
-        return request<T.ListDatesResponse>("GET", "/dates", { query });
+        return request<T.ListDatesResponse>("GET", "/dates", { auth: "optional", query });
     }
 
     /** `GET /api/dates/:id`: a date. */
@@ -223,7 +245,7 @@ export class API {
 
     /** `GET /api/posts/:id/dates`: one page of the dates of a post, by start time. */
     static listPostDates(postId: number, query: T.ListPostDatesQuery = {}) {
-        return request<T.ListPostDatesResponse>("GET", `/posts/${param(postId)}/dates`, { query });
+        return request<T.ListPostDatesResponse>("GET", `/posts/${param(postId)}/dates`, { auth: "optional", query });
     }
 
     // ---- Likes ----
@@ -267,7 +289,7 @@ export class API {
 
     /** `GET /api/posts/:id/comments`: one page of the comments on a post that reply to none, oldest first. */
     static listPostComments(postId: number, query: T.ListPostCommentsQuery = {}) {
-        return request<T.ListPostCommentsResponse>("GET", `/posts/${param(postId)}/comments`, { query });
+        return request<T.ListPostCommentsResponse>("GET", `/posts/${param(postId)}/comments`, { auth: "optional", query });
     }
 
     /** `GET /api/comments/:id`: a comment. */
@@ -277,7 +299,7 @@ export class API {
 
     /** `GET /api/comments/:id/replies`: one page of the replies to a comment, oldest first. */
     static listReplies(commentId: number, query: T.ListRepliesQuery = {}) {
-        return request<T.ListRepliesResponse>("GET", `/comments/${param(commentId)}/replies`, { query });
+        return request<T.ListRepliesResponse>("GET", `/comments/${param(commentId)}/replies`, { auth: "optional", query });
     }
 
     /** `DELETE /api/comments/:id` 🔑: deletes a comment and its replies. Its author, the post's artist or an admin. */

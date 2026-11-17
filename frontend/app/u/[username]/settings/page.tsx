@@ -15,7 +15,7 @@ import { AccessibilitySettings } from "./_components/AccessibilitySettings";
 import { AccountSettings } from "./_components/account-settings/AccountSettings";
 import { AppearanceSettings } from "./_components/AppearanceSettings";
 import { ArtistProfileSettings } from "./_components/artist-profile-settings/ArtistProfileSettings";
-import { BlockedUsersSettings } from "./_components/BlockedUsersSettings";
+import { BlockedUsersSettings } from "./_components/blocked-users-settings/BlockedUsersSettings";
 import { ControlPanelSettings } from "./_components/ControlPanelSettings";
 import { HelpSettings } from "./_components/HelpSettings";
 import { LinkedAccountsSettings } from "./_components/LinkedAccountsSettings";

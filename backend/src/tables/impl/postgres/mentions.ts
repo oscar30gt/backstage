@@ -14,6 +14,8 @@ export class PgMentionDAO implements MentionDAO {
                  INSERT INTO mentions (post, artist)
                  SELECT $1, artists.username FROM artists
                  WHERE artists.username = ANY($2) AND ${userNotBanned("artists.username")}
+                   AND NOT EXISTS (SELECT 1 FROM blocked b JOIN posts p ON p.owner = b.blocked
+                                   WHERE p.id = $1 AND b.username = artists.username)
                  ON CONFLICT DO NOTHING
                  RETURNING artist
              )

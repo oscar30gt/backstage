@@ -41,6 +41,8 @@ Genres are not free text: `posts.genre`, `artists.genres` (as `genre[]`) and `ge
 
 The recommendations live in the database too: `genre_affinity` keeps one weight per user and genre, always summing 100 for each user, created at sign up from its 3 favorite genres. The triggers of `likes`, `wanna_go` and `been` (`on_like_change`, `on_wanna_go_change` and `on_been_change`, in `genre_affinity.sql`) raise the genre of the post by 1, 2 or 3 when one is added and lower it the same when it is removed, through `adjust_genre_affinity`, which scales the weights back to 100. No code outside the database changes them.
 
+Blocks are rows of `blocked` (`username` blocks `blocked`). They are not enforced by the database: the DAOs of the backend hide the content of the users in a block in the same queries that read it (`notBlockedBy` and `notBlockedEither`, in `backend/src/utils/moderation.ts`).
+
 1. Stay as `postgres` and choose the schema: `SET search_path TO <schema>, extensions;`.
 2. Run `ddl.sql`.
 3. Run `genre_affinity.sql`: the functions and triggers of the recommendations.
@@ -51,6 +53,8 @@ The recommendations live in the database too: `genre_affinity` keeps one weight 
 Pictures (profile pictures, post banners...) live in Supabase Storage, not in the schemas: one public `images` bucket, with a folder per user named after its auth id. Anyone can list them; only the owner can change its folder.
 
 Run `storage.sql` once, as `postgres`. It creates the bucket and its policies.
+
+The picture of the users shown as not found (the users that block whoever asks, see the Blocks section of the [API Reference](../backend/API_REFERENCE.md#blocks)) is `user-not-found.webp`, at the root of the bucket. Upload it by hand, once per project.
 
 ## Starting again
 

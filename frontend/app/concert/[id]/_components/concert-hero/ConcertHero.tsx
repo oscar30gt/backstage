@@ -2,12 +2,14 @@
 
 import "./concertHero.css";
 
-import { Flag01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { Flag01Icon, UnavailableIcon, UserIcon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 
 import { Header, HeaderLogo, HeaderMenu, HeaderSpacer } from "@/components/layout";
 import { Menu } from "@/components/menu";
 import { Typography } from "@/components/typography";
+import { useBlock } from "@/hooks/useBlock";
+import { useLoggedUsername } from "@/hooks/useLoggedUser";
 import { useReport } from "@/hooks/useReport";
 import { API } from "@/lib/api/endpoints";
 
@@ -34,7 +36,7 @@ export interface ConcertHeroProps {
 
 /**
  * Top of a concert: its picture fading into the page, the header over it (with a menu to go to
- * the artist or report the concert, see `useReport`), and the title.
+ * the artist, block it when logged in, see `useBlock`, or report the concert, see `useReport`), and the title.
  *
  * @example
  * <ConcertHero concert={concert} />
@@ -42,6 +44,8 @@ export interface ConcertHeroProps {
 export function ConcertHero({ concert }: ConcertHeroProps) {
 
     const router = useRouter();
+    const me = useLoggedUsername();
+    const blocking = useBlock(concert.artistUsername);
     const report = useReport({ noun: "concert", send: (reason) => API.reportDate(concert.id, { reason }), reasons: REPORT_REASONS });
 
     return (
@@ -57,6 +61,9 @@ export function ConcertHero({ concert }: ConcertHeroProps) {
                     <HeaderSpacer />
                     <HeaderMenu label="More options">
                         <Menu.Item icon={UserIcon} onSelect={() => router.push(`/u/${concert.artistUsername}`)}>{`View ${concert.artistName}'s Profile`}</Menu.Item>
+                        {me && me !== concert.artistUsername && <Menu.Item icon={UnavailableIcon} onSelect={blocking.block}>
+                            {`Block @${concert.artistUsername}`}
+                        </Menu.Item>}
                         <Menu.Item icon={Flag01Icon} onSelect={report.open}>Report Concert</Menu.Item>
                     </HeaderMenu>
                 </Header>
@@ -67,6 +74,7 @@ export function ConcertHero({ concert }: ConcertHeroProps) {
                 </div>
             </div>
 
+            {blocking.dialog}
             {report.dialog}
         </>
     );

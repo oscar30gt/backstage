@@ -16,7 +16,7 @@ commentsRouter.route("/:id")
     .delete(requireAuth, id.DELETE);
 
 commentsRouter.route("/:id/replies")
-    .get(replies.GET);
+    .get(optionalAuth, replies.GET);
 
 commentsRouter.route("/:id/report")
     .post(requireAuth, report.POST);
