@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
         "172.*.*.*"
     ],
     experimental: {
+        agentUpgrade: "security",
         // Thousands of icons behind one index: only the ones imported get loaded
         optimizePackageImports: ["@hugeicons/core-free-icons"],
     },
