@@ -5,7 +5,6 @@ import {
     MicVocalIcon,
     PaintBrush01Icon,
     Shield01Icon,
-    TestTube01Icon,
     UniversalAccessCircleIcon,
     UserIcon,
     UserSettings01Icon,
@@ -76,7 +75,6 @@ export function SettingsHome({ error, isAdmin, isArtist }: SettingsHomeProps) {
                 {isArtist && <NavigationLink to="artist-profile" icon={MicVocalIcon} chevron={false}>Artist Profile</NavigationLink>}
                 {isArtist && <NavigationLink to="metrics" icon={ChartLineData01Icon} chevron={false}>Metrics</NavigationLink>}
                 <NavigationLink to="help" icon={InformationCircleIcon} chevron={false}>Help</NavigationLink>
-                <NavigationLink to="test" icon={TestTube01Icon} chevron={false}>Test</NavigationLink>
                 <ListItem icon={Logout01Icon} destructive onClick={() => setLoggingOut(true)}>Log Out</ListItem>
             </nav>
         </>
