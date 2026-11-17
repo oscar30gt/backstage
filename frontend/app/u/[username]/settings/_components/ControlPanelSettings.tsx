@@ -13,9 +13,9 @@ export function ControlPanelSettings() {
     return (
         <div className="settings-page">
             <nav>
-                <NavigationLink to="reports" icon={Flag01Icon} chevron={false}>Reports</NavigationLink>
-                <NavigationLink to="artist-requests" icon={MicVocalIcon} chevron={false}>Artist Requests</NavigationLink>
-                <NavigationLink to="users" icon={UserMultipleIcon} chevron={false}>Users</NavigationLink>
+                <NavigationLink to="reports" icon={Flag01Icon}>Reports</NavigationLink>
+                <NavigationLink to="artist-requests" icon={MicVocalIcon}>Artist Requests</NavigationLink>
+                <NavigationLink to="users" icon={UserMultipleIcon}>Users</NavigationLink>
             </nav>
         </div>
     );
