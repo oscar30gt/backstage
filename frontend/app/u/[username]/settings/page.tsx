@@ -11,14 +11,12 @@ import { errorMessage } from "@/lib/errors";
 import { Authentication } from "@/lib/supabase/authentication";
 
 import { useOwnerOnly } from "../_hooks/useOwnerOnly";
-import { AccessibilitySettings } from "./_components/AccessibilitySettings";
 import { AccountSettings } from "./_components/account-settings/AccountSettings";
-import { AppearanceSettings } from "./_components/AppearanceSettings";
 import { ArtistProfileSettings } from "./_components/artist-profile-settings/ArtistProfileSettings";
 import { ArtistRequestsSettings } from "./_components/ArtistRequestsSettings";
 import { BlockedUsersSettings } from "./_components/blocked-users-settings/BlockedUsersSettings";
 import { ControlPanelSettings } from "./_components/ControlPanelSettings";
-import { HelpSettings } from "./_components/HelpSettings";
+import { HelpSettings } from "./_components/help-settings/HelpSettings";
 import { LinkedAccountsSettings } from "./_components/LinkedAccountsSettings";
 import { MetricsSettings } from "./_components/MetricsSettings";
 import { PasswordSettings } from "./_components/PasswordSettings";
@@ -78,8 +76,6 @@ export default function Page() {
                 "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsSettings /> },
                 privacy: { title: "Privacy and Security", content: <PrivacySettings /> },
                 "blocked-users": { title: "Blocked Users", content: <BlockedUsersSettings /> },
-                accessibility: { title: "Accessibility", content: <AccessibilitySettings /> },
-                appearance: { title: "Appearance", content: <AppearanceSettings /> },
                 ...isAdmin && {
                     "control-panel": { title: "Control Panel", content: <ControlPanelSettings /> },
                     reports: { title: "Reports", content: <ReportsSettings /> },

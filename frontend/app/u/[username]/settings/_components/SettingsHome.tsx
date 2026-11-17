@@ -3,9 +3,7 @@ import {
     InformationCircleIcon,
     Logout01Icon,
     MicVocalIcon,
-    PaintBrush01Icon,
     Shield01Icon,
-    UniversalAccessCircleIcon,
     UserIcon,
     UserSettings01Icon,
 } from "@hugeicons/core-free-icons";
@@ -69,8 +67,6 @@ export function SettingsHome({ error, isAdmin, isArtist }: SettingsHomeProps) {
             <nav>
                 <NavigationLink to="account" icon={UserIcon} chevron={false}>Account</NavigationLink>
                 <NavigationLink to="privacy" icon={Shield01Icon} chevron={false}>Privacy and Security</NavigationLink>
-                <NavigationLink to="accessibility" icon={UniversalAccessCircleIcon} chevron={false}>Accessibility</NavigationLink>
-                <NavigationLink to="appearance" icon={PaintBrush01Icon} chevron={false}>Appearance</NavigationLink>
                 {isAdmin && <NavigationLink to="control-panel" icon={UserSettings01Icon} chevron={false}>Control Panel</NavigationLink>}
                 {isArtist && <NavigationLink to="artist-profile" icon={MicVocalIcon} chevron={false}>Artist Profile</NavigationLink>}
                 {isArtist && <NavigationLink to="metrics" icon={ChartLineData01Icon} chevron={false}>Metrics</NavigationLink>}
