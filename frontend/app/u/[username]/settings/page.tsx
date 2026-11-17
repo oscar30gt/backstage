@@ -44,8 +44,10 @@ export default function Page() {
     const admin = useIsAdmin();
     const artist = useIsArtist();
     const [error, setError] = useState("");
+    const [passwordError, setPasswordError] = useState("");
 
-    // Coming back from linking Google or Spotify, or from an email change link.
+    // Coming back from linking Google or Spotify, from confirming it's them with one of them
+    // (to the Password page, which shows its errors), or from an email change link.
     // Only once per page load, even if React runs the effect twice (Strict Mode)
     const [finished, setFinished] = useState(false);
     const started = useRef(false);
@@ -53,8 +55,10 @@ export default function Page() {
         if (started.current) return;
         started.current = true;
 
+        const page = new URLSearchParams(window.location.search).get("page") ?? "";
+        const show = page.split("/").at(-1) === "set-password" ? setPasswordError : setError;
         Authentication.finishExternalLogIn()
-            .catch((e) => setError(errorMessage(e)))
+            .catch((e) => show(errorMessage(e)))
             .finally(() => setFinished(true));
     }, []);
 
@@ -72,7 +76,7 @@ export default function Page() {
             <NavigationView root="settings" exitHref={`/u/${username}`} pages={{
                 settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={!!admin} isArtist={!!artist} /> },
                 account: { title: "Account", content: <AccountSettings /> },
-                "set-password": { title: "Set Password", content: <PasswordSettings /> },
+                "set-password": { title: "Set Password", content: <PasswordSettings returnError={passwordError} /> },
                 "linked-accounts": { title: "Linked Accounts", content: <LinkedAccountsSettings /> },
                 privacy: { title: "Privacy and Security", content: <PrivacySettings /> },
                 "blocked-users": { title: "Blocked Users", content: <BlockedUsersSettings /> },

@@ -26,6 +26,24 @@ export type LoginMethod =
     };
 
 /**
+ * A way for the user of the session to confirm it's them, see `Authentication.reauthenticate`:
+ * the current password, or an external account linked to theirs.
+ */
+export type ReauthMethod =
+    {
+
+        /** Confirm with the password of the account. */
+        provider: "password";
+
+        /** Current password of the account. */
+        password: string;
+    } | {
+
+        /** External account linked to theirs to confirm with. */
+        provider: OAuthProvider;
+    };
+
+/**
  * Options for methods that may send the user to another page and back (provider, email link).
  */
 export interface RedirectOptions {
@@ -202,6 +220,66 @@ const defaultRedirect = () => `${window.location.origin}${window.location.pathna
 /** Query parameters a provider or confirmation link adds when sending the user back. */
 const PROVIDER_PARAMS = ["code", "error", "error_code", "error_description"];
 
+/** Names shown in messages about each external account. */
+const PROVIDER_NAMES: Record<OAuthProvider, string> = { google: "Google", spotify: "Spotify" };
+
+/** Where `Authentication.reauthenticate` keeps who confirmed it's them, and when. */
+const REAUTHENTICATED_KEY = "backstage-reauthenticated";
+
+/** Who confirmed it's them, and when (the browser's clock, the only one it's compared with). */
+interface Reauthenticated {
+    userId: string;
+    at: number;
+}
+
+/**
+ * Where `Authentication.reauthenticate` keeps the session it started from while the browser is
+ * on the provider's page, to check it's the same account when coming back and put it back if not.
+ */
+const REAUTHENTICATING_KEY = "backstage-reauthenticating";
+
+/** Session a confirmation with an external account started from. */
+interface Reauthenticating {
+    provider: OAuthProvider;
+    userId: string;
+    accessToken: string;
+    refreshToken: string;
+}
+
+/** Value saved under `key` for this tab (sessionStorage), `null` if none or storage isn't available. */
+function readTabValue<T>(key: string): T | null {
+    try {
+        const value = sessionStorage.getItem(key);
+        return value ? JSON.parse(value) as T : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Saves `value` under `key` for this tab, or removes it with `null`. Skipped if storage isn't available. */
+function writeTabValue(key: string, value: unknown) {
+    try {
+        if (value === null) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, JSON.stringify(value));
+    } catch { }
+}
+
+/** Remembers that `userId` just confirmed it's them, in this tab. */
+function markReauthenticated(userId: string) {
+    writeTabValue(REAUTHENTICATED_KEY, { userId, at: Date.now() } satisfies Reauthenticated);
+}
+
+/** Whether `userId` confirmed it's them less than `Authentication.REAUTHENTICATION_MS` ago, in this tab. */
+function reauthenticatedAs(userId: string) {
+    const confirmed = readTabValue<Reauthenticated>(REAUTHENTICATED_KEY);
+    return confirmed?.userId === userId && Date.now() - confirmed.at < Authentication.REAUTHENTICATION_MS;
+}
+
+/** Throws unless `userId` confirmed it's them recently, see `Authentication.reauthenticate`. */
+function requireReauthentication(userId: string) {
+    if (!reauthenticatedAs(userId)) throw new AuthenticationError("Confirm it's you first", "reauthentication_needed");
+}
+
 /** Removes the provider's parameters from the URL, without reloading the page. */
 function clearProviderParams() {
     const url = new URL(window.location.href);
@@ -213,8 +291,8 @@ function clearProviderParams() {
 
 /**
  * Everything the app needs from authentication, so pages never talk to the provider
- * (currently Supabase Auth) directly. Static only: it keeps no state, the session lives
- * in the browser's storage.
+ * (currently Supabase Auth) directly. Static only: it keeps no state, the session (and whether
+ * the user just confirmed it's them) lives in the browser's storage.
  *
  * Browser only.
  */
@@ -222,6 +300,9 @@ export class Authentication {
 
     /** Shortest password allowed, matches the Supabase Auth default. */
     static readonly MIN_PASSWORD_LENGTH = 6;
+
+    /** How long confirming it's them lets the user change the password, see `reauthenticate`. */
+    static readonly REAUTHENTICATION_MS = 5 * 60_000;
 
     private constructor() { }
 
@@ -245,6 +326,8 @@ export class Authentication {
             return toAuthUser(data.user);
         }
 
+        // A normal log in: coming back mustn't be checked against an old confirmation
+        writeTabValue(REAUTHENTICATING_KEY, null);
         // Saves what's needed to finish later and sends the browser to the provider
         const { error } = await client.auth.signInWithOAuth({
             provider: method.provider,
@@ -259,11 +342,13 @@ export class Authentication {
 
     /**
      * Completes a log in that went through another page: an external provider (`logIn`,
-     * `addLoginMethod`) or an email link (`signUp`, `updateCredentials`).
+     * `addLoginMethod`, `reauthenticate`) or an email link (`signUp`, `updateCredentials`).
      * Call it when the `redirectTo` page loads: it does nothing if the page wasn't opened that way.
      * It cleans its parameters from the URL.
      * @returns the logged user, or `null` if not coming back from a provider or link.
-     * @throws {AuthenticationError} if the user cancelled or the provider failed.
+     * @throws {AuthenticationError} if the user cancelled or the provider failed, or a
+     * confirmation (`reauthenticate`) came back with another account (code `"wrong_account"`):
+     * the session it started from is put back.
      */
     static async finishExternalLogIn(): Promise<AuthUser | null> {
         // Read and clean the URL right away, so calling it twice (e.g. React Strict Mode)
@@ -273,6 +358,9 @@ export class Authentication {
         const code = params.get("code");
         if (!failure && !code) return null;
         clearProviderParams();
+        // Taken now, so it doesn't linger if this fails
+        const reauthenticating = readTabValue<Reauthenticating>(REAUTHENTICATING_KEY);
+        writeTabValue(REAUTHENTICATING_KEY, null);
 
         if (failure) {
             // error_code is the specific one (e.g. email_exists), error the OAuth one (e.g. access_denied)
@@ -284,7 +372,24 @@ export class Authentication {
         // Trades the one-time code for a session, which is then kept in the browser's storage
         const { data, error } = await client.auth.exchangeCodeForSession(code);
         check(error);
-        return toAuthUser(data.user);
+        const user = toAuthUser(data.user);
+        if (!reauthenticating) return user;
+
+        if (user.id !== reauthenticating.userId) {
+            // Another account was picked on the provider's page: back to the one that asked
+            const { error: restoreError } = await client.auth.setSession({
+                access_token: reauthenticating.accessToken,
+                refresh_token: reauthenticating.refreshToken,
+            });
+            if (restoreError) {
+                await client.auth.signOut({ scope: "local" });
+                throw new AuthenticationError("Your session expired, log in again");
+            }
+            const name = PROVIDER_NAMES[reauthenticating.provider];
+            throw new AuthenticationError(`That ${name} account isn't linked to yours`, "wrong_account");
+        }
+        markReauthenticated(user.id);
+        return user;
     }
 
     /**
@@ -339,15 +444,75 @@ export class Authentication {
     }
 
     /**
+     * Whether `user` confirmed it's them in this tab less than `REAUTHENTICATION_MS` ago, so
+     * they can set a password. See `reauthenticate`. Reads the browser's storage (no request).
+     */
+    static isReauthenticated(user: AuthUser): boolean {
+        return reauthenticatedAs(user.id);
+    }
+
+    /**
+     * Makes the user of the session confirm it's them, as setting a password requires
+     * (`updateCredentials`, `addLoginMethod`). It counts for `REAUTHENTICATION_MS`, in this tab.
+     * - Password: checks it against the account's email. The session is renewed, same user.
+     * - External account: the browser leaves for the provider's page, like `logIn`, and comes
+     *   back to `redirectTo`, where `finishExternalLogIn` completes it. If another account is
+     *   picked there, the session is put back as it was and it fails. Supabase creates an
+     *   account for an unknown one, which is left as it is (see `logIn`).
+     * @returns whether it's confirmed already: `false` when redirecting to an external account.
+     * @throws {AuthenticationError} if nobody is logged in, the password is wrong, or the provider fails.
+     */
+    static async reauthenticate(method: ReauthMethod, options: RedirectOptions = {}): Promise<boolean> {
+        const client = Supabase.client;
+        const session = await Supabase.loadSession();
+        if (!session) throw new AuthenticationError("You're not logged in");
+        const userId = session.user.id;
+
+        if (method.provider === "password") {
+            const email = session.user.email;
+            if (!email) throw new AuthenticationError("This account has no password yet");
+            const { error } = await client.auth.signInWithPassword({ email, password: method.password });
+            // The email isn't typed here, so the usual "Wrong email or password" doesn't fit
+            if (error?.code === "invalid_credentials") throw new AuthenticationError("Wrong password", error.code);
+            check(error);
+            markReauthenticated(userId);
+            return true;
+        }
+
+        writeTabValue(REAUTHENTICATING_KEY, {
+            provider: method.provider,
+            userId,
+            accessToken: session.access_token,
+            refreshToken: session.refresh_token,
+        } satisfies Reauthenticating);
+        const { error } = await client.auth.signInWithOAuth({
+            provider: method.provider,
+            options: {
+                redirectTo: options.redirectTo ?? defaultRedirect(),
+                queryParams: oauthQueryParams(method.provider),
+            },
+        });
+        if (error) writeTabValue(REAUTHENTICATING_KEY, null);
+        check(error);
+        return false;
+    }
+
+    /**
      * Adds another way to log in to the current account:
      * - External account: links it, going through the provider's page like `logIn`.
      *   Requires "manual linking" to be enabled in the Supabase Auth settings.
-     * - Email and password: sets them on the account. A new email must be confirmed before it's used.
-     * @throws {AuthenticationError} if nobody is logged in, or the account is already linked elsewhere.
+     * - Email and password: sets them on the account. A new email must be confirmed before it's
+     *   used. The user must have confirmed it's them first, see `reauthenticate`.
+     * @throws {AuthenticationError} if nobody is logged in, the account is already linked
+     * elsewhere, or a password is set without confirming it's them (`"reauthentication_needed"`).
      */
     static async addLoginMethod(method: LoginMethod, options: RedirectOptions = {}): Promise<void> {
         const client = Supabase.client;
         if (method.provider === "password") {
+            const session = await Supabase.loadSession();
+            if (!session) throw new AuthenticationError("You're not logged in");
+            requireReauthentication(session.user.id);
+
             const { error } = await client.auth.updateUser({
                 email: method.email,
                 password: method.password,
@@ -356,6 +521,8 @@ export class Authentication {
             return;
         }
 
+        // Linking: coming back mustn't be checked against an old confirmation
+        writeTabValue(REAUTHENTICATING_KEY, null);
         const { error } = await client.auth.linkIdentity({
             provider: method.provider,
             options: {
@@ -370,12 +537,16 @@ export class Authentication {
      * Changes the email and/or password of the current account. Setting a password on an
      * account created with Google or Spotify lets it log in with email and password too.
      * A new email is only used once confirmed from the link sent to it, which leads to `redirectTo`.
-     * @throws {AuthenticationError} if nobody is logged in, the email is taken, the password too weak, etc.
+     * A new password needs the user to have confirmed it's them first, see `reauthenticate`.
+     * @throws {AuthenticationError} if nobody is logged in, the email is taken, the password too
+     * weak, a password is set without confirming it's them (`"reauthentication_needed"`), etc.
      */
     static async updateCredentials(changes: CredentialChanges, options: RedirectOptions = {}): Promise<UpdateCredentialsResult> {
         const client = Supabase.client;
         // A clear message when there's no session, instead of the provider's
-        if (!await Supabase.loadSession()) throw new AuthenticationError("You're not logged in");
+        const session = await Supabase.loadSession();
+        if (!session) throw new AuthenticationError("You're not logged in");
+        if (changes.password !== undefined) requireReauthentication(session.user.id);
 
         const { data, error } = await client.auth.updateUser(
             { email: changes.email, password: changes.password },
@@ -392,5 +563,7 @@ export class Authentication {
         // "local": only this device, other sessions of the same account stay open
         const { error } = await client.auth.signOut({ scope: "local" });
         check(error);
+        writeTabValue(REAUTHENTICATED_KEY, null);
+        writeTabValue(REAUTHENTICATING_KEY, null);
     }
 }
