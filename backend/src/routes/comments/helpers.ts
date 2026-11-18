@@ -21,6 +21,7 @@ export type CommentRes = {
     parent: number | null;
     creationDate: Date;
     replies: number;
+    authorIsArtist: boolean;
 };
 
 /**
@@ -30,6 +31,7 @@ export function toCommentRes(comment: Omit<CommentDetails, "postOwner">): Commen
     return {
         id: comment.id, content: comment.content, author: comment.author, post: comment.post,
         parent: comment.parent, creationDate: comment.creationDate, replies: comment.replies,
+        authorIsArtist: comment.authorIsArtist,
     };
 }
 

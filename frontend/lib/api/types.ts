@@ -319,6 +319,11 @@ export type CommentRes = {
      * Number of replies, listed by `API.listReplies`.
      */
     replies: number;
+
+    /**
+     * Whether who wrote it is an artist.
+     */
+    authorIsArtist: boolean;
 };
 
 /** Kinds of things users can report. */

@@ -14,7 +14,7 @@ import { Typography } from "@/components/typography";
 import { type CommentRes, type UserRes } from "@/lib/api/types";
 import { Format } from "@/lib/format";
 
-import artistBadge from "../../assets/artist-badge.png";
+import artistBadge from "../../assets/artist-badge.svg";
 
 /**
  * Props for the `Comment` component.
@@ -33,7 +33,7 @@ export interface CommentProps {
     author: UserRes | null | undefined;
 
     /**
-     * Shows the artist badge next to the name, e.g. on the comments of the post's own artist.
+     * Shows the artist badge next to the name, e.g. on the comments of artists.
      */
     artist?: boolean;
 

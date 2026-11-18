@@ -1992,12 +1992,13 @@ Makes the user that owns the token comment on the post with the given id, or rep
 		"post": 7,
 		"parent": null, // or the id of the comment it replies to
 		"creationDate": "2024-07-29T18:42:10.000Z",
-		"replies": 0
+		"replies": 0,
+		"authorIsArtist": false
 	}
 }
 ```
 
-`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`. `authorIsArtist` is whether its author is an artist.
 
 ##### Response codes
 
@@ -2036,7 +2037,8 @@ Lists the comments on a post that reply to no other comment, oldest first, one p
 			"post": 7,
 			"parent": null, // or the id of the comment it replies to
 			"creationDate": "2024-07-29T18:42:10.000Z",
-			"replies": 3
+			"replies": 3,
+			"authorIsArtist": false
 		}
 	],
 	"total": 27,
@@ -2044,7 +2046,7 @@ Lists the comments on a post that reply to no other comment, oldest first, one p
 }
 ```
 
-`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`. `authorIsArtist` is whether its author is an artist.
 
 `total` is the number of comments on the post that reply to no other, counting every page. `nextCursor` is the id of the last comment of the page, or `null` on the last page.
 
@@ -2080,12 +2082,13 @@ The comment with the given id. The comments of banned users, and those on the po
 		"post": 7,
 		"parent": null, // or the id of the comment it replies to
 		"creationDate": "2024-07-29T18:42:10.000Z",
-		"replies": 3
+		"replies": 3,
+		"authorIsArtist": false
 	}
 }
 ```
 
-`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`. `authorIsArtist` is whether its author is an artist.
 
 ##### Response codes
 
@@ -2122,7 +2125,8 @@ Lists the replies to a comment, oldest first, one page at a time. The replies of
 			"post": 7,
 			"parent": 123, // or null if it replies to none
 			"creationDate": "2024-07-29T19:05:47.000Z",
-			"replies": 0
+			"replies": 0,
+			"authorIsArtist": false
 		}
 	],
 	"total": 3,
@@ -2130,7 +2134,7 @@ Lists the replies to a comment, oldest first, one page at a time. The replies of
 }
 ```
 
-`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`.
+`author` is the username of the user who wrote the comment, `post` the id of the commented post, and `parent` the id of the comment it replies to, or `null`. `creationDate` is when it was written. `replies` is the number of replies to it (those of banned users are not counted), listed by `GET /api/comments/:id/replies`. `authorIsArtist` is whether its author is an artist.
 
 `total` is the number of replies to the comment, counting every page. `nextCursor` is the id of the last reply of the page, or `null` on the last page.
 
@@ -2190,7 +2194,8 @@ Lists the comments written by the user that owns the token, replies included, ol
 			"post": 7,
 			"parent": null, // or the id of the comment it replies to
 			"creationDate": "2024-05-20T12:31:09.000Z",
-			"replies": 2
+			"replies": 2,
+			"authorIsArtist": false
 		}
 	],
 	"total": 14,

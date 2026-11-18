@@ -45,9 +45,19 @@ export type CommentVO = {
 export type NewComment = Omit<CommentVO, "id" | "creationDate">;
 
 /**
- * A comment with the number of its replies and the owner of its post, read in the same query.
+ * A comment with whether its author is an artist, read in the same query.
  */
-export type CommentDetails = CommentVO & {
+export type AuthoredComment = CommentVO & {
+
+    /** Whether the comment's author is an artist */
+    authorIsArtist: boolean;
+}
+
+/**
+ * A comment with the number of its replies, whether its author is an artist and the owner of its post,
+ * read in the same query.
+ */
+export type CommentDetails = AuthoredComment & {
 
     /** Number of replies to the comment. Those of banned users are not counted */
     replies: number;
@@ -137,9 +147,9 @@ export interface CommentDAO {
 
     /**
      * Inserts a new comment. Its author and post must exist.
-     * @returns the comment, with its generated id and creation date
+     * @returns the comment, with its generated id and creation date, and whether its author is an artist
      */
-    insert(db: Database, comment: NewComment): Promise<CommentVO>;
+    insert(db: Database, comment: NewComment): Promise<AuthoredComment>;
 
     /**
      * Deletes a comment, along with its replies and reports.

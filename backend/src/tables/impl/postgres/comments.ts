@@ -1,13 +1,16 @@
 import type { Database } from "../../../lib/database.ts";
-import type { AuthorCommentSearch, CommentDAO, CommentDetails, CommentFilter, CommentSearch, CommentVO, NewComment } from "../../comments.ts";
+import type { AuthoredComment, AuthorCommentSearch, CommentDAO, CommentDetails, CommentFilter, CommentSearch, NewComment } from "../../comments.ts";
 import { hideBanned, notBlockedBy, userNotBanned } from "../../../utils/moderation.ts";
 
 
 /** Columns of the "comments" table */
 const COLS = `comments.id, comments.author, comments.post, comments.creation_date AS "creationDate", comments.content, comments.parent`;
 
-/** Columns of the "comments" table, plus its number of replies and the owner of its post. Needs "posts" joined */
-const DETAILS = `${COLS},
+/** Whether the comment's author is an artist */
+const AUTHOR_IS_ARTIST = `EXISTS (SELECT 1 FROM artists WHERE artists.username = comments.author) AS "authorIsArtist"`;
+
+/** Columns of the "comments" table, plus its number of replies, whether its author is an artist and the owner of its post. Needs "posts" joined */
+const DETAILS = `${COLS}, ${AUTHOR_IS_ARTIST},
     (SELECT count(*) FROM comments r WHERE r.parent = comments.id AND ${userNotBanned("r.author")}) AS replies,
     posts.owner AS "postOwner"`;
 
@@ -73,9 +76,9 @@ export class PgCommentDAO implements CommentDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, comment: NewComment): Promise<CommentVO> {
-        const row = await db.queryOne<CommentVO>(
-            `INSERT INTO comments (author, post, content, parent) VALUES ($1, $2, $3, $4) RETURNING ${COLS}`,
+    async insert(db: Database, comment: NewComment): Promise<AuthoredComment> {
+        const row = await db.queryOne<AuthoredComment>(
+            `INSERT INTO comments (author, post, content, parent) VALUES ($1, $2, $3, $4) RETURNING ${COLS}, ${AUTHOR_IS_ARTIST}`,
             [comment.author, comment.post, comment.content, comment.parent]
         );
         return row!;

@@ -9,8 +9,11 @@
         align-items: flex-start;
         display: flex;
         gap: 1rem;
+        /* Out to the screen's edges, its artists still starting at the page's gutter */
+        margin-inline: calc(-1 * var(--backstage-page-gutter));
         overflow-x: auto;
-        padding: 0.25rem 0 0.75rem;
+        padding: 0.25rem var(--backstage-page-gutter) 0.75rem;
+        scroll-padding-inline: var(--backstage-page-gutter);
         scrollbar-width: thin;
     }
 

@@ -33,7 +33,7 @@ export interface CommentThreadProps {
  */
 export function CommentThread({ comment }: CommentThreadProps) {
 
-    const { postOwner, added, deleted, opened, setOpened, replyTo } = useComments();
+    const { added, deleted, opened, setOpened, replyTo } = useComments();
     const author = useProfile(comment.author);
     const { items, dialogs } = useCommentMenu(comment);
 
@@ -61,7 +61,7 @@ export function CommentThread({ comment }: CommentThreadProps) {
             <Comment
                 comment={comment}
                 author={author}
-                artist={comment.author === postOwner}
+                artist={comment.authorIsArtist}
                 menuItems={items}
                 onPress={() => replyTo(comment)}
                 repliesCount={count}

@@ -6,28 +6,13 @@
     width: 100%;
 
     .backstage-avatar {
-        width: 6rem;
-    }
-
-    .identity-name-row {
-        align-items: center;
-        display: flex;
-        gap: 0.5rem;
-        justify-content: center;
-        margin-top: 1rem;
-        max-width: 100%;
+        width: 8rem;
     }
 
     .identity-name {
-        margin: 0;
-        min-width: 0;
+        margin: 1rem 0 0;
+        max-width: 100%;
         overflow-wrap: anywhere;
-    }
-
-    .identity-artist-badge {
-        flex-shrink: 0;
-        height: auto;
-        width: clamp(1.75rem, 7vw, 2.25rem);
     }
 
     .identity-username {
@@ -60,14 +45,18 @@
         }
     }
 
-    /* Artists get a bigger picture and name */
-    &[data-artist] {
-        .backstage-avatar {
-            width: 9rem;
-        }
+    /* Artists get a bigger name, with the badge after it */
+    &[data-artist] .identity-name {
+        font-size: clamp(2.25rem, 10vw, 3.25rem);
 
-        .identity-name {
-            font-size: clamp(2.25rem, 10vw, 3.25rem);
+        /*
+         * Inline, after a no-break space: it never wraps apart from the last word, however many
+         * lines the name takes. The badge is the background, over the room the padding leaves
+         */
+        &::after {
+            background: url("../../../../../assets/artist-badge.svg") no-repeat right center / 0.7em;
+            content: "\00a0";
+            padding-right: 0.7em;
         }
     }
 }

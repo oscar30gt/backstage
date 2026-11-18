@@ -17,13 +17,14 @@ const search = (filter: Partial<CommentSearch> & { post: number }): Promise<numb
 
 describe("reads", () => {
 
-    it("finds a comment, with every column mapped, its number of replies and the owner of its post", async () => {
+    it("finds a comment, with every column mapped, its number of replies, whether its author is an artist and the owner of its post", async () => {
         const post = await givenHugoPost();
         const id = await givenComment("oscar", post);
         await givenComment("hugo", post, id);
         expect(await tx(db => CommentDAO.findById(db, id))).toEqual({
-            id, author: "oscar", post, creationDate: expect.any(Date), content: "See you there!", parent: null, replies: 1, postOwner: "hugo",
+            id, author: "oscar", post, creationDate: expect.any(Date), content: "See you there!", parent: null, replies: 1, authorIsArtist: false, postOwner: "hugo",
         });
+        expect((await tx(db => CommentDAO.findById(db, id + 1)))?.authorIsArtist).toBe(true);
         expect(await tx(db => CommentDAO.findById(db, 9))).toBeNull();
     });
 
@@ -71,7 +72,9 @@ describe("writes", () => {
     it("inserts a comment, and returns it with its id and date", async () => {
         const post = await givenHugoPost();
         const comment = await tx(db => CommentDAO.insert(db, { author: "oscar", post, content: "Hi", parent: null }));
-        expect(comment).toEqual({ id: 1, author: "oscar", post, creationDate: expect.any(Date), content: "Hi", parent: null });
+        expect(comment).toEqual({ id: 1, author: "oscar", post, creationDate: expect.any(Date), content: "Hi", parent: null, authorIsArtist: false });
+        const reply = await tx(db => CommentDAO.insert(db, { author: "hugo", post, content: "Thanks", parent: 1 }));
+        expect(reply.authorIsArtist).toBe(true);
     });
 
     it("deletes a comment with its replies, saying whether it existed", async () => {

@@ -16,9 +16,13 @@ const request = startApi();
 
 const ban = (username: string) => Database.transaction(db => UserDAO.setBanned(db, username, true));
 
+/** Authors of the sample comments that are artists (see givenHugoPost) */
+const ARTISTS = ["hugo", "marco"];
+
 /** What the API should answer about a comment made with givenComment */
 const commentRes = (id: number, author: string, post: number, parent: number | null = null, replies = 0) => ({
     id, content: "See you there!", author, post, parent, creationDate: expect.any(String), replies,
+    authorIsArtist: ARTISTS.includes(author),
 });
 
 const ids = (items: { id: number }[]) => items.map(c => c.id);

@@ -11,7 +11,7 @@ import { type AccountRes, type CommentRes } from "@/lib/api/types";
 export interface CommentsState {
 
     /**
-     * Username of the post's artist, who gets the badge and can delete any comment.
+     * Username of the post's artist, who can delete any comment.
      */
     postOwner: string;
 

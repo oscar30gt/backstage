@@ -21,7 +21,7 @@ export function ProfileSkeleton() {
             <main aria-busy="true" aria-label="Loading profile">
                 <section className="profile-identity">
                     <Skeleton radius="full" className="backstage-avatar" />
-                    <div className="identity-name-row">
+                    <div className="identity-name">
                         <Skeleton text="headline" width="12rem" />
                     </div>
                     <Skeleton text="caption" width="6rem" />
