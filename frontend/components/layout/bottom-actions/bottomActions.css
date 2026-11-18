@@ -9,3 +9,13 @@
     padding: 1.5rem 0 1rem;
     background: linear-gradient(to bottom, transparent, var(--backstage-background) 1.5rem);
 }
+/* Desktop: as wide as a form's fields, at its start */
+@media (width >= 48rem) {
+    .backstage-bottom-actions {
+        align-items: flex-start;
+
+        > * {
+            width: min(100%, 22rem);
+        }
+    }
+}

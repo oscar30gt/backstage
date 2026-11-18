@@ -12,7 +12,7 @@
         flex-direction: column;
         justify-content: center;
         /* Centered on the screen, not under the header */
-        padding-bottom: 64px;
+        padding-bottom: calc(64px + var(--backstage-header-margin));
     }
 
     .hero {

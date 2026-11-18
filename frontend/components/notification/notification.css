@@ -1,9 +1,11 @@
 /*
  * Full-width panel flush with the top edge, over the status bar: white with black text, or red
  * with white text when destructive. It slides down from above with a small bounce, and slides
- * back up when it closes.
+ * back up when it closes. On desktop it's a rounded card in the top right corner instead (see the end).
  */
 .backstage-notification {
+    /* Where it slides from and to: just out of the screen */
+    --notification-hidden: translateY(-100%);
     --notification-background: var(--backstage-notification-background);
     --notification-color: var(--backstage-notification-color);
 
@@ -112,7 +114,7 @@
 
 @keyframes backstage-notification-in {
     from {
-        transform: translateY(-100%);
+        transform: var(--notification-hidden);
     }
 }
 
@@ -120,7 +122,7 @@
 @keyframes backstage-notification-in-stretch {
     0% {
         animation-timing-function: cubic-bezier(0.25, 0.8, 0.4, 1);
-        transform: translateY(-100%);
+        transform: var(--notification-hidden);
     }
 
     60% {
@@ -135,7 +137,7 @@
 
 @keyframes backstage-notification-out {
     to {
-        transform: translateY(-100%);
+        transform: var(--notification-hidden);
     }
 }
 
@@ -148,6 +150,27 @@
 @keyframes backstage-notification-fade-out {
     to {
         opacity: 0;
+    }
+}
+
+/*
+ * Desktop: a card of a fixed width in the top right corner, a little away from the edges, with
+ * every corner rounded. It slides down the same way, from far enough up to be out of the screen.
+ */
+@media (width >= 48rem) {
+    .backstage-notification {
+        --notification-margin: 1rem;
+        --notification-hidden: translateY(calc(-100% - var(--notification-margin)));
+
+        border-radius: 1.5rem;
+        corner-shape: var(--backstage-corner-shape);
+        /* No fill above it: there's room around it while it overshoots */
+        box-shadow: 0 1rem 2.5rem var(--backstage-shadow);
+        inset: var(--notification-margin) var(--notification-margin) auto auto;
+        max-height: calc(100% - 2 * var(--notification-margin));
+        max-width: calc(100% - 2 * var(--notification-margin));
+        padding: 1.25rem;
+        width: 400px;
     }
 }
 

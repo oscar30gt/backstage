@@ -2,6 +2,10 @@
 .backstage-navigation-skeleton {
     --backstage-navigation-gutter: 0.5rem;
 
+    @media (width >= 48rem) {
+        --backstage-navigation-gutter: var(--backstage-page-gutter);
+    }
+
     /* Back button, title, and an empty column as wide as the button so the title stays centered */
     .navigation-skeleton-header {
         align-items: center;
@@ -9,6 +13,7 @@
         gap: 0.5rem;
         grid-template-columns: 2.5rem 1fr 2.5rem;
         height: 64px;
+        margin-top: var(--backstage-header-margin);
         padding: 0.75rem var(--backstage-navigation-gutter);
     }
 

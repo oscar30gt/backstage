@@ -2,6 +2,8 @@
 
 import "./feedSearch.css";
 
+import { type RefObject, useLayoutEffect, useRef } from "react";
+
 import { Typography } from "@/components/typography";
 import { useNearEnd } from "@/hooks/useNearEnd";
 import { useScrollLock } from "@/hooks/useScrollLock";
@@ -23,21 +25,55 @@ export interface FeedSearchProps {
     text: string;
 
     /**
+     * The search field's row in the header. On desktop, where it doesn't take the whole width,
+     * the results line up under it.
+     */
+    field: RefObject<HTMLElement | null>;
+
+    /**
      * Called when a result is opened, to close the search.
      */
     onClose: () => void;
 }
 
 /**
+ * Hook that tells `overlay` where `field` is on the screen, as `--feed-search-top` (its bottom
+ * edge), `--feed-search-left` and `--feed-search-width`, for the results to line up under it.
+ * Measured before painting and on every resize. The page doesn't scroll while searching, so it
+ * doesn't move otherwise.
+ */
+function useUnderField(field: RefObject<HTMLElement | null>, overlay: RefObject<HTMLElement | null>) {
+
+    useLayoutEffect(() => {
+        function place() {
+            const box = field.current?.getBoundingClientRect();
+            const style = overlay.current?.style;
+            if (!box || !style) return;
+            style.setProperty("--feed-search-top", `${box.bottom}px`);
+            style.setProperty("--feed-search-left", `${box.left}px`);
+            style.setProperty("--feed-search-width", `${box.width}px`);
+        }
+
+        place();
+        window.addEventListener("resize", place);
+        return () => window.removeEventListener("resize", place);
+    }, [field, overlay]);
+}
+
+/**
  * Results of the feed's search, over the blurred feed, under the search field: users, artists,
  * posts and the upcoming dates near the place the text is, if it's one (see `useFeedSearch`).
+ * On desktop they're as wide as the field, right under it.
  * More load on scrolling down. It never changes the feed:
  * stop rendering it to close it, which forgets the search.
  *
  * @example
- * {searching && <FeedSearch text={text} onClose={closeSearch} />}
+ * {searching && <FeedSearch text={text} field={searchBar} onClose={closeSearch} />}
  */
-export function FeedSearch({ text, onClose }: FeedSearchProps) {
+export function FeedSearch({ text, field, onClose }: FeedSearchProps) {
+
+    const overlay = useRef<HTMLDivElement>(null);
+    useUnderField(field, overlay);
 
     const search = useFeedSearch(text);
     const { items, nextCursor, loadingMore, error, loadMore } = search;
@@ -72,7 +108,7 @@ export function FeedSearch({ text, onClose }: FeedSearchProps) {
     }
 
     return (
-        <div id="feed-search">
+        <div id="feed-search" ref={overlay}>
             {content()}
         </div>
     );

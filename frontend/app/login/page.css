@@ -4,6 +4,11 @@
     display: flex;
     flex-direction: column;
 
+    /* Desktop: lined up with the other pages */
+    @media (width >= 48rem) {
+        padding-inline: var(--backstage-page-gutter);
+    }
+
     > .backstage-slide-stage {
         flex: 1;
         display: flex;

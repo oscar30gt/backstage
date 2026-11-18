@@ -1,8 +1,8 @@
-/* As wide as the screen */
+/* As wide as the screen, and almost half as tall */
 .concert-hero {
     display: flex;
     flex-direction: column;
-    height: 22.5rem;
+    height: 45vh;
     justify-content: space-between;
     overflow: hidden;
     position: relative;
@@ -39,9 +39,13 @@
         z-index: 5;
     }
 
+    /* Lined up with the page's content, as wide as it gets */
     .concert-hero-titles {
+        margin: 0 auto;
+        max-width: calc(var(--backstage-content-max-width) + 2 * var(--backstage-page-gutter));
         padding: 0 var(--backstage-page-gutter) 0.625rem;
         position: relative;
+        width: 100%;
         z-index: 4;
     }
 

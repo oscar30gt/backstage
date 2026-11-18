@@ -31,7 +31,8 @@ import { UsersSettings } from "./_components/UsersSettings";
  * `NavigationView`, kept in the URL: `?page=account`. Nothing waits for data: the home page
  * shows straight away, and each page loads what it needs with its own skeleton. The account
  * comes from `LoggedUserProvider`, already loaded when coming from another page. The Test page
- * holds the email form and the component tests.
+ * holds the email form and the component tests. On desktop, the home page is a sidebar, with
+ * the Account page next to it until another one is opened.
  *
  * Only for the owner: without a session it goes to the login, and on someone else's
  * settings it goes to the user's own.
@@ -73,7 +74,7 @@ export default function Page() {
 
     return (
         <div id="settings-page">
-            <NavigationView root="settings" exitHref={`/u/${username}`} pages={{
+            <NavigationView root="settings" sidebarDefault="account" exitHref={`/u/${username}`} pages={{
                 settings: { title: "Settings", content: <SettingsHome error={error} isAdmin={!!admin} isArtist={!!artist} /> },
                 account: { title: "Account", content: <AccountSettings /> },
                 "set-password": { title: "Set Password", content: <PasswordSettings returnError={passwordError} /> },

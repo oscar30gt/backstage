@@ -9,6 +9,7 @@
         flex: 1;
         flex-direction: column;
         gap: 1.5rem;
+        max-width: calc(var(--backstage-content-max-width) + 2 * var(--backstage-page-gutter));
         padding-bottom: 2rem;
         padding-top: 0.5rem;
     }
@@ -50,7 +51,7 @@
         align-items: center;
         gap: 1.5rem;
         justify-content: center;
-        padding-bottom: 64px;
+        padding-bottom: calc(64px + var(--backstage-header-margin));
     }
 
     /* ----------------- BUY TICKETS ----------------- */

@@ -127,6 +127,24 @@
     }
 }
 
+/* Desktop: as wide as the search field, right under it (measured by `FeedSearch`) */
+@media (width >= 48rem) {
+    #feed-search {
+        padding-left: var(--feed-search-left, var(--backstage-page-gutter));
+        padding-top: calc(var(--feed-search-top, 6.25rem) + 0.75rem);
+
+        > * {
+            margin-left: 0;
+            max-width: none;
+            width: var(--feed-search-width, 26rem);
+        }
+
+        .feed-search-status {
+            margin-top: 1rem;
+        }
+    }
+}
+
 @keyframes feed-search-in {
     from {
         backdrop-filter: blur(0) saturate(1);

@@ -24,6 +24,12 @@ export interface Navigation {
     open: (id: string) => void;
 
     /**
+     * Whether the page `id` opened from this one is shown next to it: only for the root page,
+     * while it's a sidebar (see `NavigationView`'s `sidebarDefault`).
+     */
+    isShownNext: (id: string) => boolean;
+
+    /**
      * Goes back to the page under this one, or leaves the view from the root.
      */
     back: () => void;

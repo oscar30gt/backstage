@@ -43,6 +43,12 @@ export interface ListItemProps {
     chevron?: boolean;
 
     /**
+     * Marks it as the page that's open, e.g. in a sidebar (`aria-current`). Only styled where
+     * it's used, e.g. by `NavigationView`.
+     */
+    current?: boolean;
+
+    /**
      * Red, for actions like logging out or deleting.
      */
     destructive?: boolean;
@@ -63,10 +69,11 @@ export interface ListItemProps {
  * <ListItem icon={UserIcon} href="/u/oscar" chevron>Profile</ListItem>
  * <ListItem icon={Logout01Icon} destructive onClick={logOut}>Log Out</ListItem>
  */
-export function ListItem({ children, icon, href, prefetch, onClick, chevron = false, destructive = false, disabled = false }: ListItemProps) {
+export function ListItem({ children, icon, href, prefetch, onClick, chevron = false, current = false, destructive = false, disabled = false }: ListItemProps) {
 
     const props = {
         className: "backstage-list-item",
+        "aria-current": current ? "page" as const : undefined,
         "data-destructive": destructive || undefined,
         onClick,
     };

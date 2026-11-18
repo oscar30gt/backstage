@@ -1,6 +1,9 @@
 /*
  * Every color is defined here. The last group holds the colors that don't follow the page
  * (over pictures and theme colors, brands, accents).
+ *
+ * Mobile first: the desktop layout starts at `@media (width >= 48rem)`, the breakpoint every
+ * stylesheet uses (and `useIsDesktop`, for what CSS can't change).
  */
 :root {
     --backstage-corner-shape: superellipse(1.2);
@@ -14,6 +17,10 @@
 
     /* Space at the sides of the pages (see `main`) */
     --backstage-page-gutter: 1.25rem;
+    /* Room above the headers, from the top of the screen */
+    --backstage-header-margin: 0px;
+    /* Widest the content of a page gets, without its gutters (only reached on desktop) */
+    --backstage-content-max-width: 75rem;
 
     --backstage-button-primary-bg: #fff;
     --backstage-button-primary-fg: #000;
@@ -48,6 +55,8 @@
     --backstage-sheet-duration: 450ms;
     --backstage-sheet-easing: cubic-bezier(0.32, 0.72, 0, 1);
     --backstage-sheet-border: #ffffff20;
+    /* Width of a sheet on desktop, where it comes from the side */
+    --backstage-sheet-side-width: 30rem;
 
     --backstage-skeleton-bg: #ffffff18;
     --backstage-skeleton-border: #ffffff08;
@@ -67,6 +76,10 @@
     /* Thin light along the top edge inside a box */
     --backstage-inner-highlight: #ffffff08;
 
+    /* The open page in a sidebar, see `NavigationView` */
+    --backstage-sidebar-current-bg: #fff;
+    --backstage-sidebar-current-fg: #000;
+
     /* Fills and the states of what can be pressed */
     --backstage-hover: #ffffff14;
     --backstage-pressed: #ffffff20;
@@ -82,7 +95,6 @@
     --backstage-feed-control-bg: #222b;
     --backstage-feed-control-active-bg: #fffb;
     --backstage-feed-control-active-fg: #000;
-    --backstage-close-to-you-background: #17110eaa;
     --backstage-ticket-background: #2c2c2e;
     --backstage-ticket-preview-background: #3a3a3c;
     --backstage-search-result-fallback: #333;
@@ -141,6 +153,14 @@
     --backstage-spotify-fg: #000;
     --backstage-spotify-hover: #3be477;
     --backstage-spotify-active: #1abc54;
+}
+
+/* Desktop: wider margins, growing with the screen */
+@media (width >= 48rem) {
+    :root {
+        --backstage-page-gutter: clamp(2.5rem, 7vw, 8rem);
+        --backstage-header-margin: 2rem;
+    }
 }
 
 /*
