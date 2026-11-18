@@ -23,8 +23,10 @@ END $$;
 CREATE FUNCTION adjust_genre_affinity(target_user text, target_genre text, delta real) RETURNS void
 LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
 BEGIN
+    -- Lock the rows of the user to avoid concurrent updates.
     PERFORM 1 FROM genre_affinity WHERE username = target_user FOR UPDATE;
 
+    -- Add delta to the target genre.
     UPDATE genre_affinity a
     SET weight = s.raw * 100 / s.total
     FROM (
