@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { HUGO, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
+import { givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DuplicateError } from "../src/lib/daoError.ts";
 import { ArtistDAO, type ArtistSearch, type ArtistVO } from "../src/tables/artists.ts";
@@ -139,7 +139,7 @@ describe("writes", () => {
     it("loses the artist profile when its user is deleted", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        await tx(db => UserDAO.deleteByAuthId(db, HUGO));
+        await tx(db => UserDAO.delete(db, "hugo"));
         expect(await tx(db => ArtistDAO.findByUsername(db, "hugo", true))).toBeNull();
     });
 });

@@ -3,12 +3,12 @@
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { readGenres } from "../../lib/genres.ts";
-import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
+import { optionalAuth, requireToken } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, FORBIDDEN_403, HttpError } from "../../middleware/errors.ts";
 import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
 import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../tables/users.ts";
 import { parseBanned, parseBoolean, parseLimit, readQuery, toPage } from "../pagination.ts";
-import { findViewer, isNonemptyString, toModerated, toProfile } from "./helpers.ts";
+import { isNonemptyString, toModerated, toProfile } from "./helpers.ts";
 import { meRouter } from "./me/index.ts";
 import { usernameRouter } from "./username/index.ts";
 
@@ -24,15 +24,15 @@ export const GET: RequestHandler = async (req, res) => {
     const pageSize = parseLimit(limit);
     const pendingRequest = parseBoolean(pending_request, "pending_request");
     const filter: UserFilter = { query: q?.trim() ?? null, isBanned: parseBanned(banned), pendingRequest };
+    const viewer: string | null = res.locals.username;
+    const isAdmin: boolean = res.locals.isAdmin;
+    if (pendingRequest !== undefined && !isAdmin) throw new HttpError(FORBIDDEN_403, "Only admins can filter by artist request");
 
     // One user more than asked tells whether there is a next page
-    const [isAdmin, users, total] = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        const isAdmin = viewer?.isAdmin ?? false;
-        if (pendingRequest !== undefined && !isAdmin) throw new HttpError(FORBIDDEN_403, "Only admins can filter by artist request");
-        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: isAdmin ? null : viewer?.username };
+    const [users, total] = await Database.transaction(async db => {
+        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: isAdmin ? null : viewer };
         const users = await UserDAO.search(db, search, isAdmin);
-        return [isAdmin, users, await UserDAO.count(db, filter, isAdmin)] as const;
+        return [users, await UserDAO.count(db, filter, isAdmin)] as const;
     });
 
     const page = toPage(users, pageSize, "username");
@@ -57,7 +57,7 @@ export const POST: RequestHandler = async (req, res) => {
     if (!Array.isArray(genres) || !genres.every(isNonemptyString) || new Set(genres).size !== FAVORITE_GENRES) throw new HttpError(BAD_REQUEST_400, GENRES_COUNT);
     const favorites = readGenres(genres, "genres");
 
-    const authId: string = res.locals.userId;
+    const authId: string = res.locals.authId;
     const vo: UserVO = {
         username, name, avatarUrl, authId,
         settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
@@ -76,7 +76,7 @@ export const usersRouter = Router();
 
 usersRouter.route("/")
     .get(optionalAuth, GET)
-    .post(requireAuth, POST);
+    .post(requireToken, POST);
 
 // Before "/:username", so "me" is not treated as a username
 usersRouter.use("/me", meRouter);

@@ -1,11 +1,11 @@
 // /api/users/me/following — the public profiles of the artists followed by the user making the request.
 // Their artist profiles are read from /api/artists/:username. To follow and unfollow one, see /api/artists/:username/follow.
-// Requires authentication (meRouter), and rejects banned users when it reads them (see findMe).
+// Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
-import { findMe, listFollowing } from "../helpers.ts";
+import { listFollowing } from "../helpers.ts";
 
 /**
  * Public profiles of the artists the user follows, one page at a time (limit, after),
@@ -17,9 +17,10 @@ export const GET: RequestHandler = async (req, res) => {
     const pageSize = parseLimit(limit);
     const withTimestamps = parseIncludeTimestamps(includeTimestamps);
 
+    const me: string = res.locals.username;
+
     const page = await Database.transaction(async db => {
-        const me = await findMe(db, res.locals.userId);
-        return listFollowing(db, me.username, pageSize, after?.trim() ?? null, withTimestamps, me.username);
+        return listFollowing(db, me, pageSize, after?.trim() ?? null, withTimestamps, me);
     });
     res.json(page);
 };

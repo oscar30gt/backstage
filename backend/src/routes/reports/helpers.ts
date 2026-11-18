@@ -4,7 +4,7 @@
 import type { Database } from "../../lib/database.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
 import { ReportDAO, type NewReport, type ReportTarget, type ReportVO } from "../../tables/reports.ts";
-import { findMe, isNonemptyString } from "../users/helpers.ts";
+import { isNonemptyString } from "../users/helpers.ts";
 
 
 // -------- Responses ------------------------------------------------------------------
@@ -58,16 +58,15 @@ export function readReason(body: unknown): string {
 
 /**
  * Reports something on behalf of the user making the request.
+ * @param me username of the user making the request (set by `requireAuth`)
  * @param findTarget finds the target (throwing 404 if it is not visible), given the user making the request
  * @returns the new report
- * @throws HttpError 404 if the user has not signed up yet, 403 if it is banned
  * @throws DuplicateError if the user already reported the target
  */
 export async function createReport(
-    db: Database, authId: string, reason: string,
+    db: Database, me: string, reason: string,
     findTarget: (me: string) => Promise<Partial<Pick<NewReport, ReportTarget>>>,
 ): Promise<ReportVO> {
-    const me = await findMe(db, authId);
-    const target = await findTarget(me.username);
-    return ReportDAO.insert(db, { reporter: me.username, reportedUser: null, post: null, comment: null, concert: null, ...target, reason });
+    const target = await findTarget(me);
+    return ReportDAO.insert(db, { reporter: me, reportedUser: null, post: null, comment: null, concert: null, ...target, reason });
 }

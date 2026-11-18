@@ -12,7 +12,7 @@ import { findUser } from "../helpers.ts";
 export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     const reason = readReason(req.body);
     const report = await Database.transaction(db =>
-        createReport(db, res.locals.userId, reason, async me => {
+        createReport(db, res.locals.username, reason, async me => {
             if (me === req.params.username) throw new HttpError(BAD_REQUEST_400, "You cannot report yourself");
             return { reportedUser: (await findUser(db, req.params.username, false)).username };
         }));

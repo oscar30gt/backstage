@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import {
-    HUGO, ebroConcert, givenArtists, givenComment, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
+    ebroConcert, givenArtists, givenComment, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
@@ -273,7 +273,7 @@ describe("writes", () => {
     it("loses the posts of an artist when its user is deleted", async () => {
         await givenTheArtists();
         const id = await givenPost(hugoPost);
-        await tx(db => UserDAO.deleteByAuthId(db, HUGO));
+        await tx(db => UserDAO.delete(db, "hugo"));
         expect(await tx(db => PostDAO.findById(db, id, true))).toBeNull();
     });
 });

@@ -1,12 +1,11 @@
 // /api/users/me/liked-posts — the posts liked by the user making the request.
 // To like and unlike a post, see /api/posts/:id/like.
-// Requires authentication (meRouter), and rejects banned users when it reads them (see findMe).
+// Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { parseAfterId, parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
 import { listLikedPosts } from "../../posts/helpers.ts";
-import { findMe } from "../helpers.ts";
 
 /**
  * Posts the user likes, the latest liked first, one page at a time (limit, after),
@@ -19,9 +18,10 @@ export const GET: RequestHandler = async (req, res) => {
     const afterId = parseAfterId(after);
     const withTimestamps = parseIncludeTimestamps(includeTimestamps);
 
+    const me: string = res.locals.username;
+
     const page = await Database.transaction(async db => {
-        const me = await findMe(db, res.locals.userId);
-        return listLikedPosts(db, me.username, pageSize, afterId, me.username, withTimestamps);
+        return listLikedPosts(db, me, pageSize, afterId, me, withTimestamps);
     });
     res.json(page);
 };

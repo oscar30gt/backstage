@@ -5,7 +5,6 @@ import { Database } from "../../../lib/database.ts";
 import { ConcertDAO } from "../../../tables/concerts.ts";
 import { toDateRes } from "../../dates/helpers.ts";
 import { parseAfterId, parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { findViewer } from "../../users/helpers.ts";
 import { findPost } from "../helpers.ts";
 
 /**
@@ -19,7 +18,7 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
 
     // The post already counts its dates, so total needs no query of its own
     const [dates, total] = await Database.transaction(async db => {
-        const post = await findPost(db, req.params.id, false, (await findViewer(db, res.locals.userId))?.username ?? null);
+        const post = await findPost(db, req.params.id, false, res.locals.username);
         const filter = { post: post.id, near: null, startsFrom: null, startsUntil: null };
         return [await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }), post.concerts.length] as const;
     });

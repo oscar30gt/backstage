@@ -13,7 +13,7 @@ import { findMe, toArtistRequest } from "../helpers.ts";
  */
 export const GET: RequestHandler = async (_, res) => {
     const artistRequest = await Database.transaction(async db => {
-        const user = await findMe(db, res.locals.userId);
+        const user = await findMe(db, res.locals.username);
         return toArtistRequest(user, await ArtistDAO.exists(db, user.username));
     });
     res.json({ artistRequest });
@@ -24,7 +24,7 @@ export const GET: RequestHandler = async (_, res) => {
  */
 export const POST: RequestHandler = async (_, res) => {
     await Database.transaction(async db => {
-        const user = await findMe(db, res.locals.userId);
+        const user = await findMe(db, res.locals.username);
         if (await ArtistDAO.exists(db, user.username)) throw new HttpError(CONFLICT_409, "You are already an artist");
         if (user.artistRequestDate !== null) throw new HttpError(CONFLICT_409, "You already have a request pending or rejected");
         await UserDAO.setArtistRequest(db, user.username, new Date(), true);
@@ -37,7 +37,7 @@ export const POST: RequestHandler = async (_, res) => {
  */
 export const DELETE: RequestHandler = async (_, res) => {
     await Database.transaction(async db => {
-        const user = await findMe(db, res.locals.userId);
+        const user = await findMe(db, res.locals.username);
         if (user.artistRequestDate === null) throw new HttpError(CONFLICT_409, "You have no request");
         await UserDAO.setArtistRequest(db, user.username, null, false);
     });

@@ -5,7 +5,6 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { WannaGoDAO } from "../../../tables/wanna_go.ts";
 import { parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { findViewer } from "../../users/helpers.ts";
 import { findDate, viewerOwnsDate } from "../helpers.ts";
 
 /**
@@ -17,9 +16,10 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const { limit, after } = readQuery(req.query, "limit", "after");
     const pageSize = parseLimit(limit);
 
+    const viewer: string | null = res.locals.username;
+
     const body = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        const date = await findDate(db, req.params.id, false, viewer?.username ?? null);
+        const date = await findDate(db, req.params.id, false, viewer);
         const total = await WannaGoDAO.count(db, date.id);
         if (!await viewerOwnsDate(db, viewer, date)) return { total };
 

@@ -1,10 +1,10 @@
 // /api/users/me — the profile of the user making the request.
-// Every route under /me requires authentication, and rejects banned users when it reads them (see findMe).
+// Every route under /me requires authentication (requireAuth), which rejects banned users and those that have not signed up.
 
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { deleteSupabaseFolder, deleteSupabaseUser } from "../../../lib/supabase.ts";
-import { assertNotBanned, requireAuth } from "../../../middleware/auth.ts";
+import { requireAuth } from "../../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { ArtistDAO } from "../../../tables/artists.ts";
 import { UserDAO } from "../../../tables/users.ts";
@@ -23,7 +23,7 @@ import * as wannagos from "./wannagos.ts";
  */
 export const GET: RequestHandler = async (req, res) => {
     const account = await Database.transaction(async db => {
-        const user = await findMe(db, res.locals.userId);
+        const user = await findMe(db, res.locals.username);
         return toAccount(user, await ArtistDAO.exists(db, user.username));
     });
     res.json({ user: account });
@@ -39,11 +39,9 @@ export const PATCH: RequestHandler = async (req, res) => {
     if (name !== undefined && !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "name must be non-empty text");
     if (avatarUrl !== undefined && avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
 
-    // Checked after updating, in a single query: throwing rolls the changes of a banned user back
     const account = await Database.transaction(async db => {
-        const user = await UserDAO.updateByAuthId(db, res.locals.userId, { name, avatarUrl });
+        const user = await UserDAO.update(db, res.locals.username, { name, avatarUrl });
         if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
-        assertNotBanned(user);
         return toAccount(user, await ArtistDAO.exists(db, user.username));
     });
     res.json({ user: account });
@@ -55,10 +53,11 @@ export const PATCH: RequestHandler = async (req, res) => {
  * Banned users cannot delete their profile.
  */
 export const DELETE: RequestHandler = async (req, res) => {
-    const authId: string = res.locals.userId;
+    const username: string = res.locals.username;
     await Database.transaction(async db => {
-        await findMe(db, authId);
-        await UserDAO.deleteByAuthId(db, authId);
+        // Read for its auth id, which names its Supabase account and its pictures folder
+        const { authId } = await findMe(db, username);
+        await UserDAO.delete(db, username);
         // Supabase Auth refuses to delete accounts that own Storage objects
         await deleteSupabaseFolder(authId);
         await deleteSupabaseUser(authId);

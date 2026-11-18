@@ -199,48 +199,48 @@ describe("writes", () => {
 
     it("updates only the given fields, and returns the user", async () => {
         await givenUsers(hugo);
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "Hugo G." }))).toEqual({ ...hugo, name: "Hugo G." });
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: null }))).toEqual({ ...hugo, name: "Hugo G.", avatarUrl: null });
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, {}))).toEqual({ ...hugo, name: "Hugo G.", avatarUrl: null });
+        expect(await tx(db => UserDAO.update(db, "hugo", { name: "Hugo G." }))).toEqual({ ...hugo, name: "Hugo G." });
+        expect(await tx(db => UserDAO.update(db, "hugo", { avatarUrl: null }))).toEqual({ ...hugo, name: "Hugo G.", avatarUrl: null });
+        expect(await tx(db => UserDAO.update(db, "hugo", {}))).toEqual({ ...hugo, name: "Hugo G.", avatarUrl: null });
     });
 
-    it("returns null when updating an account without user", async () => {
-        expect(await tx(db => UserDAO.updateByAuthId(db, NEWCOMER, { name: "Nobody" }))).toBeNull();
+    it("returns null when updating a missing user", async () => {
+        expect(await tx(db => UserDAO.update(db, "nobody", { name: "Nobody" }))).toBeNull();
     });
 
     it("merges the first level keys of the settings", async () => {
         await givenUsers(hugo);
-        await tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { theme: "dark", notifications: { email: true } } }));
+        await tx(db => UserDAO.update(db, "hugo", { settings: { theme: "dark", notifications: { email: true } } }));
 
         // A key sent replaces the stored one as a whole, and the rest are kept
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { notifications: { push: false } } })))
+        expect(await tx(db => UserDAO.update(db, "hugo", { settings: { notifications: { push: false } } })))
             .toEqual({ ...hugo, settings: { theme: "dark", notifications: { push: false } } });
     });
 
     it("rejects a name over 60 characters, a picture over 512 and settings over 4 KB, even when they grow by merging", async () => {
         await givenUsers(hugo);
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(60) }))).not.toBeNull();
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { name: "a".repeat(61) })))
+        expect(await tx(db => UserDAO.update(db, "hugo", { name: "a".repeat(60) }))).not.toBeNull();
+        await expect(tx(db => UserDAO.update(db, "hugo", { name: "a".repeat(61) })))
             .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_name_length" });
-        expect(await tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: "a".repeat(512) }))).not.toBeNull();
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { avatarUrl: "a".repeat(513) })))
+        expect(await tx(db => UserDAO.update(db, "hugo", { avatarUrl: "a".repeat(512) }))).not.toBeNull();
+        await expect(tx(db => UserDAO.update(db, "hugo", { avatarUrl: "a".repeat(513) })))
             .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "url_length" });
 
-        await tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { a: "x".repeat(2500) } }));
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { settings: { b: "x".repeat(2500) } })))
+        await tx(db => UserDAO.update(db, "hugo", { settings: { a: "x".repeat(2500) } }));
+        await expect(tx(db => UserDAO.update(db, "hugo", { settings: { b: "x".repeat(2500) } })))
             .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_settings_size" });
     });
 
     it("rejects emptying the name", async () => {
         await givenUsers(hugo);
-        await expect(tx(db => UserDAO.updateByAuthId(db, HUGO, { name: null })))
+        await expect(tx(db => UserDAO.update(db, "hugo", { name: null })))
             .rejects.toMatchObject({ code: NOT_NULL_VIOLATION, column: "name" });
     });
 
-    it("deletes the user of a Supabase Auth account", async () => {
+    it("deletes a user", async () => {
         await givenUsers(hugo, marco);
-        expect(await tx(db => UserDAO.deleteByAuthId(db, HUGO))).toBe(true);
-        expect(await tx(db => UserDAO.deleteByAuthId(db, HUGO))).toBe(false);
+        expect(await tx(db => UserDAO.delete(db, "hugo"))).toBe(true);
+        expect(await tx(db => UserDAO.delete(db, "hugo"))).toBe(false);
         expect(usernames(await tx(db => everyone(db, true)))).toEqual(["marco"]);
     });
 });

@@ -12,6 +12,6 @@ import { findPost } from "../helpers.ts";
 export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     const reason = readReason(req.body);
     const report = await Database.transaction(db =>
-        createReport(db, res.locals.userId, reason, async () => ({ post: (await findPost(db, req.params.id)).id })));
+        createReport(db, res.locals.username, reason, async () => ({ post: (await findPost(db, req.params.id)).id })));
     res.status(CREATED_201).json({ report: toReportRes(report) });
 };

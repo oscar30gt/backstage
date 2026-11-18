@@ -7,7 +7,6 @@ import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
 import { PostDAO } from "../../tables/posts.ts";
 import { parseId, parseLimit, readQuery } from "../pagination.ts";
 import { toPostRes } from "../posts/helpers.ts";
-import { findViewer } from "../users/helpers.ts";
 
 /** Most posts that seen can leave out */
 const MAX_SEEN = 500;
@@ -38,10 +37,9 @@ export const GET: RequestHandler = async (req, res) => {
     const limit = parseLimit(query.limit);
     const seen = parseSeen(query.seen);
 
-    const posts = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        return PostDAO.feed(db, { seen, limit }, viewer?.username ?? null);
-    });
+    const viewer: string | null = res.locals.username;
+
+    const posts = await Database.transaction(db => PostDAO.feed(db, { seen, limit }, viewer));
     res.json({ posts: posts.map(toPostRes) });
 };
 

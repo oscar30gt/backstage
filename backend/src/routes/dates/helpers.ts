@@ -5,7 +5,6 @@ import type { Database } from "../../lib/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { ConcertDAO, type ConcertVO, type VenueInfo } from "../../tables/concerts.ts";
 import { PostDAO } from "../../tables/posts.ts";
-import type { UserVO } from "../../tables/users.ts";
 import { toLocationRes, type LocationRes } from "../location.ts";
 import { parseId } from "../pagination.ts";
 
@@ -70,10 +69,10 @@ export async function findDate(db: Database, id: string, includeBanned = false, 
 
 /**
  * Whether the user making the request is the artist of the post of the date, for the routes that show more to it.
- * @param viewer the user making the request (see `findViewer`), or null if anonymous (no query then)
+ * @param viewer username of the user making the request, or null if anonymous (no query then)
  */
-export async function viewerOwnsDate(db: Database, viewer: UserVO | null, date: ConcertVO): Promise<boolean> {
+export async function viewerOwnsDate(db: Database, viewer: string | null, date: ConcertVO): Promise<boolean> {
     if (viewer === null) return false;
     const post = await PostDAO.findById(db, date.post);
-    return post?.owner === viewer.username;
+    return post?.owner === viewer;
 }

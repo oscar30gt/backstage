@@ -10,7 +10,6 @@ import { ConcertDAO } from "../../tables/concerts.ts";
 import { PostDAO, type PostFilter } from "../../tables/posts.ts";
 import { MentionDAO } from "../../tables/mentions.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery } from "../pagination.ts";
-import { findMe, findViewer } from "../users/helpers.ts";
 import { parseNear } from "../location.ts";
 import { readNewPost, toPostPage, toPostRes } from "./helpers.ts";
 import * as comments from "./id/comments.ts";
@@ -71,11 +70,12 @@ export const GET: RequestHandler = async (req, res) => {
         maxPrice: parsePrice(query.max_price, "max_price"),
     };
 
+    const viewer: string | null = res.locals.username;
+
     const page = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
         // One post more than asked tells whether there is a next page
-        const posts = await PostDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }, viewer?.username ?? null);
-        return toPostPage(posts, pageSize, await PostDAO.count(db, filter, viewer?.username ?? null));
+        const posts = await PostDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }, viewer);
+        return toPostPage(posts, pageSize, await PostDAO.count(db, filter, viewer));
     });
     res.json(page);
 };
@@ -86,12 +86,13 @@ export const GET: RequestHandler = async (req, res) => {
 export const POST: RequestHandler = async (req, res) => {
     const { post, mentions, dates } = readNewPost(req.body);
 
-    const created = await Database.transaction(async db => {
-        const me = await findMe(db, res.locals.userId);
-        if (!await ArtistDAO.findByUsername(db, me.username, true)) throw new HttpError(FORBIDDEN_403, "Only artists can create posts");
-        if (mentions.includes(me.username)) throw new HttpError(BAD_REQUEST_400, "You cannot mention yourself");
+    const me: string = res.locals.username;
 
-        const vo = await PostDAO.insert(db, { ...post, owner: me.username });
+    const created = await Database.transaction(async db => {
+        if (!await ArtistDAO.findByUsername(db, me, true)) throw new HttpError(FORBIDDEN_403, "Only artists can create posts");
+        if (mentions.includes(me)) throw new HttpError(BAD_REQUEST_400, "You cannot mention yourself");
+
+        const vo = await PostDAO.insert(db, { ...post, owner: me });
         const concerts = await ConcertDAO.insertAll(db, dates.map(date => ({ ...date, post: vo.id })));
         const mentioned = mentions.length === 0 ? [] : await MentionDAO.insertAll(db, vo.id, mentions);
         if (mentioned.length < mentions.length) throw new HttpError(NOT_FOUND_404, "Mentioned artist not found");

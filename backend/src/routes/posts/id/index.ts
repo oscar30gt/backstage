@@ -4,7 +4,6 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { FORBIDDEN_403, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
 import { PostDAO } from "../../../tables/posts.ts";
-import { findMe, findViewer } from "../../users/helpers.ts";
 import { findPost, toPostRes } from "../helpers.ts";
 
 /**
@@ -12,10 +11,9 @@ import { findPost, toPostRes } from "../helpers.ts";
  * The posts of banned artists are found only by admins.
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
-    const post = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        return findPost(db, req.params.id, viewer?.isAdmin ?? false, viewer?.username ?? null);
-    });
+    const viewer: string | null = res.locals.username;
+    const isAdmin: boolean = res.locals.isAdmin;
+    const post = await Database.transaction(db => findPost(db, req.params.id, isAdmin, viewer));
     res.json({ post: toPostRes(post) });
 };
 
@@ -24,10 +22,11 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
  * Admins also find the posts of banned artists.
  */
 export const DELETE: RequestHandler<{ id: string }> = async (req, res) => {
+    const me: string = res.locals.username;
+    const isAdmin: boolean = res.locals.isAdmin;
     await Database.transaction(async db => {
-        const me = await findMe(db, res.locals.userId);
-        const post = await findPost(db, req.params.id, me.isAdmin);
-        if (post.owner !== me.username && !me.isAdmin) throw new HttpError(FORBIDDEN_403, "You cannot delete this post");
+        const post = await findPost(db, req.params.id, isAdmin);
+        if (post.owner !== me && !isAdmin) throw new HttpError(FORBIDDEN_403, "You cannot delete this post");
         await PostDAO.delete(db, post.id);
     });
     res.status(NO_CONTENT_204).end();

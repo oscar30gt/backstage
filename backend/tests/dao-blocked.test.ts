@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { HUGO, givenArtists, givenBlocks, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
+import { givenArtists, givenBlocks, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DuplicateError } from "../src/lib/daoError.ts";
 import { BlockedDAO } from "../src/tables/blocked.ts";
@@ -92,7 +92,7 @@ describe("writes", () => {
     it("loses the blocks of a user when it is deleted", async () => {
         await givenUsers(oscar, hugo);
         await givenBlocks(["oscar", "hugo"]);
-        await tx(db => UserDAO.deleteByAuthId(db, HUGO));
+        await tx(db => UserDAO.delete(db, "hugo"));
         expect(await tx(db => BlockedDAO.delete(db, "oscar", "hugo"))).toBe(false);
     });
 });

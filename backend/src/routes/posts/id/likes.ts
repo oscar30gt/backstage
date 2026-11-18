@@ -5,7 +5,7 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { UserDAO, type UserFilter } from "../../../tables/users.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { findViewer, toRelatedProfile } from "../../users/helpers.ts";
+import { toRelatedProfile } from "../../users/helpers.ts";
 import { findPost } from "../helpers.ts";
 
 /**
@@ -19,15 +19,16 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const pageSize = parseLimit(limit);
     const timestamp = parseIncludeTimestamps(includeTimestamps) ? "likedAt" : null;
 
+    const viewer: string | null = res.locals.username;
+
     const body = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        const post = await findPost(db, req.params.id, false, viewer?.username ?? null);
+        const post = await findPost(db, req.params.id, false, viewer);
 
         const filter: UserFilter = { query: null, likes: post.id };
         const total = await UserDAO.count(db, filter);
-        if (viewer?.username !== post.owner) return { total };
+        if (viewer !== post.owner) return { total };
 
-        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: viewer.username };
+        const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer };
         const page = toPage(await UserDAO.search(db, search), pageSize, "username");
         return { likes: page.rows.map(user => toRelatedProfile(user, timestamp)), total, nextCursor: page.nextCursor };
     });

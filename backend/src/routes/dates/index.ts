@@ -7,7 +7,6 @@ import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { ConcertDAO, type ConcertFilter } from "../../tables/concerts.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { parseNear } from "../location.ts";
-import { findViewer } from "../users/helpers.ts";
 import { toDateRes } from "./helpers.ts";
 import * as been from "./id/been.ts";
 import * as beens from "./id/beens.ts";
@@ -34,9 +33,10 @@ export const GET: RequestHandler = async (req, res) => {
         startsUntil: parseDay(query.starts_before, "starts_before"),
     };
 
+    const viewer: string | null = res.locals.username;
+
     // One date more than asked tells whether there is a next page
     const [dates, total] = await Database.transaction(async db => {
-        const viewer = (await findViewer(db, res.locals.userId))?.username ?? null;
         const dates = await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after }, viewer);
         return [dates, await ConcertDAO.count(db, filter, viewer)] as const;
     });

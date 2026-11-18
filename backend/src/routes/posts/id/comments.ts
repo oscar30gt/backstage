@@ -7,7 +7,6 @@ import { CREATED_201, FORBIDDEN_403, HttpError, NOT_FOUND_404 } from "../../../m
 import { CommentDAO, type CommentFilter } from "../../../tables/comments.ts";
 import { readNewComment, toCommentRes } from "../../comments/helpers.ts";
 import { parseAfterId, parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { findMe, findViewer } from "../../users/helpers.ts";
 import { findPost } from "../helpers.ts";
 
 /**
@@ -20,8 +19,8 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const pageSize = parseLimit(limit);
     const afterId = parseAfterId(after);
 
+    const viewer: string | null = res.locals.username;
     const [comments, total] = await Database.transaction(async db => {
-        const viewer = (await findViewer(db, res.locals.userId))?.username ?? null;
         const post = await findPost(db, req.params.id, false, viewer);
         const filter: CommentFilter = { post: post.id, parent: null };
         const comments = await CommentDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }, viewer);
@@ -39,15 +38,16 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
 export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     const { content, parent } = readNewComment(req.body);
 
+    const me: string = res.locals.username;
+
     const comment = await Database.transaction(async db => {
-        const me = await findMe(db, res.locals.userId);
-        const post = await findPost(db, req.params.id, false, me.username);
+        const post = await findPost(db, req.params.id, false, me);
         if (!post.commentsEnabled) throw new HttpError(FORBIDDEN_403, "Comments are disabled on this post");
         if (parent !== null) {
-            const replied = await CommentDAO.findById(db, parent, false, me.username);
+            const replied = await CommentDAO.findById(db, parent, false, me);
             if (replied?.post !== post.id) throw new HttpError(NOT_FOUND_404, "Parent comment not found");
         }
-        return CommentDAO.insert(db, { author: me.username, post: post.id, content, parent });
+        return CommentDAO.insert(db, { author: me, post: post.id, content, parent });
     });
     res.status(CREATED_201).json({ comment: toCommentRes({ ...comment, replies: 0 }) });
 };

@@ -5,7 +5,6 @@ import { Database } from "../../lib/database.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { ArtistDAO, type ArtistFilter } from "../../tables/artists.ts";
 import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
-import { findViewer } from "../users/helpers.ts";
 import * as me from "./me/index.ts";
 import * as meFollowers from "./me/followers.ts";
 import * as username from "./username/index.ts";
@@ -24,12 +23,13 @@ export const GET: RequestHandler = async (req, res) => {
         isBanned: parseBanned(banned),
     };
 
+    const viewer: string | null = res.locals.username;
+    const isAdmin: boolean = res.locals.isAdmin;
+
     // One artist more than asked tells whether there is a next page
     const [artists, total] = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        const isAdmin = viewer?.isAdmin ?? false;
-        const artists = await ArtistDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin, viewer?.username ?? null);
-        return [artists, await ArtistDAO.count(db, filter, isAdmin, viewer?.username ?? null)] as const;
+        const artists = await ArtistDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin, viewer);
+        return [artists, await ArtistDAO.count(db, filter, isAdmin, viewer)] as const;
     });
 
     const page = toPage(artists, pageSize, "username");

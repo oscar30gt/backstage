@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
-import { HUGO, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, oscar } from "./utils/sample-data.ts";
+import { givenArtists, givenFollows, givenUsers, hugo, hugoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DuplicateError } from "../src/lib/daoError.ts";
 import { FollowingDAO } from "../src/tables/following.ts";
@@ -68,7 +68,7 @@ describe("writes", () => {
         await givenUsers(oscar, hugo);
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"]);
-        await tx(db => UserDAO.deleteByAuthId(db, HUGO));
+        await tx(db => UserDAO.delete(db, "hugo"));
         expect(await tx(db => FollowingDAO.delete(db, "oscar", "hugo"))).toBe(false);
     });
 });

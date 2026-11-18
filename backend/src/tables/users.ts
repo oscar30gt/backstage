@@ -35,7 +35,10 @@ export type UserVO = {
     /** URL to the user's profile picture. The API only saves it: the picture is hosted elsewhere */
     avatarUrl: string | null;
 
-    /** Supabase auth ID of the user */
+    /**
+     * Supabase auth ID of the user. Only the auth middlewares look users up by it;
+     * the routes read it to create and delete the Supabase account
+     */
     authId: string;
 
     /** User settings, a JSON object */
@@ -151,7 +154,8 @@ export interface UserDAO {
     findByUsername(db: Database, username: string, includeBanned?: boolean, viewer?: string | null): Promise<ViewedUserVO | null>;
 
     /**
-     * Finds the user of a Supabase Auth account, or null if there is none
+     * Finds the user of a Supabase Auth account, or null if there is none.
+     * Only used by the auth middlewares: the routes identify users by username.
      * @returns the user, or null if there is no such user
      */
     findByAuthId(db: Database, authId: string, includeBanned?: boolean): Promise<UserVO | null>;
@@ -186,17 +190,17 @@ export interface UserDAO {
     insert(db: Database, vo: NewUser): Promise<void>;
 
     /**
-     * Updates only the given fields of the user of a Supabase Auth account, in a single query.
-     * @returns the updated user, or null if the account has no user
+     * Updates only the given fields of a user, in a single query.
+     * @returns the updated user, or null if there is no such user
      * @throws the NOT NULL violation of the database if a non-nullable field is set to null
      */
-    updateByAuthId(db: Database, authId: string, changes: UserChanges): Promise<UserVO | null>;
+    update(db: Database, username: string, changes: UserChanges): Promise<UserVO | null>;
 
     /**
-     * Deletes the user of a Supabase Auth account, along with everything that references it.
-     * @returns whether the account had a user
+     * Deletes a user, along with everything that references it.
+     * @returns whether there was such user
      */
-    deleteByAuthId(db: Database, authId: string): Promise<boolean>;
+    delete(db: Database, username: string): Promise<boolean>;
 
     // ---- Moderation ----
 

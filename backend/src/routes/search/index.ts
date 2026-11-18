@@ -11,7 +11,7 @@ import { UserDAO } from "../../tables/users.ts";
 import { toDateRes, type DateRes } from "../dates/helpers.ts";
 import { parseLimit, readQuery } from "../pagination.ts";
 import { toPostRes, type PostRes } from "../posts/helpers.ts";
-import { findViewer, toProfile, type UserRes } from "../users/helpers.ts";
+import { toProfile, type UserRes } from "../users/helpers.ts";
 import { parseNear } from "../location.ts";
 
 /** Longest text searched */
@@ -54,7 +54,7 @@ export const GET: RequestHandler = async (req, res) => {
     const offset = parseOffset(query.after);
 
     const [results, total] = await Database.transaction(async db => {
-        const viewer = (await findViewer(db, res.locals.userId))?.username ?? null;
+        const viewer: string | null = res.locals.username;
         const { hits, total } = await SearchDAO.rank(db, { query: text, near, viewer, limit, offset });
 
         // The rows of the results, read at once for each table

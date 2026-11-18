@@ -5,7 +5,7 @@
 import { Router, type RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { optionalAuth, requireAdmin, requireAuth } from "../../../middleware/auth.ts";
-import { findUser, findViewer, toModerated, toProfile, toPublicSettings } from "../helpers.ts";
+import { findUser, toModerated, toProfile, toPublicSettings } from "../helpers.ts";
 import * as admin from "./admin.ts";
 import * as acceptArtistRequest from "./artist-request/accept.ts";
 import * as artistRequest from "./artist-request/index.ts";
@@ -23,11 +23,9 @@ import * as usernameAvailable from "./username-available.ts";
  * "User not found", with every public setting off (see `toProfile`), but to admins.
  */
 export const GET: RequestHandler<{ username: string }> = async (req, res) => {
-    const [isAdmin, user] = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        const isAdmin = viewer?.isAdmin ?? false;
-        return [isAdmin, await findUser(db, req.params.username, isAdmin, isAdmin ? null : viewer?.username ?? null)] as const;
-    });
+    const viewer: string | null = res.locals.username;
+    const isAdmin: boolean = res.locals.isAdmin;
+    const user = await Database.transaction(db => findUser(db, req.params.username, isAdmin, isAdmin ? null : viewer));
     res.json({ user: { ...(isAdmin ? toModerated(user) : toProfile(user)), settings: toPublicSettings(user) } });
 };
 

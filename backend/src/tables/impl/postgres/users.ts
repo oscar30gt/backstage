@@ -107,16 +107,16 @@ export class PgUserDAO implements UserDAO {
         if (created === 0) throw new DuplicateError(`Couldn't create user "${vo.username}": the username or the authentication account is already registered`);
     }
 
-    async updateByAuthId(db: Database, authId: string, changes: UserChanges): Promise<UserVO | null> {
+    async update(db: Database, username: string, changes: UserChanges): Promise<UserVO | null> {
         // A field can be set to null, so a flag after each value says whether it was given.
         // settings are merged with ||: the first level keys given replace the stored ones
         return db.queryOne<UserVO>(
             `UPDATE users SET name = CASE WHEN $3 THEN $2 ELSE name END,
                               avatar_url = CASE WHEN $5 THEN $4 ELSE avatar_url END,
                               settings = CASE WHEN $7 THEN settings || $6::jsonb ELSE settings END
-             WHERE auth_id = $1 RETURNING ${COLS}`,
+             WHERE username = $1 RETURNING ${COLS}`,
             [
-                authId,
+                username,
                 changes.name ?? null,
                 changes.name !== undefined,
                 changes.avatarUrl ?? null,
@@ -127,8 +127,8 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async deleteByAuthId(db: Database, authId: string): Promise<boolean> {
-        return await db.exec(`DELETE FROM users WHERE auth_id = $1`, [authId]) > 0;
+    async delete(db: Database, username: string): Promise<boolean> {
+        return await db.exec(`DELETE FROM users WHERE username = $1`, [username]) > 0;
     }
 
     // ---- Moderation ----

@@ -4,7 +4,7 @@
 import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
-import { findUser, findViewer, listFollowing } from "../helpers.ts";
+import { findUser, listFollowing } from "../helpers.ts";
 
 /**
  * Public profiles of the artists the user follows, one page at a time (limit, after),
@@ -17,11 +17,14 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
     const pageSize = parseLimit(limit);
     const withTimestamps = parseIncludeTimestamps(includeTimestamps);
 
+    const viewer: string | null = res.locals.username;
+
+    const isAdmin: boolean = res.locals.isAdmin;
+
     const page = await Database.transaction(async db => {
-        const viewer = await findViewer(db, res.locals.userId);
-        const user = await findUser(db, req.params.username, viewer?.isAdmin ?? false, viewer?.username ?? null);
+        const user = await findUser(db, req.params.username, isAdmin, viewer);
         if (user.blocksViewer) return { following: [], total: 0, nextCursor: null };
-        return listFollowing(db, user.username, pageSize, after?.trim() ?? null, withTimestamps, viewer?.username ?? null);
+        return listFollowing(db, user.username, pageSize, after?.trim() ?? null, withTimestamps, viewer);
     });
     res.json(page);
 };

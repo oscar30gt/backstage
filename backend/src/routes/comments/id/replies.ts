@@ -4,7 +4,6 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../lib/database.ts";
 import { CommentDAO } from "../../../tables/comments.ts";
 import { parseAfterId, parseLimit, readQuery, toPage } from "../../pagination.ts";
-import { findViewer } from "../../users/helpers.ts";
 import { findComment, toCommentRes } from "../helpers.ts";
 
 /**
@@ -17,9 +16,10 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const pageSize = parseLimit(limit);
     const afterId = parseAfterId(after);
 
+    const viewer: string | null = res.locals.username;
+
     // The comment already counts its replies, so total needs no query of its own
     const [replies, total] = await Database.transaction(async db => {
-        const viewer = (await findViewer(db, res.locals.userId))?.username ?? null;
         const comment = await findComment(db, req.params.id, false, viewer);
         const replies = await CommentDAO.search(db, { post: comment.post, parent: comment.id, limit: pageSize + 1, after: afterId }, viewer);
         return [replies, comment.replies] as const;

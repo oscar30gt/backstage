@@ -1,7 +1,6 @@
 // Helpers shared by the routes under /api/users. Not a route: it only converts, validates and finds users.
 
 import type { Database } from "../../lib/database.ts";
-import { assertNotBanned } from "../../middleware/auth.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { UserDAO, type FoundUserVO, type UserFilter, type UserVO, type ViewedUserVO } from "../../tables/users.ts";
 import { toPage } from "../pagination.ts";
@@ -167,14 +166,14 @@ export const isPlainObject = (value: unknown): value is Record<string, unknown> 
 // -------- Users of the request -------------------------------------------------------
 
 /**
- * The user making the request. Used by the routes under /api/users/me.
- * @throws HttpError 404 if it has not signed up yet
- * @throws HttpError 403 if it is banned
+ * The whole row of the user making the request, for the routes (behind `requireAuth`) that need more than its username.
+ * `requireAuth` already rejected banned users and those that have not signed up.
+ * @param username the username set by `requireAuth`
+ * @throws HttpError 404 if the user was deleted after `requireAuth` found it
  */
-export async function findMe(db: Database, authId: string): Promise<UserVO> {
-    const user = await UserDAO.findByAuthId(db, authId, true);
+export async function findMe(db: Database, username: string): Promise<UserVO> {
+    const user = await UserDAO.findByUsername(db, username, true);
     if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
-    assertNotBanned(user);
     return user;
 }
 
@@ -188,23 +187,4 @@ export async function findUser(db: Database, username: string, includeBanned = t
     const user = await UserDAO.findByUsername(db, username, includeBanned, viewer);
     if (!user) throw new HttpError(NOT_FOUND_404, "User not found");
     return user;
-}
-
-/**
- * The user making the request, for the public routes (behind `optionalAuth`) that depend on who asks.
- * Banned users and those that have not signed up yet are not found: they act as if they were not logged in.
- * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
- * @returns the user, or null if there is none
- */
-export async function findViewer(db: Database, authId: string | undefined): Promise<UserVO | null> {
-    return authId === undefined ? null : UserDAO.findByAuthId(db, authId);
-}
-
-/**
- * Whether the user making the request is an admin, for the public routes that show more to admins.
- * Banned admins are not: they act as if they were not logged in (see `findViewer`).
- * @param authId the auth id set by `optionalAuth`, or undefined if anonymous (no query then)
- */
-export async function viewerIsAdmin(db: Database, authId: string | undefined): Promise<boolean> {
-    return (await findViewer(db, authId))?.isAdmin ?? false;
 }

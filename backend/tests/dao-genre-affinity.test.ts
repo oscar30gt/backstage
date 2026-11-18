@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import {
-    OSCAR, givenArtists, givenGenres, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar, readWeights,
+    givenArtists, givenGenres, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar, readWeights,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
 import { DuplicateError } from "../src/lib/daoError.ts";
@@ -170,7 +170,7 @@ describe("triggers", () => {
         const post = await givenWorld();
         await tx(db => LikeDAO.insert(db, "oscar", post));
         await tx(db => BeenDAO.insert(db, { username: "oscar", concert: post, rating: 4 }));
-        expect(await tx(db => UserDAO.deleteByAuthId(db, OSCAR))).toBe(true);
+        expect(await tx(db => UserDAO.delete(db, "oscar"))).toBe(true);
         expect(await tx(db => GenreAffinityDAO.findByUsername(db, "oscar"))).toEqual([]);
     });
 });
