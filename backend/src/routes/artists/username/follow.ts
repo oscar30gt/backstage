@@ -27,7 +27,7 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     if (me === req.params.username) throw new HttpError(BAD_REQUEST_400, "You cannot follow yourself");
     await Database.transaction(async db => {
         const artist = await findArtist(db, req.params.username, false, me);
-        await FollowingDAO.insert(db, me, artist.username);
+        if (!await FollowingDAO.insert(db, me, artist.username)) throw new HttpError(CONFLICT_409, "You already follow this artist");
     });
     res.status(NO_CONTENT_204).end();
 };

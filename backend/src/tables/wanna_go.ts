@@ -99,13 +99,13 @@ export interface WannaGoDAO {
 
     /**
      * Marks that a user wants to go to a concert, from now on.
-     * @throws DuplicateError if the user already marked it
+     * @returns true if inserted, false if the user already marked it
      */
-    insert(db: Database, username: string, concert: number): Promise<void>;
+    insert(db: Database, username: string, concert: number): Promise<boolean>;
 
     /**
      * Removes the mark of a user on a concert.
-     * @returns whether the user had marked it
+     * @returns true if deleted, false if the user has not marked it
      */
     delete(db: Database, username: string, concert: number): Promise<boolean>;
 }

@@ -48,13 +48,13 @@ export interface FollowingDAO {
 
     /**
      * Makes a user follow an artist, from now on.
-     * @throws DuplicateError if the user already follows the artist
+     * @returns true if inserted, false if the user already follows the artist
      */
-    insert(db: Database, follower: string, artist: string): Promise<void>;
+    insert(db: Database, follower: string, artist: string): Promise<boolean>;
 
     /**
      * Makes a user stop following an artist.
-     * @returns whether the user was following the artist
+     * @returns true if deleted, false if the user does not follow the artist
      */
     delete(db: Database, follower: string, artist: string): Promise<boolean>;
 }

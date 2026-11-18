@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { UserWannaGoSearch, WannaGoDAO, WannaGoSearch, WannaGoVO } from "../../wanna_go.ts";
 import { concertNotBanned, userNotBanned } from "../../../utils/moderation.ts";
 
@@ -49,9 +48,8 @@ export class PgWannaGoDAO implements WannaGoDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, username: string, concert: number): Promise<void> {
-        const created = await db.exec(`INSERT INTO wanna_go (username, concert) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [username, concert]);
-        if (created === 0) throw new DuplicateError(`"${username}" already wants to go to concert ${concert}`);
+    async insert(db: Database, username: string, concert: number): Promise<boolean> {
+        return await db.exec(`INSERT INTO wanna_go (username, concert) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [username, concert]) > 0;
     }
 
     async delete(db: Database, username: string, concert: number): Promise<boolean> {

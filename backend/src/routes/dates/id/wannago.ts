@@ -26,7 +26,7 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
     await Database.transaction(async db => {
         const date = await findDate(db, req.params.id, false, me);
-        await WannaGoDAO.insert(db, me, date.id);
+        if (!await WannaGoDAO.insert(db, me, date.id)) throw new HttpError(CONFLICT_409, "You have already marked this date as wannago");
     });
     res.status(NO_CONTENT_204).end();
 };

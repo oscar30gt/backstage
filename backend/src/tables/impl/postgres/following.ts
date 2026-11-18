@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { FollowingDAO } from "../../following.ts";
 
 
@@ -14,12 +13,11 @@ export class PgFollowingDAO implements FollowingDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, follower: string, artist: string): Promise<void> {
-        const created = await db.exec(
+    async insert(db: Database, follower: string, artist: string): Promise<boolean> {
+        return await db.exec(
             `INSERT INTO following (follower, artist) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
             [follower, artist]
-        );
-        if (created === 0) throw new DuplicateError(`"${follower}" already follows "${artist}"`);
+        ) > 0;
     }
 
     async delete(db: Database, follower: string, artist: string): Promise<boolean> {

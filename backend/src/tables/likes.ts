@@ -47,13 +47,13 @@ export interface LikeDAO {
 
     /**
      * Makes a user like a post, from now on.
-     * @throws DuplicateError if the user already likes the post
+     * @returns true if inserted, false if the user already likes the post
      */
-    insert(db: Database, username: string, post: number): Promise<void>;
+    insert(db: Database, username: string, post: number): Promise<boolean>;
 
     /**
      * Makes a user stop liking a post.
-     * @returns whether the user liked the post
+     * @returns true if deleted, false if the user does not like the post
      */
     delete(db: Database, username: string, post: number): Promise<boolean>;
 }

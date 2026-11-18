@@ -30,7 +30,7 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
 
     await Database.transaction(async db => {
         const date = await findDate(db, req.params.id, false, me);
-        await BeenDAO.insert(db, { username: me, concert: date.id, rating });
+        if (!await BeenDAO.insert(db, { username: me, concert: date.id, rating })) throw new HttpError(CONFLICT_409, "You have already marked this date as been");
     });
     res.status(NO_CONTENT_204).end();
 };

@@ -108,13 +108,13 @@ export interface BeenDAO {
 
     /**
      * Marks that a user has been to a concert.
-     * @throws DuplicateError if the user already marked it
+     * @returns true if inserted, false if the user already marked it
      */
-    insert(db: Database, vo: BeenVO): Promise<void>;
+    insert(db: Database, vo: BeenVO): Promise<boolean>;
 
     /**
      * Removes the mark of a user on a concert.
-     * @returns whether the user had marked it
+     * @returns true if deleted, false if the user has not marked it
      */
     delete(db: Database, username: string, concert: number): Promise<boolean>;
 }

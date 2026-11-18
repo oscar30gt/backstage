@@ -49,13 +49,13 @@ export interface BlockedDAO {
 
     /**
      * Makes a user block another one, from now on. The follows between both, in either direction, are removed.
-     * @throws DuplicateError if the user already blocks the other one
+     * @returns true if inserted, false if the user already blocks the other one
      */
-    insert(db: Database, username: string, blocked: string): Promise<void>;
+    insert(db: Database, username: string, blocked: string): Promise<boolean>;
 
     /**
      * Makes a user stop blocking another one.
-     * @returns whether the user was blocking the other one
+     * @returns true if deleted, false if the user does not block the other one
      */
     delete(db: Database, username: string, blocked: string): Promise<boolean>;
 }

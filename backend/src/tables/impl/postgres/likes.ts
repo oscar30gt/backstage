@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { LikeDAO } from "../../likes.ts";
 
 
@@ -14,9 +13,8 @@ export class PgLikeDAO implements LikeDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, username: string, post: number): Promise<void> {
-        const created = await db.exec(`INSERT INTO likes (username, post) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [username, post]);
-        if (created === 0) throw new DuplicateError(`"${username}" already likes post ${post}`);
+    async insert(db: Database, username: string, post: number): Promise<boolean> {
+        return await db.exec(`INSERT INTO likes (username, post) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [username, post]) > 0;
     }
 
     async delete(db: Database, username: string, post: number): Promise<boolean> {

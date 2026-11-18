@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { BlockedDAO } from "../../blocked.ts";
 
 
@@ -14,18 +13,19 @@ export class PgBlockedDAO implements BlockedDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, username: string, blocked: string): Promise<void> {
+    async insert(db: Database, username: string, blocked: string): Promise<boolean> {
         const created = await db.exec(
             `INSERT INTO blocked (username, blocked) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
             [username, blocked]
         );
-        if (created === 0) throw new DuplicateError(`"${username}" already blocks "${blocked}"`);
+        if (created === 0) return false;
 
         // Neither follows the other any more
         await db.exec(
             `DELETE FROM following WHERE (follower = $1 AND artist = $2) OR (follower = $2 AND artist = $1)`,
             [username, blocked]
         );
+        return true;
     }
 
     async delete(db: Database, username: string, blocked: string): Promise<boolean> {

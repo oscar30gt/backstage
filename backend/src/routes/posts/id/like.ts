@@ -26,7 +26,7 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
     await Database.transaction(async db => {
         const post = await findPost(db, req.params.id, false, me);
-        await LikeDAO.insert(db, me, post.id);
+        if (!await LikeDAO.insert(db, me, post.id)) throw new HttpError(CONFLICT_409, "You already like this post");
     });
     res.status(NO_CONTENT_204).end();
 };

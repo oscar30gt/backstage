@@ -29,7 +29,7 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     await Database.transaction(async db => {
         if (me === req.params.username) throw new HttpError(BAD_REQUEST_400, "You cannot block yourself");
         const user = await findUser(db, req.params.username, false);
-        await BlockedDAO.insert(db, me, user.username);
+        if (!await BlockedDAO.insert(db, me, user.username)) throw new HttpError(CONFLICT_409, "You already block this user");
     });
     res.status(NO_CONTENT_204).end();
 };
