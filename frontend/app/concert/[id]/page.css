@@ -16,7 +16,7 @@
     /* ----------------- SECTIONS ----------------- */
 
     .concert-description {
-        color: #ffffffe0;
+        color: var(--backstage-text-soft);
         display: flex;
         flex-direction: column;
         gap: 0.875rem;
@@ -61,7 +61,7 @@
     }
 
     .concert-buy-button {
-        --button-background: #1d4ed8;
-        --button-color: #fff;
+        --button-background: var(--backstage-concert-buy-bg);
+        --button-color: var(--backstage-on-accent);
     }
 }

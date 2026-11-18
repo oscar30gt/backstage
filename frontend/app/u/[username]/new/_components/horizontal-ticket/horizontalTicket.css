@@ -29,7 +29,7 @@
 
 .horizontal-ticket {
     /* Set from the picture once it's read (see `HorizontalTicket`) */
-    background-color: var(--ticket-tint, #2c2c2e);
+    background-color: var(--ticket-tint, var(--backstage-ticket-background));
     transition: background-color 300ms ease;
 
     /* Down to the preview, everything takes the ticket's height */
@@ -44,7 +44,7 @@
 
     .image-picker-preview {
         aspect-ratio: 1;
-        background-color: #3a3a3c;
+        background-color: var(--backstage-ticket-preview-background);
         border-radius: 0;
         height: 100%;
         width: 100%;

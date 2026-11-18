@@ -4,14 +4,14 @@
  * back up when it closes.
  */
 .backstage-notification {
-    --notification-background: #fff;
-    --notification-color: #000;
+    --notification-background: var(--backstage-notification-background);
+    --notification-color: var(--backstage-notification-color);
 
     /* Buttons inside, inverted to stand out on the light panel */
-    --backstage-button-primary-bg: #000;
-    --backstage-button-primary-fg: #fff;
-    --backstage-button-secondary-bg: #ccc;
-    --backstage-button-secondary-fg: #000;
+    --backstage-button-primary-bg: var(--backstage-notification-button-primary-bg);
+    --backstage-button-primary-fg: var(--backstage-notification-button-primary-fg);
+    --backstage-button-secondary-bg: var(--backstage-notification-button-secondary-bg);
+    --backstage-button-secondary-fg: var(--backstage-notification-button-secondary-fg);
 
     /* Fast, then slows down, overshooting just a little. To try the stretch instead: `backstage-notification-in-stretch 600ms` */
     animation: backstage-notification-in 400ms cubic-bezier(0.2, 1.25, 0.4, 1);
@@ -49,13 +49,13 @@
     }
 
     &[data-destructive] {
-        --notification-background: #ea3323;
-        --notification-color: #fff;
+        --notification-background: var(--backstage-notification-destructive-background);
+        --notification-color: var(--backstage-notification-destructive-color);
 
-        --backstage-button-primary-bg: #fff;
-        --backstage-button-primary-fg: #ea3323;
-        --backstage-button-secondary-bg: #fff3;
-        --backstage-button-secondary-fg: #fff;
+        --backstage-button-primary-bg: var(--backstage-notification-destructive-button-primary-bg);
+        --backstage-button-primary-fg: var(--backstage-notification-destructive-button-primary-fg);
+        --backstage-button-secondary-bg: var(--backstage-notification-destructive-button-secondary-bg);
+        --backstage-button-secondary-fg: var(--backstage-notification-destructive-button-secondary-fg);
     }
 
     /* Just a message: centered */
@@ -103,7 +103,7 @@
 /* Modal: the page behind is dimmed */
 .backstage-notification::backdrop {
     animation: backstage-notification-fade-in 350ms ease-out;
-    background-color: #0008;
+    background-color: var(--backstage-notification-backdrop);
 }
 
 .backstage-notification[data-closing]::backdrop {

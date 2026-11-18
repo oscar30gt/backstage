@@ -40,7 +40,7 @@
 .backstage-floating-post::backdrop {
     animation: backstage-floating-post-blur-in 500ms ease-out;
     backdrop-filter: blur(14px);
-    background-color: #0008;
+    background-color: var(--backstage-floating-post-backdrop);
 }
 
 .backstage-floating-post[data-closing]::backdrop {
@@ -88,7 +88,7 @@
 /* A date: its day and venue, leading to its concert, and a button to buy tickets */
 .backstage-floating-post .floating-post-date {
     align-items: center;
-    border-top: 1px solid #fff3;
+    border-top: 1px solid var(--backstage-divider-strong);
     display: flex;
     gap: 1rem;
     min-height: 4.75rem;
@@ -120,13 +120,13 @@
 
     /* The venue, grey. It keeps its line while its name loads */
     p:last-child {
-        color: #fff9;
+        color: var(--backstage-text-secondary);
         min-height: 1lh;
     }
 
     .backstage-button {
-        --backstage-button-primary-bg: #2350e0;
-        --backstage-button-primary-fg: #fff;
+        --backstage-button-primary-bg: var(--backstage-floating-post-buy-bg);
+        --backstage-button-primary-fg: var(--backstage-on-accent);
 
         flex: 0 0 auto;
     }

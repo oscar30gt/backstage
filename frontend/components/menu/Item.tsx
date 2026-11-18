@@ -18,7 +18,7 @@ export interface MenuItemProps {
     children: string;
 
     /**
-     * Icon shown before the text, e.g. `SentIcon`.
+     * Icon shown before the text, e.g. `SendIcon`.
      */
     icon?: IconShape;
 

@@ -4,8 +4,8 @@
     gap: 0.5rem;
 
     .concert-map-frame {
-        background-color: #1c1c1e;
-        border: 1px solid #ffffff1a;
+        background-color: var(--backstage-card-background);
+        border: 1px solid var(--backstage-border);
         border-radius: 16px;
         height: 230px;
         overflow: hidden;

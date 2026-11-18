@@ -36,8 +36,8 @@
         &::before {
             background:
                 linear-gradient(to right,
-                    #fff3 var(--slider-from), var(--backstage-primary) var(--slider-from),
-                    var(--backstage-primary) var(--slider-to), #fff3 var(--slider-to));
+                    var(--backstage-divider-strong) var(--slider-from), var(--backstage-primary) var(--slider-from),
+                    var(--backstage-primary) var(--slider-to), var(--backstage-divider-strong) var(--slider-to));
             border-radius: 999px;
             content: "";
             height: 4px;
@@ -75,7 +75,7 @@
             background-color: var(--backstage-primary);
             border: none;
             border-radius: 50%;
-            box-shadow: 0 1px 6px #0008;
+            box-shadow: 0 1px 6px var(--backstage-shadow-strong);
             height: var(--slider-thumb);
             pointer-events: auto;
             transition: scale 150ms ease;
@@ -86,7 +86,7 @@
             background-color: var(--backstage-primary);
             border: none;
             border-radius: 50%;
-            box-shadow: 0 1px 6px #0008;
+            box-shadow: 0 1px 6px var(--backstage-shadow-strong);
             height: var(--slider-thumb);
             pointer-events: auto;
             transition: scale 150ms ease;

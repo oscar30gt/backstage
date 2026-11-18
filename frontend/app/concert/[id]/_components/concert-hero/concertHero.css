@@ -23,12 +23,12 @@
     }
 
     .concert-hero-placeholder {
-        background: radial-gradient(circle at 50% 35%, #b85d19 0%, #5a2709 42%, #0a0502 85%), #1a1a1a;
+        background: var(--backstage-concert-hero-placeholder);
     }
 
     /* Darkens the top for the header and fades the bottom into the page */
     .concert-hero-gradient {
-        background: linear-gradient(to bottom, #00000059 0%, #0000 35%, #000000d9 82%, var(--backstage-background) 100%);
+        background: linear-gradient(to bottom, var(--backstage-hero-scrim-top) 0%, #0000 35%, var(--backstage-hero-scrim-bottom) 82%, var(--backstage-background) 100%);
         inset: 0;
         position: absolute;
         z-index: 2;
@@ -46,7 +46,7 @@
     }
 
     .concert-hero-subtitle {
-        color: #ffffffe6;
+        color: var(--backstage-text-soft);
         font-weight: 500;
         margin-bottom: 0.125rem;
     }

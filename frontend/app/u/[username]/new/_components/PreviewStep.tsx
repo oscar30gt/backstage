@@ -77,7 +77,6 @@ export function PreviewStep({ me, details, dates, themeColor, commentsEnabled, o
                 commentsEnabled,
                 liked: false,
                 likesCount: 0,
-                sharesCount: 0,
             }} />
             <Toggle checked={commentsEnabled} onChange={onCommentsChange}>Allow Comments</Toggle>
             <FormError message={error} />

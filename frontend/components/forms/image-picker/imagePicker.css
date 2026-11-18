@@ -32,9 +32,9 @@
     .image-picker-preview {
         align-items: center;
         aspect-ratio: var(--image-picker-ratio);
-        background-color: #d4d4d4;
+        background-color: var(--backstage-image-picker-placeholder-bg);
         border-radius: 12px;
-        color: #7a7a7a;
+        color: var(--backstage-image-picker-placeholder-fg);
         corner-shape: var(--backstage-corner-shape);
         display: flex;
         flex-shrink: 0;
@@ -48,11 +48,11 @@
         /* Photo bubble: always centered on top of the picture */
         .image-picker-badge {
             align-items: center;
-            background-color: #0006;
-            box-shadow: 0 0 1px #fff6;
+            background-color: var(--backstage-on-media-scrim);
+            box-shadow: 0 0 1px var(--backstage-on-media-ring);
             backdrop-filter: blur(4px);
             border-radius: 50%;
-            color: #fff;
+            color: var(--backstage-on-media);
             display: flex;
             height: 28px;
             justify-content: center;
@@ -112,14 +112,14 @@
 
     /* Spinner over the preview while busy */
     .image-picker-spinner {
-        background-color: #0006;
+        background-color: var(--backstage-on-media-scrim);
         border-radius: inherit;
         inset: 0;
         position: absolute;
 
         &::after {
             animation: backstage-image-picker-spin 800ms linear infinite;
-            border: 2px solid #fff;
+            border: 2px solid var(--backstage-on-media);
             border-radius: 50%;
             border-top-color: transparent;
             content: "";

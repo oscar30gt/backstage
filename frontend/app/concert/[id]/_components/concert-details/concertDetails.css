@@ -1,7 +1,7 @@
 /* Two columns of facts, each an icon beside its text */
 .concert-details {
-    background-color: #1c1c1c;
-    border: 1px solid #ffffff0f;
+    background-color: var(--backstage-card-background);
+    border: 1px solid var(--backstage-border);
     border-radius: 1.25rem;
     column-gap: 0.5rem;
     corner-shape: var(--backstage-corner-shape);
@@ -13,7 +13,7 @@
     .concert-details-item {
         align-items: center;
         border-radius: 0.625rem;
-        color: #ffffffd9;
+        color: var(--backstage-text-soft);
         corner-shape: var(--backstage-corner-shape);
         display: flex;
         font-size: 0.875rem;
@@ -22,7 +22,7 @@
         padding: 0.375rem 0.25rem;
 
         > .backstage-icon {
-            color: #ffffffa6;
+            color: var(--backstage-text-secondary);
             flex-shrink: 0;
         }
     }

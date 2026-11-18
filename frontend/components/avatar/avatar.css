@@ -44,11 +44,11 @@
      */
     &[data-state="initial"] {
         background:
-            radial-gradient(circle at 30% 20%, #fff5, transparent 60%),
+            radial-gradient(circle at 30% 20%, var(--backstage-avatar-highlight), transparent 60%),
             linear-gradient(var(--avatar-angle),
                 oklch(0.62 0.2 var(--avatar-hue-1)),
                 oklch(0.5 0.22 var(--avatar-hue-2)));
-        color: #fff;
+        color: var(--backstage-on-media);
 
         /* Loading: invisible until it can replace the initial */
         > img {

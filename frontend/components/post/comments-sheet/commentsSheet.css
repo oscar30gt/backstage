@@ -66,8 +66,8 @@
 /* Rounded box with its buttons at the end of the text */
 .comment-field {
     align-items: flex-end;
-    background-color: #2c2c2e;
-    border: 1px solid #ffffff1a;
+    background-color: var(--backstage-field-background);
+    border: 1px solid var(--backstage-border);
     border-radius: 1.25rem;
     corner-shape: var(--backstage-corner-shape);
     display: flex;
@@ -76,7 +76,7 @@
     transition: border-color 200ms ease;
 
     &:focus-within {
-        border-color: #ffffff40;
+        border-color: var(--backstage-border-strong);
     }
 
     textarea {
@@ -118,7 +118,7 @@
 
         &[data-send] {
             background-color: var(--backstage-primary);
-            color: var(--backstage-sheet-background, #222);
+            color: var(--backstage-sheet-background);
         }
 
         &:disabled {

@@ -76,7 +76,7 @@
     button {
         align-items: center;
         aspect-ratio: 1;
-        background-color: #ffffff1a;
+        background-color: var(--backstage-fill);
         border: none;
         border-radius: 12px;
         color: var(--backstage-primary);
@@ -90,12 +90,12 @@
 
         @media (hover: hover) {
             &:hover {
-                background-color: #ffffff26;
+                background-color: var(--backstage-fill-hover);
             }
         }
 
         &:active {
-            background-color: #ffffff33;
+            background-color: var(--backstage-fill-active);
         }
 
         &:focus-visible {

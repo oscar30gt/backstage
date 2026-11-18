@@ -2,7 +2,7 @@
 
 import "./concertActions.css";
 
-import { SentIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { SendIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { Button, IconButton } from "@/components/buttons";
@@ -89,7 +89,7 @@ export function ConcertActions({ title, past, marked, total, avgRating, onPress 
                     fill
                     onClick={onPress}
                 />
-                <IconButton icon={copied ? Tick02Icon : SentIcon} label={copied ? "Link copied" : "Share concert"} className="concert-actions-share" onClick={share} />
+                <IconButton icon={copied ? Tick02Icon : SendIcon} label={copied ? "Link copied" : "Share concert"} className="concert-actions-share" onClick={share} />
             </div>
 
             <div className="concert-actions-caption">

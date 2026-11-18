@@ -1,6 +1,6 @@
 "use client";
 
-import { SentIcon, UnavailableIcon, UserWarning01Icon } from "@hugeicons/core-free-icons";
+import { SendIcon, UnavailableIcon, UserWarning01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 
 import { HeaderMenu } from "@/components/layout";
@@ -67,7 +67,7 @@ export function ProfileMenu({ profile }: ProfileMenuProps) {
     return (
         <>
             <HeaderMenu label="More options">
-                <Menu.Item icon={SentIcon} onSelect={share}>Share Profile</Menu.Item>
+                <Menu.Item icon={SendIcon} onSelect={share}>Share Profile</Menu.Item>
                 {blocked
                     ? <Menu.Item icon={UnavailableIcon} onSelect={blocking.unblock}>Unblock User</Menu.Item>
                     : <Menu.Item icon={UnavailableIcon} onSelect={blocking.block}>Block User</Menu.Item>}

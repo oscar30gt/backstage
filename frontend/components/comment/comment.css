@@ -89,7 +89,7 @@
 
         &[aria-expanded="true"],
         &:hover {
-            background-color: #fff2;
+            background-color: var(--backstage-pressed);
         }
     }
 
@@ -114,7 +114,7 @@
 
     /* Under the comment, along a line that starts under its avatar */
     .comment-replies {
-        border-left: 1px solid #ffffff33;
+        border-left: 1px solid var(--backstage-divider-strong);
         display: flex;
         flex-direction: column;
         gap: 1.25rem;

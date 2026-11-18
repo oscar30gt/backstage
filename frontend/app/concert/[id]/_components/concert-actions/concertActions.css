@@ -27,7 +27,7 @@
         --backstage-icon-stroke: 1.8;
 
         background-color: var(--backstage-button-primary-bg);
-        border: 1px solid #fff2;
+        border: 1px solid var(--backstage-button-border);
         /* Same corners as the medium button beside it */
         border-radius: 10px;
         color: var(--backstage-button-primary-fg);
@@ -36,12 +36,12 @@
 
         @media (hover: hover) {
             &:hover {
-                background-color: color-mix(in srgb, var(--backstage-button-primary-bg) 90%, black);
+                background-color: color-mix(in srgb, var(--backstage-button-primary-bg) 90%, var(--backstage-button-state-mix));
             }
         }
 
         &:active {
-            background-color: color-mix(in srgb, var(--backstage-button-primary-bg) 80%, black);
+            background-color: color-mix(in srgb, var(--backstage-button-primary-bg) 80%, var(--backstage-button-state-mix));
         }
     }
 

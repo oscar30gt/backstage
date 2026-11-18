@@ -17,7 +17,7 @@
 
         /* Highlighted with the arrows or the pointer, like a focused menu item */
         &[data-active] {
-            background-color: #ffffff20;
+            background-color: var(--backstage-pressed);
         }
     }
 

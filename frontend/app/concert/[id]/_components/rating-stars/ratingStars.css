@@ -4,7 +4,7 @@
     gap: 0.125rem;
 
     .rating-stars-star {
-        color: #ffffff59;
+        color: var(--backstage-text-faint);
         display: grid;
 
         > .backstage-icon {

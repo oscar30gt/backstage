@@ -9,7 +9,7 @@
 
     /* Line between users */
     & + &::before {
-        background-color: #ffffff26;
+        background-color: var(--backstage-divider);
         content: "";
         height: 1px;
         left: 0;

@@ -52,7 +52,7 @@
     background-color: var(--backstage-sheet-background);
     corner-shape: var(--backstage-corner-shape);
     border-radius: var(--backstage-sheet-radius) var(--backstage-sheet-radius) 0 0;
-    box-shadow: 0 -1px 0 #ffffff1a;
+    box-shadow: 0 -1px 0 var(--backstage-border);
     display: flex;
     flex-direction: column;
     height: var(--backstage-sheet-medium);
@@ -121,7 +121,7 @@
 }
 
 .backstage-sheet .sheet-handle {
-    background-color: #ffffff40;
+    background-color: var(--backstage-border-strong);
     border-radius: 999px;
     height: 0.3125rem;
     width: 2.25rem;
@@ -142,7 +142,7 @@
 /* The page behind is hidden */
 .backstage-sheet::backdrop {
     animation: backstage-sheet-fade-in var(--backstage-sheet-duration, 450ms) ease-out;
-    background-color: #000d;
+    background-color: var(--backstage-sheet-backdrop);
 }
 
 .backstage-sheet[data-closing]::backdrop {

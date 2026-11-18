@@ -19,7 +19,7 @@
 
     /* Line between rows, drawn apart from the row so its rounded hover keeps its shape */
     & + &::before {
-        background-color: #ffffff26;
+        background-color: var(--backstage-divider);
         content: "";
         height: 1px;
         left: 0;
@@ -41,12 +41,12 @@
     /* Only on devices that can hover, so it doesn't stay lit after a tap */
     @media (hover: hover) {
         &:hover {
-            background-color: #ffffff14;
+            background-color: var(--backstage-hover);
         }
     }
 
     &:active {
-        background-color: #ffffff20;
+        background-color: var(--backstage-pressed);
     }
 
     &:focus-visible {

@@ -43,18 +43,18 @@
  * Padding: 12px before the logo, 10px after it, 12px after the text. The "G" is never changed.
  */
 .backstage-provider-button[data-provider="google"] {
-    --google-text: #1f1f1f;
-    background-color: #fff;
+    --google-text: var(--backstage-google-text);
+    background-color: var(--backstage-google-bg);
     color: var(--google-text);
     font-weight: 500;
 
     /* Material state layers: the text color laid over the fill */
     &:hover:not(:disabled) {
-        background-color: color-mix(in srgb, var(--google-text) 8%, #fff);
+        background-color: color-mix(in srgb, var(--google-text) 8%, var(--backstage-google-bg));
     }
 
     &:active:not(:disabled) {
-        background-color: color-mix(in srgb, var(--google-text) 10%, #fff);
+        background-color: color-mix(in srgb, var(--google-text) 10%, var(--backstage-google-bg));
     }
 }
 
@@ -64,8 +64,8 @@
  * Spotify Mix is exclusive to Spotify and can't be bundled, so the button keeps the app font (DM Sans).
  */
 .backstage-provider-button[data-provider="spotify"] {
-    background-color: #1ed760;
-    color: #000;
+    background-color: var(--backstage-spotify-bg);
+    color: var(--backstage-spotify-fg);
     font-weight: 700;
 
     /* The asset is the white icon: turn it into the official black one */
@@ -74,10 +74,10 @@
     }
 
     &:hover:not(:disabled) {
-        background-color: #3be477;
+        background-color: var(--backstage-spotify-hover);
     }
 
     &:active:not(:disabled) {
-        background-color: #1abc54;
+        background-color: var(--backstage-spotify-active);
     }
 }

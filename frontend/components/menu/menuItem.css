@@ -40,14 +40,14 @@
     @media (hover: hover) {
         &:hover {
             background-color: var(--backstage-menu-hover);
-            outline: 1px solid #ffffff1b;
+            outline: 1px solid var(--backstage-border);
         }
     }
 
     /* The focus is shown as the background, like a hover */
     &:focus-visible,
     &:active {
-        background-color: #ffffff20;
+        background-color: var(--backstage-pressed);
         outline: none;
     }
 

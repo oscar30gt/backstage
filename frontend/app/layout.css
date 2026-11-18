@@ -1,3 +1,7 @@
+/*
+ * Every color is defined here. The last group holds the colors that don't follow the page
+ * (over pictures and theme colors, brands, accents).
+ */
 :root {
     --backstage-corner-shape: superellipse(1.2);
     --backstage-primary: #fff;
@@ -37,7 +41,7 @@
     --backstage-font-size-caption: 0.8125rem;
     --backstage-font-size-label: 1rem;
 
-    --backstage-menu-hover: #ffffff14;
+    --backstage-menu-hover: var(--backstage-hover);
 
     --backstage-sheet-background: #222;
     --backstage-sheet-radius: 2.5rem;
@@ -48,6 +52,95 @@
     --backstage-skeleton-bg: #ffffff18;
     --backstage-skeleton-border: #ffffff08;
     --backstage-skeleton-gradient: linear-gradient(to right, #0000, #fff1, #0000);
+
+    /* Text, fainter than `--backstage-primary` */
+    --backstage-text-soft: #ffffffe0;
+    --backstage-text-secondary: #ffffff99;
+    --backstage-text-faint: #ffffff59;
+
+    /* Lines between rows, and edges of boxes */
+    --backstage-divider: #ffffff26;
+    --backstage-divider-strong: #ffffff33;
+    --backstage-border: #ffffff1a;
+    --backstage-border-strong: #ffffff40;
+    --backstage-button-border: #fff2;
+    /* Thin light along the top edge inside a box */
+    --backstage-inner-highlight: #ffffff08;
+
+    /* Fills and the states of what can be pressed */
+    --backstage-hover: #ffffff14;
+    --backstage-pressed: #ffffff20;
+    --backstage-fill: #ffffff1a;
+    --backstage-fill-hover: #ffffff26;
+    --backstage-fill-active: #ffffff33;
+    /* Mixed into a button's background while hovered or pressed */
+    --backstage-button-state-mix: #000;
+
+    /* Surfaces */
+    --backstage-card-background: #1c1c1e;
+    --backstage-field-background: #2c2c2e;
+    --backstage-feed-control-bg: #222b;
+    --backstage-feed-control-active-bg: #fffb;
+    --backstage-feed-control-active-fg: #000;
+    --backstage-close-to-you-background: #17110eaa;
+    --backstage-ticket-background: #2c2c2e;
+    --backstage-ticket-preview-background: #3a3a3c;
+    --backstage-search-result-fallback: #333;
+    --backstage-rating-star-off: #444;
+
+    /* Backdrops behind dialogs, scrims over pictures and shadows */
+    --backstage-sheet-backdrop: #000d;
+    --backstage-notification-backdrop: #0008;
+    --backstage-floating-post-backdrop: #0008;
+    --backstage-feed-search-backdrop: #000b;
+    --backstage-hero-scrim-top: #00000059;
+    --backstage-hero-scrim-bottom: #000000d9;
+    --backstage-shadow: #0006;
+    --backstage-shadow-strong: #0008;
+
+    /* Notification: inverted against the page, so it stands out */
+    --backstage-notification-background: #fff;
+    --backstage-notification-color: #000;
+    --backstage-notification-button-primary-bg: #000;
+    --backstage-notification-button-primary-fg: #fff;
+    --backstage-notification-button-secondary-bg: #ccc;
+    --backstage-notification-button-secondary-fg: #000;
+
+    /* ----------------- FIXED ----------------- */
+
+    /* Destructive notification */
+    --backstage-notification-destructive-background: #ea3323;
+    --backstage-notification-destructive-color: #fff;
+    --backstage-notification-destructive-button-primary-bg: #fff;
+    --backstage-notification-destructive-button-primary-fg: #ea3323;
+    --backstage-notification-destructive-button-secondary-bg: #fff3;
+    --backstage-notification-destructive-button-secondary-fg: #fff;
+
+    /* Accents */
+    --backstage-color-like: #ff2323;
+    --backstage-concert-buy-bg: #1d4ed8;
+    --backstage-floating-post-buy-bg: #2350e0;
+    --backstage-on-accent: #fff;
+    --backstage-chart-color: #f7a823;
+    --backstage-concert-hero-placeholder: radial-gradient(circle at 50% 35%, #b85d19 0%, #5a2709 42%, #0a0502 85%), #1a1a1a;
+
+    /* Over pictures and theme colors */
+    --backstage-on-media: #fff;
+    --backstage-on-media-scrim: #0006;
+    --backstage-on-media-ring: #fff6;
+    --backstage-post-toolbar-hover: #fff2;
+    --backstage-post-toolbar-open: #fff5;
+    --backstage-avatar-highlight: #fff5;
+    --backstage-image-picker-placeholder-bg: #d4d4d4;
+    --backstage-image-picker-placeholder-fg: #7a7a7a;
+
+    /* Sign in providers, from their brand guidelines */
+    --backstage-google-bg: #fff;
+    --backstage-google-text: #1f1f1f;
+    --backstage-spotify-bg: #1ed760;
+    --backstage-spotify-fg: #000;
+    --backstage-spotify-hover: #3be477;
+    --backstage-spotify-active: #1abc54;
 }
 
 /*
@@ -83,9 +176,9 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 1000px #000000 inset;
-    -webkit-text-fill-color: #ffffff;
-    caret-color: #ffffff;
+    -webkit-box-shadow: 0 0 0 1000px var(--backstage-background) inset;
+    -webkit-text-fill-color: var(--backstage-primary);
+    caret-color: var(--backstage-primary);
     transition: background-color 5000s ease-in-out 0s;
 }
 

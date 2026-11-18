@@ -5,7 +5,7 @@
     gap: 1.25rem;
 
     .rating-form-text {
-        color: #ffffffe0;
+        color: var(--backstage-text-soft);
         margin: 0 auto;
         max-width: 20rem;
     }
@@ -21,7 +21,7 @@
             border: none;
             border-radius: 0.75rem;
             /* Solid, so its outline doesn't show over its fill */
-            color: #444;
+            color: var(--backstage-rating-star-off);
             cursor: pointer;
             padding: 0.25rem;
             /* Springs back past its size when released, like `IconButton` */

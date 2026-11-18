@@ -13,7 +13,7 @@ import { MenuTrigger } from "./Trigger";
  *         <button type="button" aria-label="More options"><Icon icon={EllipsisIcon} /></button>
  *     </Menu.Trigger>
  *     <Menu.Content>
- *         <Menu.Item icon={SentIcon} onSelect={share}>Share Profile</Menu.Item>
+ *         <Menu.Item icon={SendIcon} onSelect={share}>Share Profile</Menu.Item>
  *         <Menu.Item icon={UnavailableIcon} onSelect={block}>Block @oscargt</Menu.Item>
  *     </Menu.Content>
  * </Menu.Root>

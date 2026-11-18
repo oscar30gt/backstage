@@ -3,10 +3,10 @@
  * the color of the line and its fill.
  */
 .backstage-area-chart {
-    --area-chart-color: #f7a823;
-    --area-chart-axis: #ffffff40;
-    --area-chart-text: #ffffff8c;
-    --area-chart-crosshair: #ffffff59;
+    --area-chart-color: var(--backstage-chart-color);
+    --area-chart-axis: var(--backstage-border-strong);
+    --area-chart-text: var(--backstage-text-secondary);
+    --area-chart-crosshair: var(--backstage-text-faint);
 
     position: relative;
     width: 100%;

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircleIcon, Cancel01Icon, SentIcon } from "@hugeicons/core-free-icons";
+import { AlertCircleIcon, Cancel01Icon, SendIcon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, type FormEvent, type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -185,7 +185,7 @@ export function CommentField({ postId, enabled, me, replyingTo, onCancelReply, o
                             <Icon icon={Cancel01Icon} size="s" />
                         </button>}
                         {content && <button type="submit" className="comment-field-button" data-send disabled={sending} aria-label="Send" title="Send">
-                            <Icon icon={SentIcon} size="s" />
+                            <Icon icon={SendIcon} size="s" />
                         </button>}
                     </form>
                     : <Typography variant="caption" align="center" className="comment-field-off">Comments are turned off</Typography>}

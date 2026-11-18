@@ -70,7 +70,7 @@
                 font-size: 1rem;
                 corner-shape: var(--backstage-corner-shape);
                 color: var(--backstage-primary);
-                background-color: #222b;
+                background-color: var(--backstage-feed-control-bg);
                 backdrop-filter: blur(8px);
                 border: none;
                 outline: none;
@@ -110,7 +110,7 @@
                 animation: feed-fade-in 200ms ease-out;
 
                 &:active {
-                    background-color: #ffffff1a;
+                    background-color: var(--backstage-fill);
                 }
 
                 &:focus-visible {
@@ -135,7 +135,7 @@
             justify-content: center;
             border-radius: 18px;
             corner-shape: var(--backstage-corner-shape);
-            background-color: #222b;
+            background-color: var(--backstage-feed-control-bg);
             backdrop-filter: blur(8px);
             border: none;
             cursor: pointer;
@@ -148,8 +148,8 @@
 
             /* Some filters are applied */
             &[data-active] {
-                background-color: #fffb;
-                color: #000;
+                background-color: var(--backstage-feed-control-active-bg);
+                color: var(--backstage-feed-control-active-fg);
             }
 
             &:disabled {

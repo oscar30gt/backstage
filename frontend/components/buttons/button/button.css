@@ -5,7 +5,7 @@
 .backstage-button {
     align-items: center;
     background-color: var(--button-background);
-    border: 1px solid #fff2;
+    border: 1px solid var(--backstage-button-border);
     color: var(--button-color);
     corner-shape: var(--backstage-corner-shape);
     cursor: pointer;
@@ -84,11 +84,11 @@
 
     /* Darken the variant's own background */
     &:hover {
-        background-color: color-mix(in srgb, var(--button-background) 90%, black);
+        background-color: color-mix(in srgb, var(--button-background) 90%, var(--backstage-button-state-mix));
     }
 
     &:active {
-        background-color: color-mix(in srgb, var(--button-background) 80%, black);
+        background-color: color-mix(in srgb, var(--button-background) 80%, var(--backstage-button-state-mix));
     }
 
     &:focus-visible {

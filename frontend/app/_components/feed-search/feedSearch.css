@@ -5,7 +5,7 @@
 #feed-search {
     animation: feed-search-in 300ms ease-out;
     backdrop-filter: blur(24px) saturate(1.2);
-    background-color: #000b;
+    background-color: var(--backstage-feed-search-backdrop);
     inset: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -63,7 +63,7 @@
 
     li + li .search-result::before,
     .feed-search-results + .search-result::before {
-        background-color: #ffffff26;
+        background-color: var(--backstage-divider);
         content: "";
         height: 1px;
         left: 0;
@@ -95,7 +95,7 @@
     }
 
     .search-result-banner {
-        background-color: var(--search-result-theme, #333);
+        background-color: var(--search-result-theme, var(--backstage-search-result-fallback));
 
         > img {
             height: 100%;
@@ -105,7 +105,7 @@
     }
 
     .search-result-icon {
-        background-color: #ffffff1a;
+        background-color: var(--backstage-fill);
     }
 
     .search-result-text {
@@ -122,7 +122,7 @@
     }
 
     .search-result-detail {
-        color: #fff9;
+        color: var(--backstage-text-secondary);
         font-weight: 600;
     }
 }

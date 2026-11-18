@@ -46,7 +46,7 @@ export interface HeaderMenuProps {
  *
  * @example
  * <HeaderMenu label="More options">
- *     <Menu.Item icon={SentIcon} onSelect={share}>Share Profile</Menu.Item>
+ *     <Menu.Item icon={SendIcon} onSelect={share}>Share Profile</Menu.Item>
  *     <Menu.Item icon={UnavailableIcon} onSelect={block}>Block @oscargt</Menu.Item>
  * </HeaderMenu>
  */

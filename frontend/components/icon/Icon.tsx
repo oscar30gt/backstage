@@ -3,7 +3,7 @@ import "./icon.css";
 import { type StarIcon } from "@hugeicons/core-free-icons";
 import { createElement } from "react";
 
-/** Hugeicons icon (stroke rounded) from `@hugeicons/core-free-icons`, e.g. `SentIcon`. */
+/** Hugeicons icon (stroke rounded) from `@hugeicons/core-free-icons`, e.g. `SendIcon`. */
 export type IconShape = typeof StarIcon;
 
 /** Size of an `Icon`: 20px, 22px or 28px. */
@@ -15,7 +15,7 @@ export type IconSize = "s" | "m" | "l";
 export interface IconProps {
 
     /**
-     * Icon to draw, e.g. `SentIcon`.
+     * Icon to draw, e.g. `SendIcon`.
      */
     icon: IconShape;
 
@@ -38,7 +38,7 @@ export interface IconProps {
  * Each icon is bundled with the app: import only the ones that are used.
  *
  * @example
- * <Icon icon={SentIcon} />
+ * <Icon icon={SendIcon} />
  * <Icon icon={StarIcon} size="l" filled />
  */
 export function Icon({ icon, size = "m", filled = false }: IconProps) {

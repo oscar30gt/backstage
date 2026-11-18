@@ -31,7 +31,7 @@
         background: linear-gradient(to right, #0000, var(--backstage-page-background, var(--backstage-background)) 2rem);
         border: none;
         bottom: 0;
-        color: #ffffff99;
+        color: var(--backstage-text-secondary);
         cursor: pointer;
         font: inherit;
         line-height: 1.45;
@@ -43,7 +43,7 @@
 
 /* Also inside the sheet, which isn't in `.about-artist` */
 .about-artist-biography {
-    color: #ffffffdd;
+    color: var(--backstage-text-soft);
     line-height: 1.45;
     white-space: pre-line;
 }

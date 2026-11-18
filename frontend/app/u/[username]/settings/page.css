@@ -94,7 +94,7 @@
 
     /* List rows with a line above and below, as well as between them */
     .settings-list {
-        border-block: 1px solid #ffffff26;
+        border-block: 1px solid var(--backstage-divider);
     }
 
     /* Temporary Test page: just stacks everything in a narrow column */

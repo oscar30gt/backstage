@@ -4,7 +4,7 @@
     /* Rows with a line between them, as the lists of the settings */
     .post-engagement-list > .backstage-collapsible + .backstage-collapsible,
     .post-engagement-list > .backstage-collapsible + .post-engagement-skeleton {
-        border-top: 1px solid #ffffff26;
+        border-top: 1px solid var(--backstage-divider);
     }
 
     /* Inset like the sections of the page, with room for the chart's tooltip and focus ring */

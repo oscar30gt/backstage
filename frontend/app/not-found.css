@@ -34,7 +34,7 @@
     .vinyl {
         animation: not-found-spin 3s linear infinite;
         /* Shadow to tell its edge apart from the white digits */
-        filter: drop-shadow(0 4px 16px #0009);
+        filter: drop-shadow(0 4px 16px var(--backstage-shadow-strong));
         height: 6.8rem;
         margin: 0 -1.2rem;
         position: relative;

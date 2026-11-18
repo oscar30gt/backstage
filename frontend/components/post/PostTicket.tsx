@@ -1,4 +1,4 @@
-import { CommentIcon, EllipsisIcon, HeartIcon, SentIcon } from "@hugeicons/core-free-icons";
+import { MessageCircleIcon, EllipsisIcon, HeartIcon, SendIcon } from "@hugeicons/core-free-icons";
 import { type ReactNode } from "react";
 
 import { Icon } from "@/components/icon";
@@ -52,7 +52,7 @@ export interface PostTicketProps {
 
 /**
  * What's inside a post's ticket: its "..." menu, picture, title, author, dates count and stats
- * (comments, likes, shares). It only shows them: opening, liking and commenting are up to `Post`.
+ * (comments and likes counts, and the share icon, as shares aren't counted). It only shows them: opening, liking and commenting are up to `Post`.
  * It goes inside an `.backstage-post`, which gives it its shape and colors.
  *
  * @example
@@ -63,7 +63,7 @@ export function PostTicket({ post, author, menuItems = [], onLike, popped = fals
 
     const kind = post.datesCount === 1 ? "Concert" : "Tour";
     const comments = <>
-        <span className="post-stat-icon"><Icon icon={CommentIcon} size="l" /></span>
+        <span className="post-stat-icon"><Icon icon={MessageCircleIcon} size="l" /></span>
         <span>{Format.count(post.commentsCount)}</span>
     </>;
     const likes = <>
@@ -113,8 +113,7 @@ export function PostTicket({ post, author, menuItems = [], onLike, popped = fals
                     >{likes}</button>
                     : <div className="post-stat" data-liked={post.liked || undefined}>{likes}</div>}
                 <div className="post-stat">
-                    <span className="post-stat-icon"><Icon icon={SentIcon} size="l" /></span>
-                    <span>{Format.count(post.sharesCount)}</span>
+                    <span className="post-stat-icon"><Icon icon={SendIcon} size="l" /></span>
                 </div>
             </div>
         </>

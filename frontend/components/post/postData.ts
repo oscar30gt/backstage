@@ -63,11 +63,6 @@ export interface PostData {
      * Number of likes.
      */
     likesCount: number;
-
-    /**
-     * Number of shares.
-     */
-    sharesCount: number;
 }
 
 /**
@@ -99,6 +94,5 @@ export function postData(post: PostRes, featured?: string): PostData {
         commentsEnabled: post.commentsEnabled,
         liked: post.liked,
         likesCount: post.likes,
-        sharesCount: 0,
     };
 }

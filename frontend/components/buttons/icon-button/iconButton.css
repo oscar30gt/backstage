@@ -30,14 +30,14 @@
     /* Only on devices that can hover, so it doesn't stay lit after a tap */
     @media (hover: hover) {
         &:hover {
-            background-color: #ffffff14;
+            background-color: var(--backstage-hover);
         }
     }
 
     /* Pressed, or lit while the menu it opens is open */
     &:active,
     &[aria-expanded="true"] {
-        background-color: #ffffff28;
+        background-color: var(--backstage-pressed);
     }
 
     /* Shrinks while pressed, like the genre bubbles */
