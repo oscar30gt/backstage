@@ -77,7 +77,11 @@ function ConcertPage({ concert }: ConcertPageProps) {
                 {/* Custom venues have no location, so no map */}
                 {concert.location && <section className="concert-section">
                     <Typography variant="title">Getting There</Typography>
-                    <ConcertMap venueName={concert.venueName} location={concert.location} />
+                    <ConcertMap
+                        venueName={concert.venueName}
+                        venueAddress={concert.venueAddress}
+                        location={concert.location}
+                    />
                 </section>}
 
                 {!past && concert.ticketsUrl && <BottomActions>

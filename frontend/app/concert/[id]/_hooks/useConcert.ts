@@ -70,7 +70,8 @@ export interface Concert {
     venueName: string;
 
     /**
-     * City and country of the venue, to find it on Google Maps when there's no `location`. Empty if they aren't known.
+     * City and country of the venue, shown above its map, and to find it on Google Maps when there's
+     * no `location`. Empty if they aren't known.
      */
     venueAddress: string;
 

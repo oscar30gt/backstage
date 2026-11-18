@@ -1,5 +1,6 @@
 import "./concertMap.css";
 
+import { Typography } from "@/components/typography";
 import { type LocationRes } from "@/lib/api/types";
 
 /**
@@ -13,30 +14,38 @@ export interface ConcertMapProps {
     venueName: string;
 
     /**
+     * Address of the venue, shown above the map. Empty for none.
+     */
+    venueAddress: string;
+
+    /**
      * Coordinates of the venue. Custom venues have none, and show no map.
      */
     location: LocationRes;
 }
 
 /**
- * Google Maps around the venue of a concert.
+ * Address of the venue of a concert, and Google Maps around it.
  *
  * @example
- * {concert.location && <ConcertMap venueName={concert.venueName} location={concert.location} />}
+ * {concert.location && <ConcertMap venueName={concert.venueName} venueAddress={concert.venueAddress} location={concert.location} />}
  */
-export function ConcertMap({ venueName, location }: ConcertMapProps) {
+export function ConcertMap({ venueName, venueAddress, location }: ConcertMapProps) {
 
     const query = `${location.lat},${location.lng}`;
 
     return (
         <div className="concert-map">
-            <iframe
-                title={`Map of ${venueName}`}
-                src={`https://maps.google.com/maps?q=${query}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-            />
+            {venueAddress && <Typography variant="caption">{venueAddress}</Typography>}
+            <div className="concert-map-frame">
+                <iframe
+                    title={`Map of ${venueName}`}
+                    src={`https://maps.google.com/maps?q=${query}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                />
+            </div>
         </div>
     );
 }
