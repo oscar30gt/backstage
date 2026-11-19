@@ -1,6 +1,6 @@
 /*
  * The dialog fills the screen and is transparent, over the blurred page: presses anywhere but on
- * the dates close it, the post's own included. The post and its dates are centered in a column as wide as
+ * the dates or a button close it, the post's own included. The post and its dates are centered in a column as wide as
  * the post was on the page, and the dialog scrolls when they don't fit.
  */
 .backstage-floating-post {

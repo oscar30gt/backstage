@@ -69,12 +69,12 @@ export interface FloatingPostProps {
     width: number;
 
     /**
-     * The post as it floats, without anything to press.
+     * The post as it floats. Its buttons work, and pressing anywhere else on it closes it.
      */
     children: ReactNode;
 
     /**
-     * Called once it's back on the page: after Escape, or a press anywhere but on the dates. Stop rendering it in it.
+     * Called once it's back on the page: after Escape, or a press anywhere but on the dates or a button. Stop rendering it in it.
      */
     onClose: () => void;
 }
@@ -139,9 +139,12 @@ export function FloatingPost({ postId, title, datesCount, source, width, childre
         else animation.finished.then(onClose, () => { /* Gone before it ended */ });
     }
 
-    /** Any press but on the dates closes it: on the post itself too, as the space around it is small. */
+    /**
+     * Any press but on the dates or a button (e.g. the post's like or "..." menu) closes it: on the
+     * post itself too, as the space around it is small.
+     */
     function onClick(e: MouseEvent<HTMLElement>) {
-        if (!(e.target as HTMLElement).closest(".floating-post-dates")) close();
+        if (!(e.target as HTMLElement).closest(".floating-post-dates, button, a")) close();
     }
 
     return (

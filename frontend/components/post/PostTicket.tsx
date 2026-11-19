@@ -1,4 +1,4 @@
-import { MessageCircleIcon, EllipsisIcon, HeartIcon, SendIcon } from "@hugeicons/core-free-icons";
+import { MessageCircleIcon, EllipsisIcon, HeartIcon, SendIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode } from "react";
 
 import { Icon } from "@/components/icon";
@@ -48,24 +48,35 @@ export interface PostTicketProps {
      * Called by its comments count, to show them. Without it, it can't be pressed.
      */
     onComments?: () => void;
+
+    /**
+     * Called by its share icon, to share its link (see `usePostShare`). Without it, it can't be pressed.
+     */
+    onShare?: () => void;
+
+    /**
+     * Whether its link was just copied, which shows a tick instead of the share icon.
+     */
+    copied?: boolean;
 }
 
 /**
  * What's inside a post's ticket: its "..." menu, picture, title, author, dates count and stats
- * (comments and likes counts, and the share icon, as shares aren't counted). It only shows them: opening, liking and commenting are up to `Post`.
+ * (comments and likes counts, and the share icon, as shares aren't counted). It only shows them: opening, liking, commenting and sharing are up to `Post`.
  * It goes inside an `.backstage-post`, which gives it its shape and colors.
  *
  * @example
  * <article className="backstage-post"><PostTicket post={post} author={author} /></article>
- * <PostTicket post={post} author={author} onLike={like.toggle} popped={like.popped} onComments={openComments} />
+ * <PostTicket post={post} author={author} onLike={like.toggle} popped={like.popped} onComments={openComments} onShare={share} />
  */
-export function PostTicket({ post, author, menuItems = [], onLike, popped = false, onComments }: PostTicketProps) {
+export function PostTicket({ post, author, menuItems = [], onLike, popped = false, onComments, onShare, copied = false }: PostTicketProps) {
 
     const kind = post.datesCount === 1 ? "Concert" : "Tour";
     const comments = <>
         <span className="post-stat-icon"><Icon icon={MessageCircleIcon} size="l" /></span>
         <span>{Format.count(post.commentsCount)}</span>
     </>;
+    const shareIcon = <span className="post-stat-icon"><Icon icon={copied ? Tick02Icon : SendIcon} size="l" /></span>;
     const likes = <>
         <span className="post-stat-icon"><Icon icon={HeartIcon} size="l" filled={post.liked} /></span>
         <span>{Format.count(post.likesCount)}</span>
@@ -112,9 +123,15 @@ export function PostTicket({ post, author, menuItems = [], onLike, popped = fals
                         onClick={onLike}
                     >{likes}</button>
                     : <div className="post-stat" data-liked={post.liked || undefined}>{likes}</div>}
-                <div className="post-stat">
-                    <span className="post-stat-icon"><Icon icon={SendIcon} size="l" /></span>
-                </div>
+                {onShare
+                    ? <button
+                        type="button"
+                        className="post-stat post-stat-button"
+                        aria-label={copied ? "Link copied" : "Share"}
+                        title={copied ? "Link copied" : "Share"}
+                        onClick={onShare}
+                    >{shareIcon}</button>
+                    : <div className="post-stat">{shareIcon}</div>}
             </div>
         </>
     );

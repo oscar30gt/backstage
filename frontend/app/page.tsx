@@ -20,6 +20,7 @@ import { FeedFilters } from "./_components/feed-filters/FeedFilters";
 import { FeedSearch } from "./_components/feed-search/FeedSearch";
 import { useFeedPosts } from "./_hooks/useFeedPosts";
 import { useForYouPosts } from "./_hooks/useForYouPosts";
+import { useSharedPost } from "./_hooks/useSharedPost";
 import { type FeedFilters as Filters, isFiltering, loadFilters, saveFilters, toPostsQuery } from "./_utils/feedFilters";
 
 // ---- User avatar ----
@@ -71,11 +72,17 @@ export default function Page() {
     // Read from the tab once on the device, `null` until then
     const [filters, setFilters] = useState<Filters | null>(null);
     const filtering = filters !== null && isFiltering(filters);
+    // A tour from a shared link, first in the feed and open. The feed waits for it, so it isn't
+    // loaded for nothing when the link was of a concert, which goes to its page instead
+    const shared = useSharedPost();
+    const [openShared, setOpenShared] = useState(true);
+    const ready = filters !== null && shared !== undefined;
     // Without filters, For You (drawn for the user, more as it scrolls); with them, Search Results.
     // Both hooks are called every render, each waiting while the other one is shown
-    const forYou = useForYouPosts(filters !== null && !filtering, useLoggedUsername());
-    const searchResults = useFeedPosts(filtering ? toPostsQuery(filters) : null);
-    const posts = filtering ? searchResults : forYou.posts;
+    const forYou = useForYouPosts(ready && !filtering, useLoggedUsername());
+    const searchResults = useFeedPosts(ready && filtering ? toPostsQuery(filters) : null);
+    const loaded = filtering ? searchResults : forYou.posts;
+    const posts = loaded && shared ? [shared, ...loaded.filter((post) => post.id !== shared.id)] : loaded;
     // Posts deleted from here, and artists blocked from here, hidden without loading the feed again
     const [deleted, setDeleted] = useState<number[]>([]);
     const [blocked, setBlocked] = useState<string[]>([]);
@@ -96,6 +103,8 @@ export default function Page() {
     useEffect(() => setFilters(loadFilters()), []);
 
     function applyFilters(next: Filters) {
+        // The feed loads again, showing the shared tour anew: it isn't opened again
+        setOpenShared(false);
         setFilters(next);
         saveFilters(next);
     }
@@ -127,6 +136,7 @@ export default function Page() {
                 {shown.map((post) => <Post
                     key={post.id}
                     post={postData(post)}
+                    open={openShared && post.id === shared?.id}
                     menu={{
                         owner: post.owner,
                         viewer: profile?.username === post.owner ? "owner" : profile ? "user" : "guest",
