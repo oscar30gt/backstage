@@ -132,6 +132,42 @@
     }
 }
 
+/*
+ * Desktop: the dates on the post's right, both from the top of a row centered on the screen.
+ * The post stays in place while the dates scroll.
+ */
+@media (width >= 48rem) {
+    .backstage-floating-post[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .backstage-floating-post .floating-post-column {
+        align-items: flex-start;
+        flex-direction: row;
+        gap: 2.5rem;
+        /* Centered on the screen while it fits, scrolling from its top when it doesn't */
+        margin: auto;
+        min-height: 0;
+        width: min(100%, calc(var(--floating-post-width) + 2.5rem + 28rem));
+    }
+
+    .backstage-floating-post .floating-post-ticket {
+        flex: 0 0 var(--floating-post-width);
+        position: sticky;
+        top: 0;
+    }
+
+    .backstage-floating-post .floating-post-dates {
+        flex: 1;
+        min-width: 0;
+
+        > h2 {
+            margin-top: 0;
+        }
+    }
+}
+
 @keyframes backstage-floating-post-blur-in {
     from {
         backdrop-filter: blur(0);

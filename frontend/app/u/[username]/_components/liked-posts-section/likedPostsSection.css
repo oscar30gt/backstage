@@ -14,5 +14,21 @@
             align-self: center;
             width: min(100%, 28rem);
         }
+
+        /* Desktop: a grid of tickets, like the feed's. Anything else (messages, the end of the list) takes a whole row */
+        @media (width >= 48rem) {
+            display: grid;
+            gap: 2rem 1rem;
+            grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+
+            > :is(.backstage-post, .backstage-post-skeleton) {
+                align-self: stretch;
+                width: auto;
+            }
+
+            > :not(.backstage-post, .backstage-post-skeleton) {
+                grid-column: 1 / -1;
+            }
+        }
     }
 }

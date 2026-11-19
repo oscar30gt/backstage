@@ -23,3 +23,16 @@
         }
     }
 }
+
+/* Desktop: the dates in columns, under the heading */
+@media (width >= 48rem) {
+    .next-dates {
+        column-gap: 3rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+
+        > :not(.next-dates-item) {
+            grid-column: 1 / -1;
+        }
+    }
+}

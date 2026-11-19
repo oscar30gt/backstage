@@ -14,7 +14,7 @@ import { Format } from "@/lib/format";
 const DATES_SKELETONS = 3;
 
 /**
- * Props for the `NextDates` and `CloseToYou` components.
+ * Props for the `NextDates` component.
  */
 export interface NextDatesProps {
 

@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { Typography } from "@/components/typography";
+import { DESKTOP_QUERY } from "@/hooks/useIsDesktop";
 import { useScrollLock } from "@/hooks/useScrollLock";
 
 import { SheetContext } from "./sheetContext";
@@ -41,6 +42,7 @@ const FLICK_SPEED = 0.5;
  * down to close. While dragging, the panel follows the finger (styled straight on it, without
  * re-rendering); on release it settles at the nearest size, helped by the flick's speed. How far
  * it's moved down is set on the dialog as `--backstage-sheet-drag`, for a `footer` to move along.
+ * Not on desktop, where the sheet comes from the side and is always as tall as the screen.
  *
  * @param dialog the sheet's `<dialog>`, as tall as the screen.
  * @param panel the panel that moves.
@@ -80,6 +82,7 @@ function useSheetDrag(
     }
 
     function onPointerDown(e: PointerEvent<HTMLElement>) {
+        if (window.matchMedia(DESKTOP_QUERY).matches) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         drag.current = { startY: e.clientY, lastY: e.clientY, lastTime: e.timeStamp, speed: 0 };
         dialog.current?.setAttribute("data-dragging", "");
@@ -149,6 +152,8 @@ export interface SheetProps {
      * Shows a handle on top: the sheet opens at large height (most of the screen) and can be
      * dragged down to a medium one, back, or further down to close it, and its content scrolls inside. Defaults to `false`: it's as
      * tall as its content, which doesn't scroll, so keep it short (e.g. a small form).
+     *
+     * On desktop it changes nothing: every sheet is as tall as the screen, and scrolls.
      */
     resizable?: boolean;
 
@@ -165,6 +170,7 @@ export interface SheetProps {
  * hidden, can't be used or scrolled, and the focus stays inside until it closes.
  *
  * It's as tall as its content, or with `resizable`, medium (half the screen) or large (most of it).
+ * On desktop it slides in from the right edge instead, as tall as the screen.
  *
  * Render it when it should open, and stop rendering it in `onClose`.
  *

@@ -8,8 +8,10 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
+import { HeaderLogo } from "@/components/layout";
 import { Post, postData, PostSkeletons } from "@/components/post";
 import { Typography } from "@/components/typography";
+import { useIsDesktop } from "@/hooks/useIsDesktop";
 import { useLoggedUser, useLoggedUsername } from "@/hooks/useLoggedUser";
 import { useNearEnd } from "@/hooks/useNearEnd";
 import { type UserRes } from "@/lib/api/types";
@@ -86,6 +88,9 @@ export default function Page() {
     const [searching, setSearching] = useState(false);
     const [searchText, setSearchText] = useState("");
     const searchField = useRef<HTMLInputElement>(null);
+    const searchBar = useRef<HTMLDivElement>(null);
+    // On desktop the title and avatar stay while searching, and the avatar can still be pressed
+    const desktop = useIsDesktop();
 
     // The filters applied last in this tab, e.g. before visiting a concert
     useEffect(() => setFilters(loadFilters()), []);
@@ -140,13 +145,15 @@ export default function Page() {
         <div id="feed-page">
 
             <header data-searching={searching || undefined}>
-                <div className="top" inert={searching}>
+                <div className="top" inert={searching && !desktop}>
                     <div className="top-content">
+                        {/* Only on desktop, where the header is one row (see page.css) */}
+                        <HeaderLogo />
                         <Typography variant="headline" bold>{filtering ? "Search Results" : "For You"}</Typography>
                         <UserProfileAvatar profile={profile} />
                     </div>
                 </div>
-                <div className="bottom">
+                <div ref={searchBar} className="bottom">
                     {/* Not a label: pressing the close button inside would focus the field, opening it again */}
                     <div className="search-field">
                         <input
@@ -195,7 +202,7 @@ export default function Page() {
                 </div>
             </header>
 
-            {searching && <FeedSearch text={searchText} onClose={closeSearch} />}
+            {searching && <FeedSearch text={searchText} field={searchBar} onClose={closeSearch} />}
 
             <main inert={searching}>
                 {content()}

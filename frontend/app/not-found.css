@@ -12,57 +12,39 @@
         flex-direction: column;
         justify-content: center;
         /* Centered on the screen, not under the header */
-        padding-bottom: 64px;
+        padding-bottom: calc(64px + var(--backstage-header-margin));
     }
 
-    .hero {
+    ._404 {
+        margin-top: 5rem;
         align-items: center;
         display: flex;
         justify-content: center;
-    }
-
-    .digit {
-        font-size: 8rem;
-        font-weight: 800;
-        letter-spacing: -6px;
-        line-height: 1;
-        position: relative;
-        /* Under the vinyl, which overlaps them */
-        z-index: 1;
-    }
-
-    .vinyl {
-        animation: not-found-spin 3s linear infinite;
-        /* Shadow to tell its edge apart from the white digits */
-        filter: drop-shadow(0 4px 16px var(--backstage-shadow-strong));
-        height: 6.8rem;
-        margin: 0 -1.2rem;
-        position: relative;
-        width: 6.8rem;
-        z-index: 2;
+        
+        .digit {
+            font-size: 13rem;
+            font-weight: 900;
+            line-height: 1;
+            position: relative;
+            /* Under the vinyl, which overlaps them */
+            z-index: 1;
+        }
+    
+        .vinyl {
+            animation: not-found-spin 3s linear infinite;
+            height: 11rem;
+            width: 11rem;
+            margin: 0 -3rem;
+            position: relative;
+            /* The picture leaves room around the disc for its shadow, which tells its edge apart from the white digits */
+            scale: 1.2;
+            z-index: 2;
+        }
     }
 
     .message {
         font-weight: 400;
-        margin: 2rem 0 1.5rem;
-    }
-
-    @media (min-width: 768px) {
-        .digit {
-            font-size: 15rem;
-            letter-spacing: -12px;
-        }
-
-        .vinyl {
-            height: 13rem;
-            margin: 0 -2.5rem;
-            width: 13rem;
-        }
-
-        .message {
-            font-size: 1.35rem;
-            margin: 2.5rem 0 2rem;
-        }
+        margin: 1rem 0;
     }
 }
 

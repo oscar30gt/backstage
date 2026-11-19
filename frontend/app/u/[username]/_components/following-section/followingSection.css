@@ -31,6 +31,15 @@
             width: 6rem;
         }
 
+        /* Desktop: bigger pictures */
+        @media (width >= 48rem) {
+            flex-basis: 7.5rem;
+
+            .backstage-avatar {
+                width: 7.5rem;
+            }
+        }
+
         /* The name, and its line while it loads */
         > :is(.backstage-typography, .backstage-skeleton[data-text]) {
             font-size: 0.8rem;

@@ -17,7 +17,6 @@ import { useProfile } from "@/hooks/useProfile";
 import { type ArtistRes, type UserRes } from "@/lib/api/types";
 
 import { ArtistPosts } from "./_components/artist-posts/ArtistPosts";
-import { CloseToYou } from "./_components/close-to-you/CloseToYou";
 import { FollowButton } from "./_components/FollowButton";
 import { FollowersSheet } from "./_components/followers-sheet/FollowersSheet";
 import { FollowingSection } from "./_components/following-section/FollowingSection";
@@ -206,7 +205,6 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
             <main>
                 <ProfileIdentity user={profile} followers={follow.followers} />
                 <FormError message={follow.error} className="artist-follow-error" />
-                <CloseToYou dates={dates} />
                 <NextDates dates={dates} />
                 <AboutArtist name={profile.name} city={artist.city} biography={artist.biography} className="artist-section" />
                 <section className="artist-section" aria-labelledby="latest-posts-heading">

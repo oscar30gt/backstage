@@ -3,8 +3,12 @@
  * sheet. The panel sits on the bottom edge, as wide as the screen, with its top corners
  * rounded, and slides up from below. Its height is one of the sizes set by `Sheet`
  * (`--backstage-sheet-medium`, `--backstage-sheet-large`, parts of the whole screen's height).
+ * On desktop it sits on the right edge instead, as tall as the screen (see the end).
  */
 .backstage-sheet {
+    /* Where it slides from and to */
+    --sheet-hidden: translateY(100%);
+
     animation: backstage-sheet-in var(--backstage-sheet-duration) var(--backstage-sheet-easing);
     background: none;
     border: none;
@@ -150,11 +154,11 @@
 }
 
 @keyframes backstage-sheet-in {
-    from { transform: translateY(100%); }
+    from { transform: var(--sheet-hidden); }
 }
 
 @keyframes backstage-sheet-out {
-    to { transform: translateY(100%); }
+    to { transform: var(--sheet-hidden); }
 }
 
 @keyframes backstage-sheet-fade-in {
@@ -163,6 +167,51 @@
 
 @keyframes backstage-sheet-fade-out {
     to { opacity: 0; }
+}
+
+/*
+ * Desktop: a panel flush with the right edge, as tall as the screen, sliding in from it. Every
+ * sheet's content scrolls, and none can be dragged (see `Sheet`), so there's no handle.
+ */
+@media (width >= 48rem) {
+    .backstage-sheet {
+        /* Only as far as the panel is wide: the dialog moves, and it's as wide as the screen */
+        --sheet-hidden: translateX(min(100%, var(--backstage-sheet-side-width)));
+    }
+
+    .backstage-sheet .sheet-panel[data-size] {
+        border-radius: 0;
+        bottom: 0;
+        box-shadow: -1px 0 0 var(--backstage-sheet-border);
+        height: auto;
+        left: auto;
+        margin: 0;
+        max-width: none;
+        right: 0;
+        top: 0;
+        transition: none;
+        translate: none;
+        width: min(100%, var(--backstage-sheet-side-width));
+
+        &::after {
+            display: none;
+        }
+
+        .sheet-content {
+            flex: 1;
+            overflow-y: auto;
+        }
+    }
+
+    .backstage-sheet .sheet-header[data-resizable] {
+        cursor: auto;
+        padding-top: 1.5rem;
+        user-select: auto;
+    }
+
+    .backstage-sheet .sheet-handle {
+        display: none;
+    }
 }
 
 /* Less motion: it fades instead, and changes size at once. Still an animation, so it knows when it's gone */

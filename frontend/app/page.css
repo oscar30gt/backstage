@@ -10,6 +10,11 @@
         transition: background-color 300ms ease;
     }
 
+    /* The logo is only on desktop */
+    header .backstage-header-logo {
+        display: none;
+    }
+
     /* Folds away while searching (its row shrinks from its height to none), lifting the field to the top */
     header .top {
         display: grid;
@@ -129,6 +134,8 @@
             width: 3.5rem;
             margin-left: 0.5rem;
             overflow: hidden;
+            /* None of the browser's own, so it can fold away to nothing while searching */
+            padding: 0;
             color: var(--backstage-primary);
             display: flex;
             align-items: center;
@@ -186,6 +193,63 @@
     }
 }
 
+
+/*
+ * Desktop: the header is one row, like a `Header`'s: the logo, the search field and filters,
+ * and the avatar at the end, with the title under them. The title and avatar's own boxes give
+ * way (`display: contents`), so they're placed on the header's grid. While searching, only the
+ * title goes; the field stays where it is.
+ */
+@media (width >= 48rem) {
+    #feed-page header {
+        align-items: center;
+        column-gap: 1.5rem;
+        display: grid;
+        grid-template-areas:
+            "logo search . avatar"
+            "title title title title";
+        grid-template-columns: auto minmax(0, 26rem) 1fr auto;
+        margin-top: var(--backstage-header-margin);
+        padding-top: 0.75rem;
+
+        .top,
+        .top-content {
+            display: contents;
+        }
+
+        .backstage-header-logo {
+            display: flex;
+            grid-area: logo;
+            height: 2.5rem;
+        }
+
+        .top-content > .backstage-typography {
+            grid-area: title;
+            margin: 1.75rem 0 0.75rem;
+            transition: opacity 250ms ease;
+        }
+
+        /* The avatar, a link once the account is known */
+        .top-content > :last-child {
+            grid-area: avatar;
+        }
+
+        .top-content .backstage-avatar {
+            height: 2.75rem;
+            width: 2.75rem;
+        }
+
+        .bottom {
+            grid-area: search;
+            margin: 0;
+            padding: 0;
+        }
+    }
+
+    #feed-page header[data-searching] .top-content > .backstage-typography {
+        opacity: 0;
+    }
+}
 
 @keyframes feed-fade-in {
     from { opacity: 0; }

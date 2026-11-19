@@ -35,14 +35,15 @@ export interface NavigationLinkProps {
 
 /**
  * `ListItem` that opens a page of the `NavigationView` it's in, on top of the current one.
- * It's a plain link, so it can also be opened in a new tab.
+ * It's a plain link, so it can also be opened in a new tab. In a sidebar, the one of the page
+ * shown next to it is highlighted.
  *
  * @example
  * <NavigationLink to="account" icon={UserIcon}>Account</NavigationLink>
  */
 export function NavigationLink({ to, children, icon, chevron = true }: NavigationLinkProps) {
 
-    const { hrefTo, open } = useNavigation();
+    const { hrefTo, open, isShownNext } = useNavigation();
 
     // A plain click opens the page in place; with a modifier key the browser handles it (new tab...)
     function onClick(e: MouseEvent<HTMLElement>) {
@@ -52,5 +53,5 @@ export function NavigationLink({ to, children, icon, chevron = true }: Navigatio
     }
 
     // No prefetch: it's the same page, there's nothing to load
-    return <ListItem href={hrefTo(to)} prefetch={false} onClick={onClick} icon={icon} chevron={chevron}>{children}</ListItem>;
+    return <ListItem href={hrefTo(to)} prefetch={false} onClick={onClick} icon={icon} chevron={chevron} current={isShownNext(to)}>{children}</ListItem>;
 }

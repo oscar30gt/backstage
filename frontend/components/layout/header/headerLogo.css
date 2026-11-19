@@ -9,4 +9,26 @@
         padding: 6px 0;
         margin-left: 0.625rem;
     }
+
+    .header-logo-full {
+        display: none;
+    }
+}
+
+/* Desktop: the full logo, as tall as its text, lined up with the page's start */
+@media (width >= 48rem) {
+    .backstage-header-logo {
+        align-items: center;
+
+        .header-logo-small {
+            display: none;
+        }
+
+        .header-logo-full {
+            display: block;
+            height: 1.75rem;
+            margin-left: 0;
+            padding: 0;
+        }
+    }
 }

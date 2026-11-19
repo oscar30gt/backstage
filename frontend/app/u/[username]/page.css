@@ -1,7 +1,11 @@
 #profile-page {
-    --backstage-page-gutter: 1rem;
+    /* A bit narrower than the other pages, on mobile */
+    @media (width < 48rem) {
+        --backstage-page-gutter: 1rem;
+    }
 
     > main {
+        max-width: calc(var(--backstage-content-max-width) + 2 * var(--backstage-page-gutter));
         padding-bottom: 2rem;
     }
 
