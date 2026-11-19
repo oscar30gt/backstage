@@ -9,7 +9,7 @@ import { Sheet } from "@/components/sheet";
 import { Typography } from "@/components/typography";
 import { useNearEnd } from "@/hooks/useNearEnd";
 import { usePagedList } from "@/hooks/usePagedList";
-import { useLoggedUser } from "@/hooks/useLoggedUser";
+import { useSession } from "@/contexts/session-context";
 import { API } from "@/lib/api/endpoints";
 import { type CommentRes } from "@/lib/api/types";
 
@@ -61,7 +61,7 @@ export interface CommentsSheetProps {
  */
 export function CommentsSheet({ post, owner, onCountChange, onClose }: CommentsSheetProps) {
 
-    const me = useLoggedUser();
+    const me = useSession();
     const field = useRef<HTMLTextAreaElement>(null);
     const [added, setAdded] = useState<Record<string, CommentRes[]>>({});
     const [deleted, setDeleted] = useState<CommentRes[]>([]);

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Account } from "@/lib/account";
 import { API } from "@/lib/api/endpoints";
@@ -9,62 +9,8 @@ import { type AccountRes } from "@/lib/api/types";
 import { Authentication } from "@/lib/supabase/authentication";
 import { UserCache } from "@/lib/userCache";
 
-// ---- Context ----
-
-/**
- * The logged in user's account and how to change it, shared by `LoggedUserProvider`. Read it
- * through the hooks in `hooks/useLoggedUser`.
- */
-export interface LoggedUser {
-
-    /**
-     * The account: `undefined` while loading, `null` when logged out (or it couldn't be loaded).
-     */
-    account: AccountRes | null | undefined;
-
-    /**
-     * Saves a new display name. Nothing is sent if it didn't change.
-     *
-     * @throws {Error} if there's no account.
-     * @throws {ApiError} if the backend rejects it (see `API.editMyProfile`).
-     */
-    setDisplayName: (name: string) => Promise<void>;
-
-    /**
-     * Saves a new picture (a URL, possibly local), or removes it with `null`, see
-     * `Account.setAvatar`. Nothing is sent if it didn't change.
-     *
-     * @throws {Error} if there's no account.
-     * @throws {ImageError} if the file isn't a picture.
-     * @throws {ApiError} if the backend rejects it.
-     */
-    setAvatar: (avatarUrl: string | null) => Promise<void>;
-
-    /**
-     * Saves only the settings given. Once the backend answers, every setting is replaced by the
-     * ones it returns, unless a later change already answered.
-     *
-     * @throws {Error} if there's no account.
-     * @throws {ApiError} if the backend rejects it (see `API.editMySettings`).
-     */
-    editSettings: (changes: Record<string, unknown>) => Promise<void>;
-}
-
-/** Shares the `LoggedUser`, see `LoggedUserProvider`. */
-export const LoggedUserContext = createContext<LoggedUser | null>(null);
-
-// ---- Provider ----
-
-/**
- * Props for the `LoggedUserProvider` component.
- */
-export interface LoggedUserProviderProps {
-
-    /**
-     * What can read the logged in user.
-     */
-    children: ReactNode;
-}
+import { SessionContext } from "./context";
+import { type Session, type SessionProviderProps } from "./types";
 
 /** Whether the page is part of logging in or signing up. */
 const isLoginPage = (pathname: string) => pathname === "/login" || pathname.startsWith("/login/");
@@ -78,9 +24,9 @@ const isLoginPage = (pathname: string) => pathname === "/login" || pathname.star
  * what signing up has on purpose. It's loaded once the user leaves them.
  *
  * @example
- * <body><LoggedUserProvider>{children}</LoggedUserProvider></body>
+ * <body><SessionProvider>{children}</SessionProvider></body>
  */
-export function LoggedUserProvider({ children }: LoggedUserProviderProps) {
+export function SessionProvider({ children }: SessionProviderProps) {
 
     const pathname = usePathname();
     const loginPage = isLoginPage(pathname);
@@ -192,10 +138,10 @@ export function LoggedUserProvider({ children }: LoggedUserProviderProps) {
         save(sentIn, { settings });
     }, [current, save]);
 
-    const value = useMemo<LoggedUser>(
+    const value = useMemo<Session>(
         () => ({ account, setDisplayName, setAvatar, editSettings }),
         [account, setDisplayName, setAvatar, editSettings]
     );
 
-    return <LoggedUserContext.Provider value={value}>{children}</LoggedUserContext.Provider>;
+    return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

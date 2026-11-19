@@ -12,7 +12,7 @@ import { FormError } from "@/components/forms";
 import { Header, HeaderLogo, HeaderSpacer } from "@/components/layout";
 import { TabView } from "@/components/tab-view";
 import { Typography } from "@/components/typography";
-import { useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername } from "@/contexts/session-context";
 import { useProfile } from "@/hooks/useProfile";
 import { type ArtistRes, type UserRes } from "@/lib/api/types";
 

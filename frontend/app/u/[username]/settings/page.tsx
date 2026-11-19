@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { NavigationView } from "@/components/navigation";
-import { useIsAdmin, useIsArtist } from "@/hooks/useLoggedUser";
+import { useIsAdmin, useIsArtist } from "@/contexts/session-context";
 import { errorMessage } from "@/lib/errors";
 import { Authentication } from "@/lib/supabase/authentication";
 
@@ -30,7 +30,7 @@ import { UsersSettings } from "./_components/UsersSettings";
  * Settings of the logged in user, `/u/:username/settings`. Each section is a page of a
  * `NavigationView`, kept in the URL: `?page=account`. Nothing waits for data: the home page
  * shows straight away, and each page loads what it needs with its own skeleton. The account
- * comes from `LoggedUserProvider`, already loaded when coming from another page. The Test page
+ * comes from `SessionProvider`, already loaded when coming from another page. The Test page
  * holds the email form and the component tests. On desktop, the home page is a sidebar, with
  * the Account page next to it until another one is opened.
  *

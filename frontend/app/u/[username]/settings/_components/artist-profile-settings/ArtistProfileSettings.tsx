@@ -6,7 +6,7 @@ import { Button } from "@/components/buttons";
 import { FormError, Textfield } from "@/components/forms";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
-import { useIsArtist } from "@/hooks/useLoggedUser";
+import { useIsArtist } from "@/contexts/session-context";
 import { API } from "@/lib/api/endpoints";
 import { type ArtistRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";

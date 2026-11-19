@@ -12,7 +12,7 @@ import { HeaderLogo } from "@/components/layout";
 import { Post, postData, PostSkeletons } from "@/components/post";
 import { Typography } from "@/components/typography";
 import { useIsDesktop } from "@/hooks/useIsDesktop";
-import { useLoggedUser, useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername, useSession } from "@/contexts/session-context";
 import { useNearEnd } from "@/hooks/useNearEnd";
 import { type UserRes } from "@/lib/api/types";
 
@@ -68,7 +68,7 @@ const MORE_SKELETONS = 2;
 
 export default function Page() {
 
-    const profile = useLoggedUser();
+    const profile = useSession();
     // Read from the tab once on the device, `null` until then
     const [filters, setFilters] = useState<Filters | null>(null);
     const filtering = filters !== null && isFiltering(filters);

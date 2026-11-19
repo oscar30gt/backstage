@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { useLoggedUser } from "@/hooks/useLoggedUser";
+import { useSession } from "@/contexts/session-context";
 
 /**
  * Options of `useOwnerOnly`.
@@ -34,7 +34,7 @@ export interface OwnerOnlyOptions {
 export function useOwnerOnly(username: string, page: string, { artistOnly = false, wait = false }: OwnerOnlyOptions = {}) {
 
     const router = useRouter();
-    const me = useLoggedUser();
+    const me = useSession();
 
     useEffect(() => {
         if (wait || me === undefined) return;

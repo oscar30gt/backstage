@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useLoggedUser } from "@/hooks/useLoggedUser";
+import { useSession } from "@/contexts/session-context";
 import { type UserRes } from "@/lib/api/types";
 import { UserCache } from "@/lib/userCache";
 
@@ -13,7 +13,7 @@ interface Loaded {
 /**
  * Hook that provides someone's public profile. Profiles are shared (see `UserCache`): each one is
  * loaded with a single request the first time any hook asks for that username. The logged in
- * user's own comes from its account instead (see `useLoggedUser`), so changing its name or
+ * user's own comes from its account instead (see `useSession`), so changing its name or
  * picture shows everywhere straight away. To change it, see `useLoggedUserDisplayName` and
  * `useLoggedUserAvatar`.
  *
@@ -27,7 +27,7 @@ interface Loaded {
 export function useProfile(username: string): UserRes | null | undefined {
 
     // The logged in user's own profile, from its account
-    const me = useLoggedUser();
+    const me = useSession();
     const isMe = me?.username === username;
     const own = useMemo<UserRes | undefined>(
         () => me && isMe ? { username: me.username, name: me.name, avatarUrl: me.avatarUrl } : undefined,

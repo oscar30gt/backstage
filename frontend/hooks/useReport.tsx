@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { Notification } from "@/components/notification";
-import { useIsLoggedIn } from "@/hooks/useLoggedUser";
+import { useIsLoggedIn } from "@/contexts/session-context";
 import { ApiError } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
 

@@ -8,7 +8,7 @@ import { AreaChart, AreaChartSkeleton } from "@/components/chart";
 import { Collapsible } from "@/components/collapsible";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
-import { useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername } from "@/contexts/session-context";
 import { useNearEnd } from "@/hooks/useNearEnd";
 import { usePagedList } from "@/hooks/usePagedList";
 import { API } from "@/lib/api/endpoints";

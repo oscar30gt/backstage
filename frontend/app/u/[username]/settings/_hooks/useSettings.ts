@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 
-import { useLoggedUserSettings } from "@/hooks/useLoggedUser";
+import { useLoggedUserSettings } from "@/contexts/session-context";
 
 /**
  * Settings of the logged in user, as the frontend uses them. Each one is its own first level

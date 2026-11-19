@@ -9,7 +9,7 @@ import { Header, HeaderLogo, HeaderMenu, HeaderSpacer } from "@/components/layou
 import { Menu } from "@/components/menu";
 import { Typography } from "@/components/typography";
 import { useBlock } from "@/hooks/useBlock";
-import { useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername } from "@/contexts/session-context";
 import { useReport } from "@/hooks/useReport";
 import { API } from "@/lib/api/endpoints";
 

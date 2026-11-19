@@ -10,7 +10,7 @@ import { NavigationLink } from "@/components/navigation";
 import { Notification } from "@/components/notification";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
-import { useLoggedUserAvatar, useLoggedUserDisplayName } from "@/hooks/useLoggedUser";
+import { useLoggedUserAvatar, useLoggedUserDisplayName } from "@/contexts/session-context";
 import { Account } from "@/lib/account";
 import { API } from "@/lib/api/endpoints";
 import { type ArtistRequestRes as Request } from "@/lib/api/types";

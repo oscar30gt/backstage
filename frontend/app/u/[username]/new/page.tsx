@@ -6,7 +6,7 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useParams, useRouter } from "next/navigation";
 
 import { NavigationView } from "@/components/navigation";
-import { useLoggedUser } from "@/hooks/useLoggedUser";
+import { useSession } from "@/contexts/session-context";
 import { type PostRes } from "@/lib/api/types";
 
 import { useOwnerOnly } from "../_hooks/useOwnerOnly";
@@ -37,7 +37,7 @@ export default function Page() {
 
     const { username } = useParams<{ username: string }>();
     const router = useRouter();
-    const me = useLoggedUser();
+    const me = useSession();
     const draft = usePostDraft();
     const allowed = useOwnerOnly(username, "new", { artistOnly: true });
 

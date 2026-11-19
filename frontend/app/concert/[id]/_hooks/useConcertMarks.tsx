@@ -4,7 +4,7 @@ import { AlertCircleIcon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { Notification } from "@/components/notification";
-import { useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername } from "@/contexts/session-context";
 import { API, ApiError } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/errors";
 

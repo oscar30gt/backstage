@@ -1,20 +1,24 @@
+"use client";
+
 import { useContext } from "react";
 
-import { type LoggedUser, LoggedUserContext } from "@/components/logged-user/LoggedUserProvider";
 import { type AccountRes } from "@/lib/api/types";
 
-// Hooks that read the logged in user, loaded once by `LoggedUserProvider` (in the root layout),
+import { SessionContext } from "./context";
+import { type Session } from "./types";
+
+// Hooks that read the logged in user, loaded once by `SessionProvider` (in the root layout),
 // so none of them makes a request. Values that can't be changed from here are returned alone;
 // the rest come as `[value, set]`, where `set` saves to the backend and, once it answers, every
 // hook shows the new value. A value is `undefined` while the account loads.
 
 // ---- Helpers ----
 
-/** The shared `LoggedUser`. Only inside a `LoggedUserProvider`. */
-function useLoggedUserContext(): LoggedUser {
-    const loggedUser = useContext(LoggedUserContext);
-    if (!loggedUser) throw new Error("The logged user hooks must be used inside a LoggedUserProvider");
-    return loggedUser;
+/** The shared `Session`. Only inside a `SessionProvider`. */
+function useSessionContext(): Session {
+    const session = useContext(SessionContext);
+    if (!session) throw new Error("The session hooks must be used inside a SessionProvider");
+    return session;
 }
 
 // ---- Read only ----
@@ -27,10 +31,10 @@ function useLoggedUserContext(): LoggedUser {
  * loaded).
  *
  * @example
- * const me = useLoggedUser();
+ * const me = useSession();
  */
-export function useLoggedUser(): AccountRes | null | undefined {
-    return useLoggedUserContext().account;
+export function useSession(): AccountRes | null | undefined {
+    return useSessionContext().account;
 }
 
 /**
@@ -43,7 +47,7 @@ export function useLoggedUser(): AccountRes | null | undefined {
  * if (loggedIn === false) router.push("/login");
  */
 export function useIsLoggedIn(): boolean | undefined {
-    const { account } = useLoggedUserContext();
+    const { account } = useSessionContext();
     return account === undefined ? undefined : account !== null;
 }
 
@@ -56,7 +60,7 @@ export function useIsLoggedIn(): boolean | undefined {
  * const isOwn = useLoggedUsername() === profile.username;
  */
 export function useLoggedUsername(): string | null | undefined {
-    const { account } = useLoggedUserContext();
+    const { account } = useSessionContext();
     return account && account.username;
 }
 
@@ -69,7 +73,7 @@ export function useLoggedUsername(): string | null | undefined {
  * const isAdmin = useIsAdmin();
  */
 export function useIsAdmin(): boolean | undefined {
-    const { account } = useLoggedUserContext();
+    const { account } = useSessionContext();
     return account === undefined ? undefined : !!account?.isAdmin;
 }
 
@@ -82,7 +86,7 @@ export function useIsAdmin(): boolean | undefined {
  * const isArtist = useIsArtist();
  */
 export function useIsArtist(): boolean | undefined {
-    const { account } = useLoggedUserContext();
+    const { account } = useSessionContext();
     return account === undefined ? undefined : !!account?.isArtist;
 }
 
@@ -92,14 +96,14 @@ export function useIsArtist(): boolean | undefined {
  * Hook that gives the display name of the logged in user, and how to change it.
  *
  * @returns `[name, setName]`: `name` is `undefined` without an account (loading or logged out);
- * see `setDisplayName` in `LoggedUser`.
+ * see `setDisplayName` in `Session`.
  *
  * @example
  * const [name, setName] = useLoggedUserDisplayName();
  * await setName("Óscar");
  */
-export function useLoggedUserDisplayName(): readonly [string | undefined, LoggedUser["setDisplayName"]] {
-    const { account, setDisplayName } = useLoggedUserContext();
+export function useLoggedUserDisplayName(): readonly [string | undefined, Session["setDisplayName"]] {
+    const { account, setDisplayName } = useSessionContext();
     return [account?.name, setDisplayName] as const;
 }
 
@@ -107,14 +111,14 @@ export function useLoggedUserDisplayName(): readonly [string | undefined, Logged
  * Hook that gives the profile picture of the logged in user, and how to change it.
  *
  * @returns `[avatarUrl, setAvatar]`: `avatarUrl` is `null` without picture, and `undefined`
- * without an account (loading or logged out); see `setAvatar` in `LoggedUser`.
+ * without an account (loading or logged out); see `setAvatar` in `Session`.
  *
  * @example
  * const [avatarUrl, setAvatar] = useLoggedUserAvatar();
  * await setAvatar(pickedUrl);
  */
-export function useLoggedUserAvatar(): readonly [string | null | undefined, LoggedUser["setAvatar"]] {
-    const { account, setAvatar } = useLoggedUserContext();
+export function useLoggedUserAvatar(): readonly [string | null | undefined, Session["setAvatar"]] {
+    const { account, setAvatar } = useSessionContext();
     return [account ? account.avatarUrl : undefined, setAvatar] as const;
 }
 
@@ -122,13 +126,13 @@ export function useLoggedUserAvatar(): readonly [string | null | undefined, Logg
  * Hook that gives the settings the frontend saved for the logged in user, and how to change them.
  *
  * @returns `[settings, editSettings]`: `settings` is `undefined` without an account (loading or
- * logged out); see `editSettings` in `LoggedUser`.
+ * logged out); see `editSettings` in `Session`.
  *
  * @example
  * const [settings, editSettings] = useLoggedUserSettings();
  * await editSettings({ showLikedPosts: true });
  */
-export function useLoggedUserSettings(): readonly [Record<string, unknown> | undefined, LoggedUser["editSettings"]] {
-    const { account, editSettings } = useLoggedUserContext();
+export function useLoggedUserSettings(): readonly [Record<string, unknown> | undefined, Session["editSettings"]] {
+    const { account, editSettings } = useSessionContext();
     return [account?.settings, editSettings] as const;
 }

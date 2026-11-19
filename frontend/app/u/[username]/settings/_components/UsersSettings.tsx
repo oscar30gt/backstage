@@ -18,7 +18,7 @@ import { Icon } from "@/components/icon";
 import { Menu } from "@/components/menu";
 import { Notification } from "@/components/notification";
 import { Typography } from "@/components/typography";
-import { useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername } from "@/contexts/session-context";
 import { useNearEnd } from "@/hooks/useNearEnd";
 import { API, ApiError } from "@/lib/api/endpoints";
 import { type ModeratedUserRes } from "@/lib/api/types";

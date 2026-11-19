@@ -3,7 +3,7 @@ import "./layout.css";
 import { DM_Sans, Roboto_Mono } from "next/font/google";
 import { type ReactNode } from "react";
 
-import { LoggedUserProvider } from "@/components/logged-user";
+import { SessionProvider } from "@/contexts/session-context";
 
 const dmSans = DM_Sans({
     subsets: ["latin"],
@@ -44,7 +44,7 @@ export interface RootLayoutProps {
 
 /**
  * Wraps every page: the fonts, the global styles, the logged in user (see
- * `LoggedUserProvider`) and the `<html>` around them.
+ * `SessionProvider`) and the `<html>` around them.
  */
 export default function RootLayout({ children }: RootLayoutProps) {
 
@@ -53,7 +53,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
     // `-webkit-` version, the only one iOS reads
     return (
         <html lang="en" className={`${dmSans.variable} ${robotoMono.variable}`} style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
-            <body><LoggedUserProvider>{children}</LoggedUserProvider></body>
+            <body><SessionProvider>{children}</SessionProvider></body>
         </html>
     );
 }

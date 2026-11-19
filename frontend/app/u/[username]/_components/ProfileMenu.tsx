@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { HeaderMenu } from "@/components/layout";
 import { Menu } from "@/components/menu";
 import { useBlock } from "@/hooks/useBlock";
-import { useLoggedUsername } from "@/hooks/useLoggedUser";
+import { useLoggedUsername } from "@/contexts/session-context";
 import { USER_REPORT_REASONS, useReport } from "@/hooks/useReport";
 import { API } from "@/lib/api/endpoints";
 import { type UserRes } from "@/lib/api/types";
