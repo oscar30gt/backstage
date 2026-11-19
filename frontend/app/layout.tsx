@@ -12,7 +12,7 @@ const dmSans = DM_Sans({
     variable: "--font-dm-sans",
 });
 
-const courierPrime = Roboto_Mono({
+const robotoMono = Roboto_Mono({
     subsets: ["latin"],
     style: ["normal", "italic"],
     weight: ["600"],
@@ -52,7 +52,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
     // rest; 100% keeps every text at its size. Inline because the CSS build drops the
     // `-webkit-` version, the only one iOS reads
     return (
-        <html lang="en" className={`${dmSans.variable} ${courierPrime.variable}`} style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
+        <html lang="en" className={`${dmSans.variable} ${robotoMono.variable}`} style={{ WebkitTextSizeAdjust: "100%", textSizeAdjust: "100%" }}>
             <body><LoggedUserProvider>{children}</LoggedUserProvider></body>
         </html>
     );

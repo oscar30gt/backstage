@@ -85,7 +85,7 @@ function PostResult({ post, onOpen }: { post: PostRes; onOpen: () => void }) {
     </span>;
 
     return <ResultRow
-        href={post.dates.length > 0 ? `/concert/${post.dates[0]}?postId=${post.id}` : undefined}
+        href={post.dates.length > 0 ? `/concert/${post.dates[0]}` : undefined}
         picture={banner}
         title={post.title}
         detail={Format.names(names)}
@@ -107,7 +107,7 @@ function DateResult({ date, onOpen }: { date: DateRes; onOpen: () => void }) {
 
     const day = Format.day(date.startTime);
     return <ResultRow
-        href={`/concert/${date.id}?postId=${date.post}`}
+        href={`/concert/${date.id}`}
         picture={<span className="search-result-icon"><Icon icon={Calendar03Icon} /></span>}
         title={title ?? day}
         detail={title === undefined ? "" : `${day} · ${date.venue.name}`}

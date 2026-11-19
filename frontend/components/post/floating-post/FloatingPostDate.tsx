@@ -30,7 +30,7 @@ export function FloatingPostDate({ date }: FloatingPostDateProps) {
 
     return (
         <div className="floating-post-date" data-past={past || undefined}>
-            <Link href={`/concert/${date.id}?postId=${date.post}`}>
+            <Link href={`/concert/${date.id}`}>
                 <Typography variant="subtitle" bold>{Format.day(date.startTime)}</Typography>
                 <Typography variant="body">{date.venue.name}</Typography>
             </Link>

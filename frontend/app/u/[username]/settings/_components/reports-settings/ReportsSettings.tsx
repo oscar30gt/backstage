@@ -59,7 +59,7 @@ function targetLabel({ type, id }: ReportTargetRef) {
 async function postPage(postId: number) {
     const { post } = await API.getPost(postId);
     if (post.dates.length === 0) throw new Error("This post has no dates");
-    return `/concert/${post.dates[0]}?postId=${post.id}`;
+    return `/concert/${post.dates[0]}`;
 }
 
 /**

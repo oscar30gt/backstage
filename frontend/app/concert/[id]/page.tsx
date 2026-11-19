@@ -2,7 +2,7 @@
 
 import "./page.css";
 
-import { notFound, useParams, useRouter, useSearchParams } from "next/navigation";
+import { notFound, useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { AboutArtist } from "@/components/about-artist";
@@ -127,14 +127,13 @@ function ConcertError({ onRetry }: ConcertErrorProps) {
 }
 
 /**
- * Concert of a date, `/concert/:id?postId=`: its picture and title, going to it (or rating it
+ * Concert of a date, `/concert/:id`: its picture and title, going to it (or rating it
  * once it happened), its details, the artist and a map. A date that doesn't exist is a 404.
  */
 export default function Page() {
 
     const { id } = useParams<{ id: string }>();
-    const postId = useSearchParams().get("postId");
-    const { concert, retry } = useConcert(Number(id), postId ? Number(postId) : null);
+    const { concert, retry } = useConcert(Number(id));
 
     if (!concert) return <div id="concert-page">
         <ConcertSkeleton />

@@ -22,7 +22,7 @@ import { datesError, detailsError } from "./_utils/draft";
  * Where a new post is seen: its concert if it's a single date, the artist's profile otherwise.
  */
 function placeOf(post: PostRes, username: string) {
-    return post.dates.length === 1 ? `/concert/${post.dates[0]}?postId=${post.id}` : `/u/${username}`;
+    return post.dates.length === 1 ? `/concert/${post.dates[0]}` : `/u/${username}`;
 }
 
 // ---- Page ----

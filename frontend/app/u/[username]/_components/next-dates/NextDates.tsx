@@ -46,7 +46,7 @@ export function NextDates({ dates }: NextDatesProps) {
                 : dates.length === 0
                     ? <Typography variant="caption">No upcoming dates.</Typography>
                     : dates.map((date) => <div className="next-dates-item" key={date.id}>
-                        <Link href={`/concert/${date.id}?postId=${date.post}`}>
+                        <Link href={`/concert/${date.id}`}>
                             <Typography variant="subtitle">{Format.day(date.startTime)}</Typography>
                             <Typography variant="caption">{date.venue.name}</Typography>
                         </Link>

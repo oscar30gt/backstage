@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { API, ApiError } from "@/lib/api/endpoints";
-import { type PostRes } from "@/lib/api/types";
 import { Format } from "@/lib/format";
 
 /**
@@ -113,25 +112,18 @@ const orMissing = <T>(request: Promise<T>) => request.catch((e) => {
 });
 
 /**
- * Loads a concert: its date and its post (at once, when the post is known), and then its artist.
- * The venue comes with the date.
+ * Loads a concert: its date, then its post and then its artist. The venue comes with the date.
  *
  * @param dateId id of the date.
- * @param postId id of its post, if known. Without it, or if it isn't the date's, the date's is loaded after it.
  * @returns the concert, `null` if the date or its post don't exist.
  * @throws {ApiError} when the date or the post can't be loaded for another reason.
  */
-async function loadConcert(dateId: number, postId: number | null): Promise<Concert | null> {
+async function loadConcert(dateId: number): Promise<Concert | null> {
 
-    const [dateRes, postRes] = await Promise.all([
-        orMissing(API.getDate(dateId)),
-        postId ? orNull(API.getPost(postId)) : null,
-    ]);
-    const date = dateRes?.date;
+    const date = (await orMissing(API.getDate(dateId)))?.date;
     if (!date) return null;
 
-    let post: PostRes | null = postRes?.post.id === date.post ? postRes.post : null;
-    post ??= (await orMissing(API.getPost(date.post)))?.post ?? null;
+    const post = (await orMissing(API.getPost(date.post)))?.post;
     if (!post) return null;
 
     const owner = post.owner;
@@ -178,7 +170,7 @@ export type ConcertState = Concert | "missing" | "error";
 interface LoadedConcert {
 
     /**
-     * Ids it was loaded for, so a change of URL goes back to loading.
+     * Id and attempt it was loaded for, so a change of URL goes back to loading.
      */
     key: string;
 
@@ -192,25 +184,24 @@ interface LoadedConcert {
  * Hook that loads the concert of a date.
  *
  * @param dateId id of the date, from the URL. Not a positive integer is `"missing"`, without asking.
- * @param postId id of its post, from the URL's `?postId=`, `null` without it.
  * @returns
  * - `concert`: the concert, `"missing"` or `"error"` (see `ConcertState`), `undefined` while loading.
  * - `retry`: loads it again, e.g. after an `"error"`.
  *
  * @example
- * const { concert, retry } = useConcert(Number(id), postId);
+ * const { concert, retry } = useConcert(Number(id));
  */
-export function useConcert(dateId: number, postId: number | null) {
+export function useConcert(dateId: number) {
 
     const valid = Number.isInteger(dateId) && dateId > 0;
     const [attempt, setAttempt] = useState(0);
-    const key = `${dateId}/${postId}/${attempt}`;
+    const key = `${dateId}/${attempt}`;
     const [loaded, setLoaded] = useState<LoadedConcert>();
 
     useEffect(() => {
         if (!valid) return;
         let current = true;
-        loadConcert(dateId, postId)
+        loadConcert(dateId)
             .then((concert): ConcertState => concert ?? "missing")
             .catch((e): ConcertState => {
                 console.warn(`Couldn't load the concert ${dateId}:`, e);
@@ -218,7 +209,7 @@ export function useConcert(dateId: number, postId: number | null) {
             })
             .then((concert) => { if (current) setLoaded({ key, concert }); });
         return () => { current = false; };
-    }, [valid, dateId, postId, key]);
+    }, [valid, dateId, key]);
 
     const concert: ConcertState | undefined = !valid ? "missing" : loaded?.key === key ? loaded.concert : undefined;
     return { concert, retry: () => setAttempt((n) => n + 1) };

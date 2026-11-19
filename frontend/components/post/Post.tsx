@@ -70,7 +70,7 @@ export function Post({ post, menu }: PostProps) {
         <>
             <article ref={article} className="backstage-post" data-floating={floatingWidth !== null || undefined} style={style}>
                 {/* Covers the ticket, under its menu: a concert opens its page, a tour floats */}
-                {dateIds.length === 1 && <Link className="post-open" href={`/concert/${dateIds[0]}?postId=${post.id}`} aria-label={post.title} />}
+                {dateIds.length === 1 && <Link className="post-open" href={`/concert/${dateIds[0]}`} aria-label={post.title} />}
                 {dateIds.length > 1 && <button
                     type="button"
                     className="post-open"
