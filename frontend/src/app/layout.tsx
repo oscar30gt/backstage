@@ -3,6 +3,8 @@ import "./layout.css";
 import { DM_Sans, Roboto_Mono } from "next/font/google";
 import { type ReactNode } from "react";
 
+import favicon from "@/assets/favicon.png";
+import faviconAlt from "@/assets/favicon-alt.png";
 import { SessionProvider } from "@/contexts/session-context";
 
 const dmSans = DM_Sans({
@@ -25,8 +27,8 @@ export const metadata = {
     formatDetection: { telephone: false, date: false, address: false, email: false },
     icons: {
         icon: [
-            { url: "/favicon.png?v=2", media: "(prefers-color-scheme: light)" },
-            { url: "/favicon-alt.png?v=2", media: "(prefers-color-scheme: dark)" },
+            { url: favicon.src, media: "(prefers-color-scheme: light)" },
+            { url: faviconAlt.src, media: "(prefers-color-scheme: dark)" },
         ],
     },
 };
