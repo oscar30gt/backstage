@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenArtists, givenBlocks, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
-import { DuplicateError } from "../src/lib/daoError.ts";
 import { BlockedDAO } from "../src/tables/blocked.ts";
 import { FollowingDAO } from "../src/tables/following.ts";
 import { UserDAO } from "../src/tables/users.ts";
@@ -68,11 +67,10 @@ describe("writes", () => {
         expect(await tx(db => FollowingDAO.exists(db, "oscar", "hugo"))).toBe(true);
     });
 
-    it("rejects a repeated block, saying which one", async () => {
+    it("does not repeat a block, saying so", async () => {
         await givenUsers(oscar, hugo);
         await givenBlocks(["oscar", "hugo"]);
-        await expect(tx(db => BlockedDAO.insert(db, "oscar", "hugo"))).rejects.toThrow(DuplicateError);
-        await expect(tx(db => BlockedDAO.insert(db, "oscar", "hugo"))).rejects.toThrow(`"oscar" already blocks "hugo"`);
+        expect(await tx(db => BlockedDAO.insert(db, "oscar", "hugo"))).toBe(false);
     });
 
     it("rejects blocking a missing user, or oneself", async () => {

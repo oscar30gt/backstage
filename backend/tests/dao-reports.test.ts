@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenComment, givenHugoPost } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
-import { DuplicateError } from "../src/lib/daoError.ts";
 import { ReportDAO, type NewReport, type ReportSearch } from "../src/tables/reports.ts";
 
 useTestDatabase(import.meta.url);
@@ -68,10 +67,10 @@ describe("writes", () => {
             .toEqual({ ...report, reportedUser: "hugo", id: 1, creationDate: expect.any(Date) });
     });
 
-    it("rejects a repeated report, one without target or with two, and reporting oneself", async () => {
+    it("does not repeat a report, and rejects one without target or with two, and reporting oneself", async () => {
         await givenHugoPost();
         await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo" }));
-        await expect(tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo", reason: "Other" }))).rejects.toThrow(DuplicateError);
+        expect(await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo", reason: "Other" }))).toBeNull();
         for (const target of [{}, { reportedUser: "marco", post: 1 }, { reportedUser: "oscar" }]) {
             await expect(tx(db => ReportDAO.insert(db, { ...report, ...target }))).rejects.toMatchObject({ code: CHECK_VIOLATION });
         }

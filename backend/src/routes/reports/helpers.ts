@@ -60,13 +60,12 @@ export function readReason(body: unknown): string {
  * Reports something on behalf of the user making the request.
  * @param me username of the user making the request (set by `requireAuth`)
  * @param findTarget finds the target (throwing 404 if it is not visible), given the user making the request
- * @returns the new report
- * @throws DuplicateError if the user already reported the target
+ * @returns the new report, or null if the user already reported the target
  */
 export async function createReport(
     db: Database, me: string, reason: string,
     findTarget: (me: string) => Promise<Partial<Pick<NewReport, ReportTarget>>>,
-): Promise<ReportVO> {
+): Promise<ReportVO | null> {
     const target = await findTarget(me);
     return ReportDAO.insert(db, { reporter: me, reportedUser: null, post: null, comment: null, concert: null, ...target, reason });
 }

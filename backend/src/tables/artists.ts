@@ -101,9 +101,9 @@ export interface ArtistDAO {
 
     /**
      * Inserts a new artist. The user must already exist.
-     * @throws DuplicateError if the user is already an artist
+     * @returns true if inserted, false if the user is already an artist
      */
-    insert(db: Database, vo: ArtistVO): Promise<void>;
+    insert(db: Database, vo: ArtistVO): Promise<boolean>;
 
     /**
      * Updates only the given fields of an artist, in a single query.

@@ -6,7 +6,6 @@ import {
     HUGO, MARCO, NEWCOMER, givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
-import { DAOError, DuplicateError } from "../src/lib/daoError.ts";
 import { UserDAO, type UserVO } from "../src/tables/users.ts";
 
 useTestDatabase(import.meta.url);
@@ -165,21 +164,21 @@ describe("reads", () => {
 describe("writes", () => {
 
     it("inserts a user, with the database defaults for the fields not given", async () => {
-        await tx(db => UserDAO.insert(db, { username: "marco", name: marco.name, avatarUrl: null, authId: MARCO }));
+        expect(await tx(db => UserDAO.insert(db, { username: "marco", name: marco.name, avatarUrl: null, authId: MARCO }))).toBe(true);
         expect(await tx(db => UserDAO.findByUsername(db, "marco"))).toEqual({ ...marco, blocksViewer: false });
     });
 
-    it("rejects a repeated username or Supabase Auth account, saying which user", async () => {
+    it("does not insert a repeated username or Supabase Auth account, saying so", async () => {
         await givenUsers(hugo);
-        await expect(tx(db => UserDAO.insert(db, { ...marco, username: "hugo" }))).rejects.toThrow(DuplicateError);
-        await expect(tx(db => UserDAO.insert(db, { ...marco, authId: HUGO }))).rejects.toThrow(`Couldn't create user "marco"`);
+        expect(await tx(db => UserDAO.insert(db, { ...marco, username: "hugo" }))).toBe(false);
+        expect(await tx(db => UserDAO.insert(db, { ...marco, authId: HUGO }))).toBe(false);
     });
 
     it("leaves the transaction usable after a duplicate", async () => {
         await givenUsers(hugo);
         await tx(async db => {
-            await expect(UserDAO.insert(db, hugo)).rejects.toThrow(DuplicateError);
-            await UserDAO.insert(db, marco);
+            expect(await UserDAO.insert(db, hugo)).toBe(false);
+            expect(await UserDAO.insert(db, marco)).toBe(true);
         });
         expect(await tx(db => UserDAO.findByUsername(db, "marco"))).not.toBeNull();
     });
@@ -188,7 +187,6 @@ describe("writes", () => {
         for (const username of ["ab", "a".repeat(31), "Hugo2", "with space", "dot.ted", "ñandú", ""]) {
             const insert = tx(db => UserDAO.insert(db, { ...marco, username }));
             await expect(insert).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "users_username_format" });
-            await expect(insert).rejects.not.toBeInstanceOf(DAOError);
         }
     });
 

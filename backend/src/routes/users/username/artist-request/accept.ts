@@ -16,7 +16,7 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
         if (!user.artistRequestPending) throw new HttpError(CONFLICT_409, "User has no pending request");
         const artist: ArtistVO = { username: user.username, biography: null, city: null };
         await UserDAO.setArtistRequest(db, user.username, null, false);
-        await ArtistDAO.insert(db, artist);
+        if (!await ArtistDAO.insert(db, artist)) throw new HttpError(CONFLICT_409, "User is already an artist");
         return artist;
     });
     const created: ArtistDetails = { ...artist, followers: 0 };

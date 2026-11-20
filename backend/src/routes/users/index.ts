@@ -4,7 +4,7 @@ import { Router, type RequestHandler } from "express";
 import { Database } from "../../lib/database.ts";
 import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireToken } from "../../middleware/auth.ts";
-import { BAD_REQUEST_400, CREATED_201, FORBIDDEN_403, HttpError } from "../../middleware/errors.ts";
+import { BAD_REQUEST_400, CONFLICT_409, CREATED_201, FORBIDDEN_403, HttpError } from "../../middleware/errors.ts";
 import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
 import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../tables/users.ts";
 import { parseBanned, parseBoolean, parseLimit, readQuery, toPage } from "../pagination.ts";
@@ -64,7 +64,7 @@ export const POST: RequestHandler = async (req, res) => {
     };
     // In the same transaction: if the user cannot be created, it gets no genres
     await Database.transaction(async db => {
-        await UserDAO.insert(db, vo);
+        if (!await UserDAO.insert(db, vo)) throw new HttpError(CONFLICT_409, "The username is taken, or you already signed up");
         await GenreAffinityDAO.insertInitial(db, username, favorites);
     });
     res.status(CREATED_201).json({ user: toProfile(vo) });

@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { NewReport, ReportDAO, ReportFilter, ReportSearch, ReportVO } from "../../reports.ts";
 
 
@@ -40,14 +39,12 @@ export class PgReportDAO implements ReportDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, report: NewReport): Promise<ReportVO> {
-        const row = await db.queryOne<ReportVO>(
+    async insert(db: Database, report: NewReport): Promise<ReportVO | null> {
+        return db.queryOne<ReportVO>(
             `INSERT INTO reports (reporter, reported_user, post, comment, concert, reason) VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT DO NOTHING RETURNING ${COLS}`,
             [report.reporter, report.reportedUser, report.post, report.comment, report.concert, report.reason]
         );
-        if (!row) throw new DuplicateError(`"${report.reporter}" already reported this`);
-        return row;
     }
 
     async delete(db: Database, id: number): Promise<boolean> {

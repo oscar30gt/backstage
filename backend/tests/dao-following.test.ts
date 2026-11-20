@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenArtists, givenFollows, givenUsers, hugo, hugoArtist, oscar } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
-import { DuplicateError } from "../src/lib/daoError.ts";
 import { FollowingDAO } from "../src/tables/following.ts";
 import { UserDAO } from "../src/tables/users.ts";
 
@@ -40,12 +39,11 @@ describe("writes", () => {
         expect(await hugoFollowers()).toBe(1);
     });
 
-    it("rejects a repeated follow, saying which one", async () => {
+    it("does not repeat a follow, saying so", async () => {
         await givenUsers(oscar, hugo);
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"]);
-        await expect(tx(db => FollowingDAO.insert(db, "oscar", "hugo"))).rejects.toThrow(DuplicateError);
-        await expect(tx(db => FollowingDAO.insert(db, "oscar", "hugo"))).rejects.toThrow(`"oscar" already follows "hugo"`);
+        expect(await tx(db => FollowingDAO.insert(db, "oscar", "hugo"))).toBe(false);
     });
 
     it("rejects following a user that is not an artist, or oneself", async () => {

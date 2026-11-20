@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenHugoPost } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
-import { DuplicateError } from "../src/lib/daoError.ts";
 import { LikeDAO } from "../src/tables/likes.ts";
 import { PostDAO } from "../src/tables/posts.ts";
 import { UserDAO } from "../src/tables/users.ts";
@@ -42,11 +41,10 @@ describe("reads", () => {
 
 describe("writes", () => {
 
-    it("rejects a repeated like, saying which one", async () => {
+    it("does not repeat a like, saying so", async () => {
         const post = await givenHugoPost();
-        await tx(db => LikeDAO.insert(db, "oscar", post));
-        await expect(tx(db => LikeDAO.insert(db, "oscar", post))).rejects.toThrow(DuplicateError);
-        await expect(tx(db => LikeDAO.insert(db, "oscar", post))).rejects.toThrow(`"oscar" already likes post ${post}`);
+        expect(await tx(db => LikeDAO.insert(db, "oscar", post))).toBe(true);
+        expect(await tx(db => LikeDAO.insert(db, "oscar", post))).toBe(false);
     });
 
     it("rejects liking a post that does not exist", async () => {

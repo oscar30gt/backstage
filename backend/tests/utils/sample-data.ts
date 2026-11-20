@@ -123,7 +123,7 @@ export async function givenHugoPost(): Promise<number> {
 }
 
 /** Creates the genre map of a user, as signing up does, in its own transaction. The user must exist */
-export const givenGenres = (username: string, favorites: Genre[]): Promise<void> =>
+export const givenGenres = (username: string, favorites: Genre[]): Promise<boolean> =>
     Database.transaction(db => GenreAffinityDAO.insertInitial(db, username, favorites));
 
 /** Reads the genre map of a user, genre -> weight, in its own transaction */

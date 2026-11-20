@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { FoundUserVO, NewUser, UserChanges, UserDAO, UserFilter, UserSearch, UserVO, ViewedUserVO } from "../../users.ts";
 import { hideBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
@@ -91,8 +90,8 @@ export class PgUserDAO implements UserDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, vo: NewUser): Promise<void> {
-        const created = await db.exec(
+    async insert(db: Database, vo: NewUser): Promise<boolean> {
+        return await db.exec(
             `INSERT INTO users (username, name, avatar_url, auth_id, settings, artist_request_date,
                                 artist_request_pending, is_admin, is_banned)
              VALUES ($1, $2, $3, $4, COALESCE($5, '{}'::jsonb), $6, COALESCE($7, false),
@@ -103,8 +102,7 @@ export class PgUserDAO implements UserDAO {
                 vo.artistRequestDate ?? null, vo.artistRequestPending ?? null,
                 vo.isAdmin ?? null, vo.isBanned ?? null,
             ]
-        );
-        if (created === 0) throw new DuplicateError(`Couldn't create user "${vo.username}": the username or the authentication account is already registered`);
+        ) > 0;
     }
 
     async update(db: Database, username: string, changes: UserChanges): Promise<UserVO | null> {

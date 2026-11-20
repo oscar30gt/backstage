@@ -106,10 +106,9 @@ export interface ReportDAO {
 
     /**
      * Inserts a new report. Its reporter and target must exist.
-     * @returns the report, with its generated id and creation date
-     * @throws DuplicateError if the reporter already reported the target
+     * @returns the report, with its generated id and creation date, or null if the reporter already reported the target
      */
-    insert(db: Database, report: NewReport): Promise<ReportVO>;
+    insert(db: Database, report: NewReport): Promise<ReportVO | null>;
 
     /**
      * Deletes a report.

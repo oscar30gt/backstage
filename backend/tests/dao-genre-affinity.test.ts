@@ -7,7 +7,6 @@ import {
     givenArtists, givenGenres, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar, readWeights,
 } from "./utils/sample-data.ts";
 import { Database } from "../src/lib/database.ts";
-import { DuplicateError } from "../src/lib/daoError.ts";
 import { GENRES, type Genre } from "../src/lib/genres.ts";
 import { BeenDAO } from "../src/tables/been.ts";
 import { GenreAffinityDAO, OTHER_GENRE_WEIGHT } from "../src/tables/genre_affinity.ts";
@@ -70,10 +69,10 @@ describe("insertInitial", () => {
         expect(sum(await readWeights("oscar"))).toBeCloseTo(100, 3);
     });
 
-    it("rejects creating them twice", async () => {
+    it("does not create them twice, saying so", async () => {
         await givenUsers(oscar);
         await givenGenres("oscar", FAVORITES);
-        await expect(givenGenres("oscar", ["Jazz", "Soul", "Blues"])).rejects.toThrow(DuplicateError);
+        expect(await givenGenres("oscar", ["Jazz", "Soul", "Blues"])).toBe(false);
         expectWeights(await readWeights("oscar"), initial());
     });
 

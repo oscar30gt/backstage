@@ -60,9 +60,9 @@ export interface GenreAffinityDAO {
     /**
      * Creates the 22 rows of a user that just signed up, with `FAVORITE_GENRE_WEIGHT` for its favorites
      * and `OTHER_GENRE_WEIGHT` for the rest. The weights only change through the triggers of the database.
-     * @throws DuplicateError if the user already has them
+     * @returns true if inserted, false if the user already has them
      */
-    insertInitial(db: Database, username: string, favorites: Genre[]): Promise<void>;
+    insertInitial(db: Database, username: string, favorites: Genre[]): Promise<boolean>;
 }
 
 /**

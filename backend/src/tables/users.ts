@@ -185,9 +185,9 @@ export interface UserDAO {
 
     /**
      * Inserts a new user
-     * @throws DuplicateError if a user with that username or authentication account exists
+     * @returns true if inserted, false if a user with that username or authentication account exists
      */
-    insert(db: Database, vo: NewUser): Promise<void>;
+    insert(db: Database, vo: NewUser): Promise<boolean>;
 
     /**
      * Updates only the given fields of a user, in a single query.

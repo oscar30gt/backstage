@@ -1,5 +1,4 @@
 import type { Database } from "../../../lib/database.ts";
-import { DuplicateError } from "../../../lib/daoError.ts";
 import type { ArtistChanges, ArtistDAO, ArtistDetails, ArtistFilter, ArtistSearch, ArtistVO } from "../../artists.ts";
 import { hideBanned, notBlockedBy, userNotBanned } from "../../../utils/moderation.ts";
 import { contains } from "../../../utils/sql.ts";
@@ -68,13 +67,12 @@ export class PgArtistDAO implements ArtistDAO {
 
     // ---- Writes ----
 
-    async insert(db: Database, vo: ArtistVO): Promise<void> {
-        const created = await db.exec(
+    async insert(db: Database, vo: ArtistVO): Promise<boolean> {
+        return await db.exec(
             `INSERT INTO artists (username, biography, city) VALUES ($1, $2, $3)
              ON CONFLICT DO NOTHING`,
             [vo.username, vo.biography, vo.city]
-        );
-        if (created === 0) throw new DuplicateError(`Couldn't create artist "${vo.username}": the user already has an artist profile`);
+        ) > 0;
     }
 
     async update(db: Database, username: string, changes: ArtistChanges): Promise<ArtistDetails | null> {
