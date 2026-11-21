@@ -3,7 +3,7 @@
 // Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
 import { listFollowing } from "../helpers.ts";
 
@@ -19,8 +19,8 @@ export const GET: RequestHandler = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    const page = await Database.transaction(async db => {
-        return listFollowing(db, me, pageSize, after?.trim() ?? null, withTimestamps, me);
+    const page = await Database.transaction(async t => {
+        return listFollowing(t, me, pageSize, after?.trim() ?? null, withTimestamps, me);
     });
     res.json(page);
 };

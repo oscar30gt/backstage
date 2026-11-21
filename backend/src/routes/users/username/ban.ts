@@ -3,16 +3,16 @@
 // and the routes that read the user making the request reject it with 403.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
-import { UserDAO } from "../../../tables/users.ts";
+import { UserDAO } from "../../../persistence/tables/users.ts";
 import { findUser } from "../helpers.ts";
 
 /**
  * Whether the user is banned.
  */
 export const GET: RequestHandler<{ username: string }> = async (req, res) => {
-    const user = await Database.transaction(db => findUser(db, req.params.username));
+    const user = await Database.transaction(t => findUser(t, req.params.username));
     res.json({ isBanned: user.isBanned });
 };
 
@@ -20,10 +20,10 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
  * Admin bans the user.
  */
 export const POST: RequestHandler<{ username: string }> = async (req, res) => {
-    await Database.transaction(async db => {
-        const user = await findUser(db, req.params.username);
+    await Database.transaction(async t => {
+        const user = await findUser(t, req.params.username);
         if (user.isBanned) throw new HttpError(CONFLICT_409, "User is already banned");
-        await UserDAO.setBanned(db, user.username, true);
+        await UserDAO.setBanned(t, user.username, true);
     });
     res.status(NO_CONTENT_204).end();
 };
@@ -32,10 +32,10 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
  * Admin removes the ban of the user.
  */
 export const DELETE: RequestHandler<{ username: string }> = async (req, res) => {
-    await Database.transaction(async db => {
-        const user = await findUser(db, req.params.username);
+    await Database.transaction(async t => {
+        const user = await findUser(t, req.params.username);
         if (!user.isBanned) throw new HttpError(CONFLICT_409, "User is not banned");
-        await UserDAO.setBanned(db, user.username, false);
+        await UserDAO.setBanned(t, user.username, false);
     });
     res.status(NO_CONTENT_204).end();
 };

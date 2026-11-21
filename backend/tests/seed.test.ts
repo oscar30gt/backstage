@@ -4,9 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { TABLES } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { ArtistDAO } from "../src/tables/artists.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database } from "../src/persistence/database.ts";
+import { ArtistDAO } from "../src/persistence/tables/artists.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 const db = useTestDatabase(import.meta.url, { seed: true });
 

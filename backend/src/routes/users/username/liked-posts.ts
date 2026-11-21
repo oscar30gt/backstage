@@ -1,7 +1,7 @@
 // /api/users/:username/liked-posts — the posts liked by a user. Likes are public: anyone can list them.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { parseAfterId, parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
 import { listLikedPosts } from "../../posts/helpers.ts";
 import { findUser } from "../helpers.ts";
@@ -23,10 +23,10 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
 
     const isAdmin: boolean = res.locals.isAdmin;
 
-    const page = await Database.transaction(async db => {
-        const user = await findUser(db, req.params.username, isAdmin, viewer);
+    const page = await Database.transaction(async t => {
+        const user = await findUser(t, req.params.username, isAdmin, viewer);
         if (user.blocksViewer) return { posts: [], total: 0, nextCursor: null };
-        return listLikedPosts(db, user.username, pageSize, afterId, viewer, withTimestamps);
+        return listLikedPosts(t, user.username, pageSize, afterId, viewer, withTimestamps);
     });
     res.json(page);
 };

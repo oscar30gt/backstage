@@ -4,9 +4,9 @@
 // Requires authentication (usernameRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { BAD_REQUEST_400, CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
-import { BlockedDAO } from "../../../tables/blocked.ts";
+import { BlockedDAO } from "../../../persistence/tables/blocked.ts";
 import { findUser } from "../helpers.ts";
 
 /**
@@ -14,9 +14,9 @@ import { findUser } from "../helpers.ts";
  */
 export const GET: RequestHandler<{ username: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    const blocked = await Database.transaction(async db => {
-        const user = await findUser(db, req.params.username);
-        return BlockedDAO.exists(db, me, user.username);
+    const blocked = await Database.transaction(async t => {
+        const user = await findUser(t, req.params.username);
+        return BlockedDAO.exists(t, me, user.username);
     });
     res.json({ blocked });
 };
@@ -26,10 +26,10 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
  */
 export const POST: RequestHandler<{ username: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    await Database.transaction(async db => {
+    await Database.transaction(async t => {
         if (me === req.params.username) throw new HttpError(BAD_REQUEST_400, "You cannot block yourself");
-        const user = await findUser(db, req.params.username, false);
-        if (!await BlockedDAO.insert(db, me, user.username)) throw new HttpError(CONFLICT_409, "You already block this user");
+        const user = await findUser(t, req.params.username, false);
+        if (!await BlockedDAO.insert(t, me, user.username)) throw new HttpError(CONFLICT_409, "You already block this user");
     });
     res.status(NO_CONTENT_204).end();
 };
@@ -39,9 +39,9 @@ export const POST: RequestHandler<{ username: string }> = async (req, res) => {
  */
 export const DELETE: RequestHandler<{ username: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    await Database.transaction(async db => {
-        const user = await findUser(db, req.params.username);
-        if (!await BlockedDAO.delete(db, me, user.username)) throw new HttpError(CONFLICT_409, "You do not block this user");
+    await Database.transaction(async t => {
+        const user = await findUser(t, req.params.username);
+        if (!await BlockedDAO.delete(t, me, user.username)) throw new HttpError(CONFLICT_409, "You do not block this user");
     });
     res.status(NO_CONTENT_204).end();
 };

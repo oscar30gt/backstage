@@ -1,13 +1,13 @@
 // Helpers shared by the routes that work with reports. Not a route: it only converts, validates and creates reports.
 // Reports are made under the path of what they report (e.g. /api/posts/:id/report), and only admins read them.
 
-import type { Database } from "../../lib/database.ts";
+import type { Transaction } from "../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
-import { ReportDAO, type NewReport, type ReportTarget, type ReportVO } from "../../tables/reports.ts";
+import { ReportDAO, type NewReport, type ReportTarget, type ReportVO } from "../../persistence/tables/reports.ts";
 import { isNonemptyString } from "../users/helpers.ts";
 
 
-// -------- Responses ------------------------------------------------------------------
+// -------- Responses --------------------------------------------------------------------
 
 
 /** The kinds of report targets, as the API names them */
@@ -39,7 +39,9 @@ export function toReportRes(report: ReportVO): ReportRes {
     };
 }
 
-// -------- Validation -----------------------------------------------------------------
+
+// -------- Validation -------------------------------------------------------------------
+
 
 /** Longest reason accepted */
 const MAX_REASON_LENGTH = 1000;
@@ -54,7 +56,9 @@ export function readReason(body: unknown): string {
     return reason;
 }
 
-// -------- Creation -------------------------------------------------------------------
+
+// -------- Creation ---------------------------------------------------------------------
+
 
 /**
  * Reports something on behalf of the user making the request.
@@ -63,9 +67,9 @@ export function readReason(body: unknown): string {
  * @returns the new report, or null if the user already reported the target
  */
 export async function createReport(
-    db: Database, me: string, reason: string,
+    t: Transaction, me: string, reason: string,
     findTarget: (me: string) => Promise<Partial<Pick<NewReport, ReportTarget>>>,
 ): Promise<ReportVO | null> {
     const target = await findTarget(me);
-    return ReportDAO.insert(db, { reporter: me, reportedUser: null, post: null, comment: null, concert: null, ...target, reason });
+    return ReportDAO.insert(t, { reporter: me, reportedUser: null, post: null, comment: null, concert: null, ...target, reason });
 }

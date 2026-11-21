@@ -2,9 +2,9 @@
 // Requires authentication (datesRouter). The dates of the artists that block the user are not found.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
-import { WannaGoDAO } from "../../../tables/wanna_go.ts";
+import { WannaGoDAO } from "../../../persistence/tables/wanna_go.ts";
 import { findDate } from "../helpers.ts";
 
 /**
@@ -12,9 +12,9 @@ import { findDate } from "../helpers.ts";
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    const wannago = await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, me);
-        return WannaGoDAO.exists(db, me, date.id);
+    const wannago = await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, me);
+        return WannaGoDAO.exists(t, me, date.id);
     });
     res.json({ wannago });
 };
@@ -24,9 +24,9 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
  */
 export const POST: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, me);
-        if (!await WannaGoDAO.insert(db, me, date.id)) throw new HttpError(CONFLICT_409, "You have already marked this date as wannago");
+    await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, me);
+        if (!await WannaGoDAO.insert(t, me, date.id)) throw new HttpError(CONFLICT_409, "You have already marked this date as wannago");
     });
     res.status(NO_CONTENT_204).end();
 };
@@ -36,9 +36,9 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
  */
 export const DELETE: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, me);
-        if (!await WannaGoDAO.delete(db, me, date.id)) throw new HttpError(CONFLICT_409, "You have not marked this date as wannago");
+    await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, me);
+        if (!await WannaGoDAO.delete(t, me, date.id)) throw new HttpError(CONFLICT_409, "You have not marked this date as wannago");
     });
     res.status(NO_CONTENT_204).end();
 };

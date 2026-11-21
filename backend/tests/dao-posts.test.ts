@@ -5,18 +5,15 @@ import { useTestDatabase } from "./utils/test-database.ts";
 import {
     ebroConcert, givenArtists, givenComment, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { LikeDAO } from "../src/tables/likes.ts";
-import { PostDAO, type LikedPostSearch, type PostFilter, type PostSearch } from "../src/tables/posts.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database, type Transaction } from "../src/persistence/database.ts";
+import { InvalidValueError, ReferenceNotFoundError } from "../src/persistence/errors.ts";
+import { LikeDAO } from "../src/persistence/tables/likes.ts";
+import { PostDAO, type LikedPostSearch, type PostFilter, type PostSearch } from "../src/persistence/tables/posts.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 const testDb = useTestDatabase(import.meta.url);
 
-/** PostgreSQL error code (SQLSTATE) of a foreign key violation */
-const FOREIGN_KEY_VIOLATION = "23503";
-const CHECK_VIOLATION = "23514";
-
-const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
+const tx = <T>(work: (t: Transaction) => Promise<T>): Promise<T> => Database.transaction(work);
 
 /** hugo and marco as artists */
 async function givenTheArtists(): Promise<void> {
@@ -29,7 +26,7 @@ const ALL: PostFilter = { artists: null, createdFrom: null, createdUntil: null, 
 
 /** The ids of the posts that match the search, in a page of 10 */
 const search = (filter: Partial<PostSearch>): Promise<number[]> =>
-    tx(async db => (await PostDAO.search(db, { ...ALL, limit: 10, after: null, ...filter })).map(p => p.id));
+    tx(async t => (await PostDAO.search(t, { ...ALL, limit: 10, after: null, ...filter })).map(p => p.id));
 
 describe("reads", () => {
 
@@ -37,35 +34,35 @@ describe("reads", () => {
         await givenTheArtists();
         const later = { ...ebroConcert, startTime: "2027-02-01T20:00:00" };
         const id = await givenPost(hugoPost, [later, ebroConcert], ["marco"]);
-        const post = await tx(db => PostDAO.findById(db, id));
+        const post = await tx(t => PostDAO.findById(t, id));
         expect(post).toEqual({ ...hugoPost, id, creationDate: expect.any(Date), mentions: ["marco"], concerts: [2, 1], likeCount: 0, commentCount: 0, liked: false });
-        expect(await tx(db => PostDAO.findById(db, id + 1))).toBeNull();
+        expect(await tx(t => PostDAO.findById(t, id + 1))).toBeNull();
     });
 
     it("counts the likes and the comments that reply to none, leaving banned users out", async () => {
         await givenTheArtists();
         await givenUsers(oscar);
         const id = await givenPost(hugoPost);
-        await tx(async db => {
-            for (const username of ["oscar", "marco"]) await LikeDAO.insert(db, username, id);
+        await tx(async t => {
+            for (const username of ["oscar", "marco"]) await LikeDAO.insert(t, username, id);
         });
         const first = await givenComment("oscar", id);
         await givenComment("marco", id);
         await givenComment("hugo", id, first);
-        await tx(db => UserDAO.setBanned(db, "marco", true));
-        const post = await tx(db => PostDAO.findById(db, id));
+        await tx(t => UserDAO.setBanned(t, "marco", true));
+        const post = await tx(t => PostDAO.findById(t, id));
         expect([post?.likeCount, post?.commentCount]).toEqual([1, 1]);
-        expect((await tx(db => PostDAO.search(db, { ...ALL, limit: 10, after: null })))[0]).toMatchObject({ likeCount: 1, commentCount: 1 });
+        expect((await tx(t => PostDAO.search(t, { ...ALL, limit: 10, after: null })))[0]).toMatchObject({ likeCount: 1, commentCount: 1 });
     });
 
     it("hides the posts of banned artists, and banned mentioned artists, unless includeBanned is true", async () => {
         await givenTheArtists();
         const id = await givenPost(hugoPost, [ebroConcert], ["marco"]);
-        await tx(db => UserDAO.setBanned(db, "marco", true));
-        expect((await tx(db => PostDAO.findById(db, id)))?.mentions).toEqual([]);
-        await tx(db => UserDAO.setBanned(db, "hugo", true));
-        expect(await tx(db => PostDAO.findById(db, id))).toBeNull();
-        expect((await tx(db => PostDAO.findById(db, id, true)))?.id).toBe(id);
+        await tx(t => UserDAO.setBanned(t, "marco", true));
+        expect((await tx(t => PostDAO.findById(t, id)))?.mentions).toEqual([]);
+        await tx(t => UserDAO.setBanned(t, "hugo", true));
+        expect(await tx(t => PostDAO.findById(t, id))).toBeNull();
+        expect((await tx(t => PostDAO.findById(t, id, true)))?.id).toBe(id);
         expect(await search({})).toEqual([]);
     });
 
@@ -73,10 +70,10 @@ describe("reads", () => {
         await givenTheArtists();
         const hugos = await givenPost(hugoPost);
         const marcos = await givenPost({ ...hugoPost, owner: "marco" });
-        const found = async () => (await tx(db => PostDAO.findAllById(db, [marcos, hugos, 99]))).map(p => p.id).sort();
+        const found = async () => (await tx(t => PostDAO.findAllById(t, [marcos, hugos, 99]))).map(p => p.id).sort();
         expect(await found()).toEqual([hugos, marcos]);
-        expect(await tx(db => PostDAO.findAllById(db, []))).toEqual([]);
-        await tx(db => UserDAO.setBanned(db, "marco", true));
+        expect(await tx(t => PostDAO.findAllById(t, []))).toEqual([]);
+        await tx(t => UserDAO.setBanned(t, "marco", true));
         expect(await found()).toEqual([hugos]);
     });
 
@@ -136,17 +133,17 @@ describe("reads", () => {
         await givenUsers(oscar);
         const liked = await givenPost(hugoPost);
         const other = await givenPost(hugoPost);
-        await tx(db => LikeDAO.insert(db, "oscar", liked));
-        await tx(async db => {
+        await tx(t => LikeDAO.insert(t, "oscar", liked));
+        await tx(async t => {
             const likes = async (viewer?: string | null) =>
-                (await PostDAO.search(db, { ...ALL, limit: 10, after: null }, viewer)).map(p => [p.id, p.liked]);
+                (await PostDAO.search(t, { ...ALL, limit: 10, after: null }, viewer)).map(p => [p.id, p.liked]);
             expect(await likes("oscar")).toEqual([[other, false], [liked, true]]);
             expect(await likes("marco")).toEqual([[other, false], [liked, false]]);
             expect(await likes(null)).toEqual([[other, false], [liked, false]]);
             expect(await likes()).toEqual([[other, false], [liked, false]]);
-            expect((await PostDAO.findById(db, liked, false, "oscar"))?.liked).toBe(true);
-            expect((await PostDAO.findById(db, liked, false, "marco"))?.liked).toBe(false);
-            expect((await PostDAO.findById(db, liked))?.liked).toBe(false);
+            expect((await PostDAO.findById(t, liked, false, "oscar"))?.liked).toBe(true);
+            expect((await PostDAO.findById(t, liked, false, "marco"))?.liked).toBe(false);
+            expect((await PostDAO.findById(t, liked))?.liked).toBe(false);
         });
     });
 
@@ -154,9 +151,9 @@ describe("reads", () => {
         await givenTheArtists();
         await givenPost(hugoPost);
         await givenPost({ ...hugoPost, genre: "Rock" });
-        await tx(async db => {
-            expect(await PostDAO.count(db, ALL)).toBe(2);
-            expect(await PostDAO.count(db, { ...ALL, genres: ["Rock"] })).toBe(1);
+        await tx(async t => {
+            expect(await PostDAO.count(t, ALL)).toBe(2);
+            expect(await PostDAO.count(t, { ...ALL, genres: ["Rock"] })).toBe(1);
         });
     });
 });
@@ -165,11 +162,11 @@ describe("liked posts", () => {
 
     /** The ids of the posts the user likes, in a page of 10 */
     const searchLiked = (likedBy: string, search: Partial<LikedPostSearch> = {}): Promise<number[]> =>
-        tx(async db => (await PostDAO.searchLiked(db, { likedBy, limit: 10, after: null, ...search })).map(p => p.id));
+        tx(async t => (await PostDAO.searchLiked(t, { likedBy, limit: 10, after: null, ...search })).map(p => p.id));
 
     /** Makes the user like the posts, each one in its own transaction: the later, the newer its like */
     const like = async (username: string, ...posts: number[]) => {
-        for (const post of posts) await tx(db => LikeDAO.insert(db, username, post));
+        for (const post of posts) await tx(t => LikeDAO.insert(t, username, post));
     };
 
     it("lists the posts a user likes, the latest liked first, limiting the page and starting it after a post", async () => {
@@ -191,9 +188,9 @@ describe("liked posts", () => {
         const first = await givenPost(hugoPost);
         const second = await givenPost(hugoPost);
         // In one transaction, both likes get the same creation date
-        await tx(async db => {
-            await LikeDAO.insert(db, "oscar", first);
-            await LikeDAO.insert(db, "oscar", second);
+        await tx(async t => {
+            await LikeDAO.insert(t, "oscar", first);
+            await LikeDAO.insert(t, "oscar", second);
         });
         expect(await searchLiked("oscar")).toEqual([second, first]);
         expect(await searchLiked("oscar", { after: second })).toEqual([first]);
@@ -204,8 +201,8 @@ describe("liked posts", () => {
         await givenUsers(oscar);
         const post = await givenPost(hugoPost);
         await like("oscar", post);
-        const likedAt = await tx(db => db.queryOne<{ date: Date }>(`SELECT creation_date AS date FROM likes`));
-        const posts = await tx(db => PostDAO.searchLiked(db, { likedBy: "oscar", limit: 10, after: null }));
+        const [likedAt] = (await testDb.admin.query<{ date: Date }>(`SELECT creation_date AS date FROM sisinf_dev.likes`)).rows;
+        const posts = await tx(t => PostDAO.searchLiked(t, { likedBy: "oscar", limit: 10, after: null }));
         expect(posts.map(p => [p.id, p.likeDate])).toEqual([[post, likedAt!.date]]);
     });
 
@@ -215,7 +212,7 @@ describe("liked posts", () => {
         const first = await givenPost(hugoPost);
         const second = await givenPost(hugoPost);
         await like("oscar", first, second);
-        await tx(db => LikeDAO.delete(db, "oscar", second));
+        await tx(t => LikeDAO.delete(t, "oscar", second));
         expect(await searchLiked("oscar", { after: second })).toEqual([]);
     });
 
@@ -226,17 +223,17 @@ describe("liked posts", () => {
         const marcos = await givenPost({ ...hugoPost, owner: "marco" });
         await like("oscar", hugos, marcos);
         await like("hugo", hugos);
-        await tx(async db => {
+        await tx(async t => {
             const liked = async (viewer?: string | null) =>
-                (await PostDAO.searchLiked(db, { likedBy: "oscar", limit: 10, after: null }, viewer)).map(p => [p.id, p.liked]);
+                (await PostDAO.searchLiked(t, { likedBy: "oscar", limit: 10, after: null }, viewer)).map(p => [p.id, p.liked]);
             expect(await liked("oscar")).toEqual([[marcos, true], [hugos, true]]);
             expect(await liked("hugo")).toEqual([[marcos, false], [hugos, true]]);
             expect(await liked()).toEqual([[marcos, false], [hugos, false]]);
-            expect(await PostDAO.countLiked(db, "oscar")).toBe(2);
-            expect(await PostDAO.countLiked(db, "marco")).toBe(0);
-            await UserDAO.setBanned(db, "marco", true);
+            expect(await PostDAO.countLiked(t, "oscar")).toBe(2);
+            expect(await PostDAO.countLiked(t, "marco")).toBe(0);
+            await UserDAO.setBanned(t, "marco", true);
             expect(await liked("oscar")).toEqual([[hugos, true]]);
-            expect(await PostDAO.countLiked(db, "oscar")).toBe(1);
+            expect(await PostDAO.countLiked(t, "oscar")).toBe(1);
         });
     });
 });
@@ -245,26 +242,26 @@ describe("writes", () => {
 
     it("inserts a post, and returns it with its id and creation date", async () => {
         await givenTheArtists();
-        const post = await tx(db => PostDAO.insert(db, hugoPost));
+        const post = await tx(t => PostDAO.insert(t, hugoPost));
         expect(post).toEqual({ ...hugoPost, id: 1, creationDate: expect.any(Date) });
     });
 
     it("rejects the post of a user that is not an artist", async () => {
-        await expect(tx(db => PostDAO.insert(db, hugoPost))).rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
+        await expect(tx(t => PostDAO.insert(t, hugoPost))).rejects.toBeInstanceOf(ReferenceNotFoundError);
     });
 
     it("rejects a banner URL over 512 characters", async () => {
         await givenTheArtists();
-        expect((await tx(db => PostDAO.insert(db, { ...hugoPost, bannerUrl: "x".repeat(512) }))).bannerUrl).toHaveLength(512);
-        await expect(tx(db => PostDAO.insert(db, { ...hugoPost, bannerUrl: "x".repeat(513) })))
-            .rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: "url_length" });
+        expect((await tx(t => PostDAO.insert(t, { ...hugoPost, bannerUrl: "x".repeat(512) }))).bannerUrl).toHaveLength(512);
+        await expect(tx(t => PostDAO.insert(t, { ...hugoPost, bannerUrl: "x".repeat(513) })))
+            .rejects.toMatchObject({ rule: "url_length" });
     });
 
     it("deletes a post with its concerts and mentions, saying whether it existed", async () => {
         await givenTheArtists();
         const id = await givenPost(hugoPost, [ebroConcert], ["marco"]);
-        expect(await tx(db => PostDAO.delete(db, id))).toBe(true);
-        expect(await tx(db => PostDAO.delete(db, id))).toBe(false);
+        expect(await tx(t => PostDAO.delete(t, id))).toBe(true);
+        expect(await tx(t => PostDAO.delete(t, id))).toBe(false);
         const { rows } = await testDb.admin.query(
             `SELECT (SELECT count(*) FROM sisinf_dev.concerts)::int AS concerts, (SELECT count(*) FROM sisinf_dev.mentions)::int AS mentions`);
         expect(rows).toEqual([{ concerts: 0, mentions: 0 }]);
@@ -273,7 +270,7 @@ describe("writes", () => {
     it("loses the posts of an artist when its user is deleted", async () => {
         await givenTheArtists();
         const id = await givenPost(hugoPost);
-        await tx(db => UserDAO.delete(db, "hugo"));
-        expect(await tx(db => PostDAO.findById(db, id, true))).toBeNull();
+        await tx(t => UserDAO.delete(t, "hugo"));
+        expect(await tx(t => PostDAO.findById(t, id, true))).toBeNull();
     });
 });

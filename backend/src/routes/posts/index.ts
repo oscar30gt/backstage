@@ -1,14 +1,14 @@
 // /api/posts — search and creation of posts. Its router mounts every route under /api/posts.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CREATED_201, FORBIDDEN_403, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { ArtistDAO } from "../../tables/artists.ts";
-import { ConcertDAO } from "../../tables/concerts.ts";
-import { PostDAO, type PostFilter } from "../../tables/posts.ts";
-import { MentionDAO } from "../../tables/mentions.ts";
+import { ArtistDAO } from "../../persistence/tables/artists.ts";
+import { ConcertDAO } from "../../persistence/tables/concerts.ts";
+import { PostDAO, type PostFilter } from "../../persistence/tables/posts.ts";
+import { MentionDAO } from "../../persistence/tables/mentions.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery } from "../pagination.ts";
 import { parseNear } from "../location.ts";
 import { readNewPost, toPostPage, toPostRes } from "./helpers.ts";
@@ -72,10 +72,10 @@ export const GET: RequestHandler = async (req, res) => {
 
     const viewer: string | null = res.locals.username;
 
-    const page = await Database.transaction(async db => {
+    const page = await Database.transaction(async t => {
         // One post more than asked tells whether there is a next page
-        const posts = await PostDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }, viewer);
-        return toPostPage(posts, pageSize, await PostDAO.count(db, filter, viewer));
+        const posts = await PostDAO.search(t, { ...filter, limit: pageSize + 1, after: afterId }, viewer);
+        return toPostPage(posts, pageSize, await PostDAO.count(t, filter, viewer));
     });
     res.json(page);
 };
@@ -88,20 +88,22 @@ export const POST: RequestHandler = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    const created = await Database.transaction(async db => {
-        if (!await ArtistDAO.findByUsername(db, me, true)) throw new HttpError(FORBIDDEN_403, "Only artists can create posts");
+    const created = await Database.transaction(async t => {
+        if (!await ArtistDAO.findByUsername(t, me, true)) throw new HttpError(FORBIDDEN_403, "Only artists can create posts");
         if (mentions.includes(me)) throw new HttpError(BAD_REQUEST_400, "You cannot mention yourself");
 
-        const vo = await PostDAO.insert(db, { ...post, owner: me });
-        const concerts = await ConcertDAO.insertAll(db, dates.map(date => ({ ...date, post: vo.id })));
-        const mentioned = mentions.length === 0 ? [] : await MentionDAO.insertAll(db, vo.id, mentions);
+        const vo = await PostDAO.insert(t, { ...post, owner: me });
+        const concerts = await ConcertDAO.insertAll(t, dates.map(date => ({ ...date, post: vo.id })));
+        const mentioned = mentions.length === 0 ? [] : await MentionDAO.insertAll(t, vo.id, mentions);
         if (mentioned.length < mentions.length) throw new HttpError(NOT_FOUND_404, "Mentioned artist not found");
         return { ...vo, mentions: mentioned, concerts, likeCount: 0, commentCount: 0, liked: false };
     });
     res.status(CREATED_201).json({ post: toPostRes(created) });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const postsRouter = Router();
 

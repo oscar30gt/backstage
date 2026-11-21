@@ -1,9 +1,9 @@
 // /api/artists — search of artists. Its router mounts every route under /api/artists.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
-import { ArtistDAO, type ArtistFilter } from "../../tables/artists.ts";
+import { ArtistDAO, type ArtistFilter } from "../../persistence/tables/artists.ts";
 import { parseBanned, parseLimit, readQuery, toPage } from "../pagination.ts";
 import * as me from "./me/index.ts";
 import * as meFollowers from "./me/followers.ts";
@@ -27,16 +27,18 @@ export const GET: RequestHandler = async (req, res) => {
     const isAdmin: boolean = res.locals.isAdmin;
 
     // One artist more than asked tells whether there is a next page
-    const [artists, total] = await Database.transaction(async db => {
-        const artists = await ArtistDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin, viewer);
-        return [artists, await ArtistDAO.count(db, filter, isAdmin, viewer)] as const;
+    const [artists, total] = await Database.transaction(async t => {
+        const artists = await ArtistDAO.search(t, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null }, isAdmin, viewer);
+        return [artists, await ArtistDAO.count(t, filter, isAdmin, viewer)] as const;
     });
 
     const page = toPage(artists, pageSize, "username");
     res.json({ artists: page.rows, total, nextCursor: page.nextCursor });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const artistsRouter = Router();
 

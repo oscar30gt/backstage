@@ -1,13 +1,13 @@
 // /api/search — search of users, artists, posts and dates together, by relevance. Its router mounts every route under /api/search.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { optionalAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
-import { ConcertDAO } from "../../tables/concerts.ts";
-import { PostDAO } from "../../tables/posts.ts";
-import { SearchDAO } from "../../tables/search.ts";
-import { UserDAO } from "../../tables/users.ts";
+import { ConcertDAO } from "../../persistence/tables/concerts.ts";
+import { PostDAO } from "../../persistence/tables/posts.ts";
+import { SearchDAO } from "../../persistence/tables/search.ts";
+import { UserDAO } from "../../persistence/tables/users.ts";
 import { toDateRes, type DateRes } from "../dates/helpers.ts";
 import { parseLimit, readQuery } from "../pagination.ts";
 import { toPostRes, type PostRes } from "../posts/helpers.ts";
@@ -53,16 +53,16 @@ export const GET: RequestHandler = async (req, res) => {
     const limit = parseLimit(query.limit);
     const offset = parseOffset(query.after);
 
-    const [results, total] = await Database.transaction(async db => {
+    const [results, total] = await Database.transaction(async t => {
         const viewer: string | null = res.locals.username;
-        const { hits, total } = await SearchDAO.rank(db, { query: text, near, viewer, limit, offset });
+        const { hits, total } = await SearchDAO.rank(t, { query: text, near, viewer, limit, offset });
 
         // The rows of the results, read at once for each table
         const keysOf = (...types: string[]) => hits.filter(hit => types.includes(hit.type)).map(hit => hit.key);
         const [users, posts, dates] = await Promise.all([
-            UserDAO.findAllByUsername(db, keysOf("user", "artist") as string[], viewer),
-            PostDAO.findAllById(db, keysOf("post") as number[], viewer),
-            ConcertDAO.findAllById(db, keysOf("date") as number[], viewer),
+            UserDAO.findAllByUsername(t, keysOf("user", "artist") as string[], viewer),
+            PostDAO.findAllById(t, keysOf("post") as number[], viewer),
+            ConcertDAO.findAllById(t, keysOf("date") as number[], viewer),
         ]);
         const usersByKey = new Map(users.map(user => [user.username, user]));
         const postsByKey = new Map(posts.map(post => [post.id, post]));
@@ -86,7 +86,9 @@ export const GET: RequestHandler = async (req, res) => {
     res.json({ results, total, nextCursor: shown < total ? shown : null });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const searchRouter = Router();
 

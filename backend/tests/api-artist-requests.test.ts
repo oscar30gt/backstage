@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { startApi } from "./utils/api.ts";
 import { HUGO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, readUser } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { ArtistDAO } from "../src/tables/artists.ts";
-import type { UserVO } from "../src/tables/users.ts";
+import { Database } from "../src/persistence/database.ts";
+import { ArtistDAO } from "../src/persistence/tables/artists.ts";
+import type { UserVO } from "../src/persistence/tables/users.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
@@ -32,7 +32,7 @@ const stored = async () => {
     return { artistRequestDate: user!.artistRequestDate, artistRequestPending: user!.artistRequestPending };
 };
 
-const artistOf = (username: string) => Database.transaction(db => ArtistDAO.findByUsername(db, username, true));
+const artistOf = (username: string) => Database.transaction(t => ArtistDAO.findByUsername(t, username, true));
 
 describe.each(["GET", "POST", "DELETE"])("%s /users/me/artist-request", method => {
 

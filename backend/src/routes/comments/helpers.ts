@@ -1,13 +1,13 @@
 // Helpers shared by the routes that work with comments. Not a route: it only converts, validates and finds comments.
 
-import type { Database } from "../../lib/database.ts";
+import type { Transaction } from "../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { CommentDAO, type CommentDetails } from "../../tables/comments.ts";
+import { CommentDAO, type CommentDetails } from "../../persistence/tables/comments.ts";
 import { parseId } from "../pagination.ts";
 import { isNonemptyString } from "../users/helpers.ts";
 
 
-// -------- Responses ------------------------------------------------------------------
+// -------- Responses --------------------------------------------------------------------
 
 
 /**
@@ -35,7 +35,9 @@ export function toCommentRes(comment: Omit<CommentDetails, "postOwner">): Commen
     };
 }
 
-// -------- Validation -----------------------------------------------------------------
+
+// -------- Validation -------------------------------------------------------------------
+
 
 /** Longest comment accepted */
 const MAX_CONTENT_LENGTH = 2000;
@@ -51,7 +53,9 @@ export function readNewComment(body: unknown): { content: string; parent: number
     return { content, parent: parent as number | null };
 }
 
-// -------- Comments of the request ----------------------------------------------------
+
+// -------- Comments of the request ------------------------------------------------------
+
 
 /**
  * The comment in the path. Used by the routes under /api/comments/:id.
@@ -59,9 +63,9 @@ export function readNewComment(body: unknown): { content: string; parent: number
  * @param viewer username of the user making the request, or null. The comments of the users that block it are not found
  * @throws HttpError 404 if there is no such comment, or the id is not a positive integer
  */
-export async function findComment(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<CommentDetails> {
+export async function findComment(t: Transaction, id: string, includeBanned = false, viewer: string | null = null): Promise<CommentDetails> {
     const commentId = parseId(id);
-    const comment = commentId === null ? null : await CommentDAO.findById(db, commentId, includeBanned, viewer);
+    const comment = commentId === null ? null : await CommentDAO.findById(t, commentId, includeBanned, viewer);
     if (!comment) throw new HttpError(NOT_FOUND_404, "Comment not found");
     return comment;
 }

@@ -1,17 +1,17 @@
 // Helpers shared by the routes that show posts (under /api/posts, and the liked posts of a user).
 // Not a route: it only converts, validates, finds and lists posts.
 
-import type { Database } from "../../lib/database.ts";
+import type { Transaction } from "../../persistence/database.ts";
 import { readGenres, type Genre } from "../../lib/genres.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import type { NewConcert, VenueInfo } from "../../tables/concerts.ts";
-import { PostDAO, type NewPost, type PostDetails } from "../../tables/posts.ts";
+import type { NewConcert, VenueInfo } from "../../persistence/tables/concerts.ts";
+import { PostDAO, type NewPost, type PostDetails } from "../../persistence/tables/posts.ts";
 import { readLocation } from "../location.ts";
 import { parseId, toPage } from "../pagination.ts";
 import { isNonemptyString } from "../users/helpers.ts";
 
 
-// -------- Responses ------------------------------------------------------------------
+// -------- Responses --------------------------------------------------------------------
 
 
 /**
@@ -87,16 +87,18 @@ export function toPostPage(posts: PostDetails[], pageSize: number, total: number
  * @param includeTimestamps whether each post also says when the user liked it (likedAt)
  */
 export async function listLikedPosts(
-    db: Database, username: string, pageSize: number, after: number | null, viewer: string | null, includeTimestamps: boolean
+    t: Transaction, username: string, pageSize: number, after: number | null, viewer: string | null, includeTimestamps: boolean
 ): Promise<PostPage> {
     // One post more than asked tells whether there is a next page
-    const posts = await PostDAO.searchLiked(db, { likedBy: username, limit: pageSize + 1, after }, viewer);
-    const page = toPostPage(posts, pageSize, await PostDAO.countLiked(db, username, viewer));
+    const posts = await PostDAO.searchLiked(t, { likedBy: username, limit: pageSize + 1, after }, viewer);
+    const page = toPostPage(posts, pageSize, await PostDAO.countLiked(t, username, viewer));
     if (includeTimestamps) page.posts = page.posts.map((post, i): LikedPostRes => ({ ...post, likedAt: posts[i].likeDate }));
     return page;
 }
 
-// -------- Validation -----------------------------------------------------------------
+
+// -------- Validation -------------------------------------------------------------------
+
 
 /** Most concerts a post can have */
 const MAX_DATES = 100;
@@ -222,7 +224,9 @@ export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; ment
     };
 }
 
-// -------- Posts of the request -------------------------------------------------------
+
+// -------- Posts of the request ---------------------------------------------------------
+
 
 /**
  * The post in the path. Used by the routes under /api/posts/:id.
@@ -231,9 +235,9 @@ export function readNewPost(body: unknown): { post: Omit<NewPost, "owner">; ment
  *        The posts of the artists that block it are not found
  * @throws HttpError 404 if there is no such post, or the id is not a positive integer
  */
-export async function findPost(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<PostDetails> {
+export async function findPost(t: Transaction, id: string, includeBanned = false, viewer: string | null = null): Promise<PostDetails> {
     const postId = parseId(id);
-    const post = postId === null ? null : await PostDAO.findById(db, postId, includeBanned, viewer);
+    const post = postId === null ? null : await PostDAO.findById(t, postId, includeBanned, viewer);
     if (!post) throw new HttpError(NOT_FOUND_404, "Post not found");
     return post;
 }

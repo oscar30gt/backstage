@@ -3,7 +3,7 @@
 // The rest of the routes below it are for admins only.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { optionalAuth, requireAdmin, requireAuth } from "../../../middleware/auth.ts";
 import { findUser, toModerated, toProfile, toPublicSettings } from "../helpers.ts";
 import * as admin from "./admin.ts";
@@ -25,11 +25,13 @@ import * as usernameAvailable from "./username-available.ts";
 export const GET: RequestHandler<{ username: string }> = async (req, res) => {
     const viewer: string | null = res.locals.username;
     const isAdmin: boolean = res.locals.isAdmin;
-    const user = await Database.transaction(db => findUser(db, req.params.username, isAdmin, isAdmin ? null : viewer));
+    const user = await Database.transaction(t => findUser(t, req.params.username, isAdmin, isAdmin ? null : viewer));
     res.json({ user: { ...(isAdmin ? toModerated(user) : toProfile(user)), settings: toPublicSettings(user) } });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 /**
  * mergeParams: req.params.username comes from the path it is mounted on.

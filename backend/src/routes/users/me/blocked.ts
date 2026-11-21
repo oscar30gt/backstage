@@ -3,8 +3,8 @@
 // Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
-import { UserDAO, type UserFilter } from "../../../tables/users.ts";
+import { Database } from "../../../persistence/database.ts";
+import { UserDAO, type UserFilter } from "../../../persistence/tables/users.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery, toPage } from "../../pagination.ts";
 import { toRelatedProfile } from "../helpers.ts";
 
@@ -20,12 +20,12 @@ export const GET: RequestHandler = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    const page = await Database.transaction(async db => {
+    const page = await Database.transaction(async t => {
         const filter: UserFilter = { query: null, blockedBy: me };
         // One user more than asked tells whether there is a next page. Those blocked may block back
-        const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: me });
+        const users = await UserDAO.search(t, { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: me });
         const page = toPage(users, pageSize, "username");
-        return { blocked: page.rows.map(user => toRelatedProfile(user, timestamp)), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
+        return { blocked: page.rows.map(user => toRelatedProfile(user, timestamp)), total: await UserDAO.count(t, filter), nextCursor: page.nextCursor };
     });
     res.json(page);
 };

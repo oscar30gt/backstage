@@ -1,16 +1,16 @@
 // Rows the tests start from, and helpers to insert them through the DAOs.
 
-import { Database } from "../../src/lib/database.ts";
-import { ArtistDAO, type ArtistVO } from "../../src/tables/artists.ts";
-import { BlockedDAO } from "../../src/tables/blocked.ts";
-import { CommentDAO } from "../../src/tables/comments.ts";
-import { ConcertDAO, type NewConcert, type VenueInfo } from "../../src/tables/concerts.ts";
-import { FollowingDAO } from "../../src/tables/following.ts";
-import { GenreAffinityDAO } from "../../src/tables/genre_affinity.ts";
+import { Database } from "../../src/persistence/database.ts";
+import { ArtistDAO, type ArtistVO } from "../../src/persistence/tables/artists.ts";
+import { BlockedDAO } from "../../src/persistence/tables/blocked.ts";
+import { CommentDAO } from "../../src/persistence/tables/comments.ts";
+import { ConcertDAO, type NewConcert, type VenueInfo } from "../../src/persistence/tables/concerts.ts";
+import { FollowingDAO } from "../../src/persistence/tables/following.ts";
+import { GenreAffinityDAO } from "../../src/persistence/tables/genre_affinity.ts";
 import type { Genre } from "../../src/lib/genres.ts";
-import { PostDAO, type NewPost } from "../../src/tables/posts.ts";
-import { MentionDAO } from "../../src/tables/mentions.ts";
-import { UserDAO, type UserVO } from "../../src/tables/users.ts";
+import { PostDAO, type NewPost } from "../../src/persistence/tables/posts.ts";
+import { MentionDAO } from "../../src/persistence/tables/mentions.ts";
+import { UserDAO, type UserVO } from "../../src/persistence/tables/users.ts";
 
 /** Every table of ddl.sql */
 export const TABLES = [
@@ -74,26 +74,26 @@ export const ebroConcert: Omit<NewConcert, "post"> = {
 
 /** Inserts the users, in one transaction */
 export const givenUsers = (...users: UserVO[]): Promise<void> =>
-    Database.transaction(async db => {
-        for (const vo of users) await UserDAO.insert(db, vo);
+    Database.transaction(async t => {
+        for (const vo of users) await UserDAO.insert(t, vo);
     });
 
 /** Inserts the artist profiles, in one transaction. Their users must exist */
 export const givenArtists = (...artists: ArtistVO[]): Promise<void> =>
-    Database.transaction(async db => {
-        for (const vo of artists) await ArtistDAO.insert(db, vo);
+    Database.transaction(async t => {
+        for (const vo of artists) await ArtistDAO.insert(t, vo);
     });
 
 /** Inserts the follows, as [follower, artist] pairs, in one transaction. The follower and the artist must exist */
 export const givenFollows = (...follows: [string, string][]): Promise<void> =>
-    Database.transaction(async db => {
-        for (const [follower, artist] of follows) await FollowingDAO.insert(db, follower, artist);
+    Database.transaction(async t => {
+        for (const [follower, artist] of follows) await FollowingDAO.insert(t, follower, artist);
     });
 
 /** Inserts the blocks, as [username, blocked] pairs, in one transaction. Both users must exist */
 export const givenBlocks = (...blocks: [string, string][]): Promise<void> =>
-    Database.transaction(async db => {
-        for (const [username, blocked] of blocks) await BlockedDAO.insert(db, username, blocked);
+    Database.transaction(async t => {
+        for (const [username, blocked] of blocks) await BlockedDAO.insert(t, username, blocked);
     });
 
 /**
@@ -101,10 +101,10 @@ export const givenBlocks = (...blocks: [string, string][]): Promise<void> =>
  * @returns the id of the post
  */
 export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = [ebroConcert], mentions: string[] = []): Promise<number> =>
-    Database.transaction(async db => {
-        const { id } = await PostDAO.insert(db, post);
-        await ConcertDAO.insertAll(db, concerts.map(concert => ({ ...concert, post: id })));
-        if (mentions.length > 0) await MentionDAO.insertAll(db, id, mentions);
+    Database.transaction(async t => {
+        const { id } = await PostDAO.insert(t, post);
+        await ConcertDAO.insertAll(t, concerts.map(concert => ({ ...concert, post: id })));
+        if (mentions.length > 0) await MentionDAO.insertAll(t, id, mentions);
         return id;
     });
 
@@ -113,7 +113,7 @@ export const givenPost = (post: NewPost, concerts: Omit<NewConcert, "post">[] = 
  * @returns the id of the comment
  */
 export const givenComment = (author: string, post: number, parent: number | null = null, content = "See you there!"): Promise<number> =>
-    Database.transaction(async db => (await CommentDAO.insert(db, { author, post, content, parent })).id);
+    Database.transaction(async t => (await CommentDAO.insert(t, { author, post, content, parent })).id);
 
 /** hugo and marco as artists, oscar as a fan, and a single post of hugo at ebro (id 1, with the date 1) */
 export async function givenHugoPost(): Promise<number> {
@@ -124,16 +124,16 @@ export async function givenHugoPost(): Promise<number> {
 
 /** Creates the genre map of a user, as signing up does, in its own transaction. The user must exist */
 export const givenGenres = (username: string, favorites: Genre[]): Promise<boolean> =>
-    Database.transaction(db => GenreAffinityDAO.insertInitial(db, username, favorites));
+    Database.transaction(t => GenreAffinityDAO.insertInitial(t, username, favorites));
 
 /** Reads the genre map of a user, genre -> weight, in its own transaction */
 export const readWeights = async (username: string): Promise<Record<Genre, number>> =>
-    Object.fromEntries((await Database.transaction(db => GenreAffinityDAO.findByUsername(db, username)))
+    Object.fromEntries((await Database.transaction(t => GenreAffinityDAO.findByUsername(t, username)))
         .map(row => [row.genre, row.weight])) as Record<Genre, number>;
 
 /** Reads a user, banned or not, in its own transaction. Read for nobody, so without blocksViewer */
 export const readUser = async (username: string): Promise<UserVO | null> => {
-    const user = await Database.transaction(db => UserDAO.findByUsername(db, username, true));
+    const user = await Database.transaction(t => UserDAO.findByUsername(t, username, true));
     if (user === null) return null;
     const { blocksViewer: _, ...vo } = user;
     return vo;

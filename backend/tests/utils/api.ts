@@ -4,8 +4,8 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll } from "vitest";
 import app from "../../src/app.ts";
-import type { ArtistVO } from "../../src/tables/artists.ts";
-import type { UserVO } from "../../src/tables/users.ts";
+import type { ArtistVO } from "../../src/persistence/tables/artists.ts";
+import type { UserVO } from "../../src/persistence/tables/users.ts";
 
 // What the API should answer about a user, written by hand to check the routes
 

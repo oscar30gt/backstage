@@ -41,7 +41,7 @@ Genres are not free text: `posts.genre` and `genre_affinity.genre` use the `genr
 
 The recommendations live in the database too: `genre_affinity` keeps one weight per user and genre, always summing 100 for each user, created at sign up from its 3 favorite genres. The triggers of `likes`, `wanna_go` and `been` (`on_like_change`, `on_wanna_go_change` and `on_been_change`, in `genre_affinity.sql`) raise the genre of the post by 1, 2 or 3 when one is added and lower it the same when it is removed, through `adjust_genre_affinity`, which scales the weights back to 100. No code outside the database changes them.
 
-Blocks are rows of `blocked` (`username` blocks `blocked`). They are not enforced by the database: the DAOs of the backend hide the content of the users in a block in the same queries that read it (`notBlockedBy` and `notBlockedEither`, in `backend/src/utils/moderation.ts`).
+Blocks are rows of `blocked` (`username` blocks `blocked`). They are not enforced by the database: the DAOs of the backend hide the content of the users in a block in the same queries that read it (`notBlockedBy` and `notBlockedEither`, in `backend/src/persistence/impl/postgres/utils/moderation.ts`).
 
 1. Stay as `postgres` and choose the schema: `SET search_path TO <schema>, extensions;`.
 2. Run `ddl.sql`.

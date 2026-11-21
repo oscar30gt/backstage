@@ -2,16 +2,16 @@
 // Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../../middleware/errors.ts";
-import { UserDAO } from "../../../tables/users.ts";
+import { UserDAO } from "../../../persistence/tables/users.ts";
 import { findMe, isPlainObject } from "../helpers.ts";
 
 /**
  * All the settings of the user.
  */
 export const GET: RequestHandler = async (_, res) => {
-    const user = await Database.transaction(db => findMe(db, res.locals.username));
+    const user = await Database.transaction(t => findMe(t, res.locals.username));
     res.json({ settings: user.settings });
 };
 
@@ -23,7 +23,7 @@ export const PATCH: RequestHandler = async (req, res) => {
     if (!isPlainObject(settings)) throw new HttpError(BAD_REQUEST_400, "Send an object with the settings to change");
     if (Object.keys(settings).length === 0) throw new HttpError(BAD_REQUEST_400, "Send at least one setting");
 
-    const user = await Database.transaction(db => UserDAO.update(db, res.locals.username, { settings }));
+    const user = await Database.transaction(t => UserDAO.update(t, res.locals.username, { settings }));
     if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
     res.json({ settings: user.settings });
 };

@@ -3,8 +3,8 @@
 // Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
-import { CommentDAO } from "../../../tables/comments.ts";
+import { Database } from "../../../persistence/database.ts";
+import { CommentDAO } from "../../../persistence/tables/comments.ts";
 import { toCommentRes } from "../../comments/helpers.ts";
 import { parseAfterId, parseLimit, readQuery, toPage } from "../../pagination.ts";
 
@@ -19,10 +19,10 @@ export const GET: RequestHandler = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    const [comments, total] = await Database.transaction(async db => {
+    const [comments, total] = await Database.transaction(async t => {
         // One comment more than asked tells whether there is a next page
-        const comments = await CommentDAO.searchByAuthor(db, { author: me, limit: pageSize + 1, after: afterId });
-        return [comments, await CommentDAO.countByAuthor(db, me)] as const;
+        const comments = await CommentDAO.searchByAuthor(t, { author: me, limit: pageSize + 1, after: afterId });
+        return [comments, await CommentDAO.countByAuthor(t, me)] as const;
     });
 
     const page = toPage(comments, pageSize, "id");

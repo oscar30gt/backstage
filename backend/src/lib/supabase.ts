@@ -18,7 +18,9 @@ function client(): SupabaseClient {
     return currentClient;
 }
 
-// ------- Supabase Auth System ---------------------------------------------------------
+
+// -------- Supabase Auth System ---------------------------------------------------------
+
 
 /**
  * Finds the Supabase Auth account a token belongs to.
@@ -44,7 +46,9 @@ export async function deleteSupabaseUser(id: string): Promise<void> {
     if (error) throw error;
 }
 
-// ------- Supabase Storage -------------------------------------------------------------
+
+// -------- Supabase Storage -------------------------------------------------------------
+
 
 /** Bucket holding every user's pictures, in a folder named after its auth id (see database/src/storage.sql) */
 const IMAGES_BUCKET = "images";

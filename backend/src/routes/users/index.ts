@@ -1,12 +1,12 @@
 // /api/users — sign up and search. Mounts the routers of /me and /:username.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { readGenres } from "../../lib/genres.ts";
 import { optionalAuth, requireToken } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, CONFLICT_409, CREATED_201, FORBIDDEN_403, HttpError } from "../../middleware/errors.ts";
-import { FAVORITE_GENRES, GenreAffinityDAO } from "../../tables/genre_affinity.ts";
-import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../tables/users.ts";
+import { FAVORITE_GENRES, GenreAffinityDAO } from "../../persistence/tables/genre_affinity.ts";
+import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../persistence/tables/users.ts";
 import { parseBanned, parseBoolean, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { isNonemptyString, toModerated, toProfile } from "./helpers.ts";
 import { meRouter } from "./me/index.ts";
@@ -29,10 +29,10 @@ export const GET: RequestHandler = async (req, res) => {
     if (pendingRequest !== undefined && !isAdmin) throw new HttpError(FORBIDDEN_403, "Only admins can filter by artist request");
 
     // One user more than asked tells whether there is a next page
-    const [users, total] = await Database.transaction(async db => {
+    const [users, total] = await Database.transaction(async t => {
         const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: isAdmin ? null : viewer };
-        const users = await UserDAO.search(db, search, isAdmin);
-        return [users, await UserDAO.count(db, filter, isAdmin)] as const;
+        const users = await UserDAO.search(t, search, isAdmin);
+        return [users, await UserDAO.count(t, filter, isAdmin)] as const;
     });
 
     const page = toPage(users, pageSize, "username");
@@ -63,14 +63,16 @@ export const POST: RequestHandler = async (req, res) => {
         settings: {}, artistRequestDate: null, artistRequestPending: false, isAdmin: false, isBanned: false,
     };
     // In the same transaction: if the user cannot be created, it gets no genres
-    await Database.transaction(async db => {
-        if (!await UserDAO.insert(db, vo)) throw new HttpError(CONFLICT_409, "The username is taken, or you already signed up");
-        await GenreAffinityDAO.insertInitial(db, username, favorites);
+    await Database.transaction(async t => {
+        if (!await UserDAO.insert(t, vo)) throw new HttpError(CONFLICT_409, "The username is taken, or you already signed up");
+        await GenreAffinityDAO.insertInitial(t, username, favorites);
     });
     res.status(CREATED_201).json({ user: toProfile(vo) });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const usersRouter = Router();
 

@@ -6,17 +6,18 @@ See the [API Reference](./API_REFERENCE.md) to learn more about the endpoints.
 
 ## Structure
 
-| Path                        | Contents                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `src/app.ts`                | Builds the _Express_ app (Vercel's entry point).                                                 |
-| `src/dev.ts`                | Starts the app locally.                                                                          |
-| `src/routes/`               | API endpoints, structured the same way as the API paths: `/api/users/me` is `users/me/index.ts`. |
-| `src/middleware/`           | Code around endpoints: auth, admin check, CORS, error-to-HTTP translation.                       |
-| `src/tables/`               | One file per table: its VO, the DAO interface and the exported DAO.                              |
-| `src/tables/impl/postgres/` | PostgreSQL implementations of the DAOs.                                                          |
-| `src/utils/`                | SQL helpers shared by the DAO implementations.                                                   |
-| `src/lib/`                  | Shared infrastructure: database connection pool, _Supabase_ client.                              |
-| `tests/`                    | _Vitest_ tests: database setup, DAOs, seed and one file per API section.                         |
+| Path                             | Contents                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/app.ts`                     | Builds the _Express_ app (Vercel's entry point).                                                                    |
+| `src/dev.ts`                     | Starts the app locally.                                                                                             |
+| `src/routes/`                    | API endpoints, structured the same way as the API paths: `/api/users/me` is `users/me/index.ts`.                    |
+| `src/middleware/`                | Code around endpoints: auth, admin check, CORS, error-to-HTTP translation.                                          |
+| `src/persistence/database.ts`    | `Database` and `Transaction`: the database that runs the transactions given to the DAOs.                            |
+| `src/persistence/errors.ts`      | `DatabaseError`s: data that cannot be stored (missing reference, missing value, invalid value).                     |
+| `src/persistence/tables/`        | One file per table: its VO, the DAO interface and the exported DAO.                                                 |
+| `src/persistence/impl/postgres/` | PostgreSQL implementations: `database.ts`, `errors.ts`, the DAOs (`tables/`) and their SQL helpers (`utils/`).      |
+| `src/lib/`                       | Shared infrastructure: _Supabase_ client, list of genres.                                                           |
+| `tests/`                         | _Vitest_ tests: database setup, DAOs, seed and one file per API section.                                            |
 
 ## Setup
 

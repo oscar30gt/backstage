@@ -6,9 +6,9 @@ import { account, moderated, profile, startApi } from "./utils/api.ts";
 import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, givenArtists, givenUsers, hugo, hugoArtist, marco, oscar, readUser, readWeights,
 } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { ArtistDAO } from "../src/tables/artists.ts";
-import { GenreAffinityDAO, OTHER_GENRE_WEIGHT } from "../src/tables/genre_affinity.ts";
+import { Database } from "../src/persistence/database.ts";
+import { ArtistDAO } from "../src/persistence/tables/artists.ts";
+import { GenreAffinityDAO, OTHER_GENRE_WEIGHT } from "../src/persistence/tables/genre_affinity.ts";
 import { deleteSupabaseFolder, deleteSupabaseUser } from "./utils/supabase-mock.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
@@ -21,7 +21,7 @@ describe("POST /users (sign up)", () => {
     const body = { username: "newbie", name: "New User", genres: ["Rock", "Indie", "Pop"] };
 
     /** The rows of the genre map of a user */
-    const genreRows = (username: string) => Database.transaction(db => GenreAffinityDAO.findByUsername(db, username));
+    const genreRows = (username: string) => Database.transaction(t => GenreAffinityDAO.findByUsername(t, username));
 
     it("creates the profile of the account, with the defaults", async () => {
         const res = await request("POST", "/users", { token: NEWCOMER, body });
@@ -282,7 +282,7 @@ describe("DELETE /users/me", () => {
 
         expect(await request("DELETE", "/users/me", { token: HUGO })).toEqual({ status: 204, body: null });
         expect(await readUser("hugo")).toBeNull();
-        expect(await Database.transaction(db => ArtistDAO.findByUsername(db, "hugo", true))).toBeNull();
+        expect(await Database.transaction(t => ArtistDAO.findByUsername(t, "hugo", true))).toBeNull();
         expect(await readUser("marco")).not.toBeNull();
     });
 

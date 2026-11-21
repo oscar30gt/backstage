@@ -7,8 +7,8 @@ import {
     OSCAR, alto, ebroConcert, givenArtists, givenFollows, givenPost, givenUsers,
     hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar, plaza,
 } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database } from "../src/persistence/database.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
@@ -89,7 +89,7 @@ describe("GET /search", () => {
     it("hides banned users and their content", async () => {
         await givenWorld();
         await givenPost(hugoPost);
-        await Database.transaction(db => UserDAO.setBanned(db, "hugo", true));
+        await Database.transaction(t => UserDAO.setBanned(t, "hugo", true));
         expect((await request("GET", "/search?q=hugo&location=41.6488,-0.8891&max_distance=1000")).body)
             .toEqual({ results: [], total: 0, nextCursor: null });
     });

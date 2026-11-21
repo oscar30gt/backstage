@@ -3,62 +3,60 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenArtists, givenFollows, givenUsers, hugo, hugoArtist, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { ArtistDAO, type ArtistSearch, type ArtistVO } from "../src/tables/artists.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database, type Transaction } from "../src/persistence/database.ts";
+import { ReferenceNotFoundError } from "../src/persistence/errors.ts";
+import { ArtistDAO, type ArtistSearch, type ArtistVO } from "../src/persistence/tables/artists.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 useTestDatabase(import.meta.url);
 
-/** PostgreSQL error code (SQLSTATE) of a foreign key violation */
-const FOREIGN_KEY_VIOLATION = "23503";
-
-const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
+const tx = <T>(work: (t: Transaction) => Promise<T>): Promise<T> => Database.transaction(work);
 
 describe("reads", () => {
 
     it("tells whether a user is an artist, also if banned", async () => {
         await givenUsers(oscar, { ...hugo, isBanned: true });
         await givenArtists(hugoArtist);
-        expect(await tx(db => ArtistDAO.exists(db, "hugo"))).toBe(true);
-        expect(await tx(db => ArtistDAO.exists(db, "oscar"))).toBe(false);
-        expect(await tx(db => ArtistDAO.exists(db, "nobody"))).toBe(false);
+        expect(await tx(t => ArtistDAO.exists(t, "hugo"))).toBe(true);
+        expect(await tx(t => ArtistDAO.exists(t, "oscar"))).toBe(false);
+        expect(await tx(t => ArtistDAO.exists(t, "nobody"))).toBe(false);
     });
 
     it("finds an artist, with every column mapped", async () => {
         await givenUsers(oscar, hugo, marco);
         await givenArtists(hugoArtist, marcoArtist);
 
-        expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual({ ...hugoArtist, followers: 0 });
-        expect(await tx(db => ArtistDAO.findByUsername(db, "marco"))).toEqual({ ...marcoArtist, followers: 0 });
+        expect(await tx(t => ArtistDAO.findByUsername(t, "hugo"))).toEqual({ ...hugoArtist, followers: 0 });
+        expect(await tx(t => ArtistDAO.findByUsername(t, "marco"))).toEqual({ ...marcoArtist, followers: 0 });
     });
 
     it("counts the followers of an artist that are not banned", async () => {
         await givenUsers(oscar, hugo, { ...marco, isBanned: true });
         await givenArtists(hugoArtist);
         await givenFollows(["oscar", "hugo"], ["marco", "hugo"]);
-        expect((await tx(db => ArtistDAO.findByUsername(db, "hugo")))?.followers).toBe(1);
-        expect((await tx(db => ArtistDAO.search(db, { query: null, limit: 10, after: null })))[0].followers).toBe(1);
-        expect((await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" })))?.followers).toBe(1);
+        expect((await tx(t => ArtistDAO.findByUsername(t, "hugo")))?.followers).toBe(1);
+        expect((await tx(t => ArtistDAO.search(t, { query: null, limit: 10, after: null })))[0].followers).toBe(1);
+        expect((await tx(t => ArtistDAO.update(t, "hugo", { city: "Teruel" })))?.followers).toBe(1);
     });
 
     it("returns null for a user that is not an artist, or does not exist", async () => {
         await givenUsers(oscar);
-        expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toBeNull();
-        expect(await tx(db => ArtistDAO.findByUsername(db, "nobody"))).toBeNull();
+        expect(await tx(t => ArtistDAO.findByUsername(t, "oscar"))).toBeNull();
+        expect(await tx(t => ArtistDAO.findByUsername(t, "nobody"))).toBeNull();
     });
 
     it("hides banned artists unless includeBanned is true", async () => {
         await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
-        await tx(async db => {
-            expect(await ArtistDAO.findByUsername(db, "hugo")).toBeNull();
-            expect(await ArtistDAO.findByUsername(db, "hugo", true)).toEqual({ ...hugoArtist, followers: 0 });
+        await tx(async t => {
+            expect(await ArtistDAO.findByUsername(t, "hugo")).toBeNull();
+            expect(await ArtistDAO.findByUsername(t, "hugo", true)).toEqual({ ...hugoArtist, followers: 0 });
         });
     });
 
     /** The usernames of the artists that match the search, in a page of 10 */
     const search = (filter: Partial<ArtistSearch>, includeBanned = false): Promise<string[]> =>
-        tx(async db => (await ArtistDAO.search(db, { query: null, limit: 10, after: null, ...filter }, includeBanned))
+        tx(async t => (await ArtistDAO.search(t, { query: null, limit: 10, after: null, ...filter }, includeBanned))
             .map(a => a.username));
 
     it("searches artists by the username or the name of their user, ignoring case", async () => {
@@ -92,11 +90,11 @@ describe("reads", () => {
     it("counts the artists that match the filter on every page, without showing hidden artists", async () => {
         await givenUsers({ ...hugo, isBanned: true }, marco);
         await givenArtists(hugoArtist, marcoArtist);
-        await tx(async db => {
-            expect(await ArtistDAO.count(db, { query: null })).toBe(1);
-            expect(await ArtistDAO.count(db, { query: null }, true)).toBe(2);
-            expect(await ArtistDAO.count(db, { query: "hug" }, true)).toBe(1);
-            expect(await ArtistDAO.count(db, { query: "nobody" })).toBe(0);
+        await tx(async t => {
+            expect(await ArtistDAO.count(t, { query: null })).toBe(1);
+            expect(await ArtistDAO.count(t, { query: null }, true)).toBe(2);
+            expect(await ArtistDAO.count(t, { query: "hug" }, true)).toBe(1);
+            expect(await ArtistDAO.count(t, { query: "nobody" })).toBe(0);
         });
     });
 });
@@ -106,38 +104,38 @@ describe("writes", () => {
     it("inserts an artist profile for an existing user", async () => {
         await givenUsers(oscar);
         const artist: ArtistVO = { username: "oscar", biography: null, city: "Teruel" };
-        expect(await tx(db => ArtistDAO.insert(db, artist))).toBe(true);
-        expect(await tx(db => ArtistDAO.findByUsername(db, "oscar"))).toEqual({ ...artist, followers: 0 });
+        expect(await tx(t => ArtistDAO.insert(t, artist))).toBe(true);
+        expect(await tx(t => ArtistDAO.findByUsername(t, "oscar"))).toEqual({ ...artist, followers: 0 });
     });
 
     it("does not insert a second artist profile, saying so", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        expect(await tx(db => ArtistDAO.insert(db, hugoArtist))).toBe(false);
+        expect(await tx(t => ArtistDAO.insert(t, hugoArtist))).toBe(false);
     });
 
     it("rejects the artist profile of a user that does not exist", async () => {
-        await expect(tx(db => ArtistDAO.insert(db, hugoArtist))).rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
+        await expect(tx(t => ArtistDAO.insert(t, hugoArtist))).rejects.toBeInstanceOf(ReferenceNotFoundError);
     });
 
     it("updates only the given fields, and returns the artist", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
         const updated = { ...hugoArtist, biography: null, followers: 0 };
-        expect(await tx(db => ArtistDAO.update(db, "hugo", { biography: null }))).toEqual(updated);
-        expect(await tx(db => ArtistDAO.findByUsername(db, "hugo"))).toEqual(updated);
-        expect(await tx(db => ArtistDAO.update(db, "hugo", { city: "Teruel" }))).toEqual({ ...updated, city: "Teruel" });
+        expect(await tx(t => ArtistDAO.update(t, "hugo", { biography: null }))).toEqual(updated);
+        expect(await tx(t => ArtistDAO.findByUsername(t, "hugo"))).toEqual(updated);
+        expect(await tx(t => ArtistDAO.update(t, "hugo", { city: "Teruel" }))).toEqual({ ...updated, city: "Teruel" });
     });
 
     it("returns null when updating a user that is not an artist", async () => {
         await givenUsers(oscar);
-        expect(await tx(db => ArtistDAO.update(db, "oscar", { city: "Teruel" }))).toBeNull();
+        expect(await tx(t => ArtistDAO.update(t, "oscar", { city: "Teruel" }))).toBeNull();
     });
 
     it("loses the artist profile when its user is deleted", async () => {
         await givenUsers(hugo);
         await givenArtists(hugoArtist);
-        await tx(db => UserDAO.delete(db, "hugo"));
-        expect(await tx(db => ArtistDAO.findByUsername(db, "hugo", true))).toBeNull();
+        await tx(t => UserDAO.delete(t, "hugo"));
+        expect(await tx(t => ArtistDAO.findByUsername(t, "hugo", true))).toBeNull();
     });
 });

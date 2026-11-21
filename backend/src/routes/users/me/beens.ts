@@ -3,9 +3,9 @@
 // Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
-import { BeenDAO } from "../../../tables/been.ts";
-import { ConcertDAO } from "../../../tables/concerts.ts";
+import { Database } from "../../../persistence/database.ts";
+import { BeenDAO } from "../../../persistence/tables/been.ts";
+import { ConcertDAO } from "../../../persistence/tables/concerts.ts";
 import { toDateRes } from "../../dates/helpers.ts";
 import { parseAfterId, parseLimit, readQuery, toPage } from "../../pagination.ts";
 
@@ -20,11 +20,11 @@ export const GET: RequestHandler = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    const [page, dates, total] = await Database.transaction(async db => {
+    const [page, dates, total] = await Database.transaction(async t => {
         // One mark more than asked tells whether there is a next page
-        const page = toPage(await BeenDAO.searchByUser(db, { username: me, limit: pageSize + 1, after: afterId }), pageSize, "concert");
-        const dates = await ConcertDAO.findAllById(db, page.rows.map(mark => mark.concert), me);
-        return [page, dates, await BeenDAO.countByUser(db, me)] as const;
+        const page = toPage(await BeenDAO.searchByUser(t, { username: me, limit: pageSize + 1, after: afterId }), pageSize, "concert");
+        const dates = await ConcertDAO.findAllById(t, page.rows.map(mark => mark.concert), me);
+        return [page, dates, await BeenDAO.countByUser(t, me)] as const;
     });
 
     const byId = new Map(dates.map(date => [date.id, date]));

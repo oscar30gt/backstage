@@ -6,18 +6,18 @@ import { useTestDatabase } from "./utils/test-database.ts";
 import {
     givenArtists, givenGenres, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar, readWeights,
 } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
+import { Database, type Transaction } from "../src/persistence/database.ts";
 import { GENRES, type Genre } from "../src/lib/genres.ts";
-import { BeenDAO } from "../src/tables/been.ts";
-import { GenreAffinityDAO, OTHER_GENRE_WEIGHT } from "../src/tables/genre_affinity.ts";
-import { LikeDAO } from "../src/tables/likes.ts";
-import { PostDAO } from "../src/tables/posts.ts";
-import { UserDAO } from "../src/tables/users.ts";
-import { WannaGoDAO } from "../src/tables/wanna_go.ts";
+import { BeenDAO } from "../src/persistence/tables/been.ts";
+import { GenreAffinityDAO, OTHER_GENRE_WEIGHT } from "../src/persistence/tables/genre_affinity.ts";
+import { LikeDAO } from "../src/persistence/tables/likes.ts";
+import { PostDAO } from "../src/persistence/tables/posts.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
+import { WannaGoDAO } from "../src/persistence/tables/wanna_go.ts";
 
 const testDb = useTestDatabase(import.meta.url);
 
-const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
+const tx = <T>(work: (t: Transaction) => Promise<T>): Promise<T> => Database.transaction(work);
 
 type Weights = Record<Genre, number>;
 
@@ -62,7 +62,7 @@ describe("insertInitial", () => {
     it("creates the 22 genres of the user, 25 for the favorites and 25/19 for the rest, summing 100", async () => {
         await givenUsers(oscar);
         await givenGenres("oscar", FAVORITES);
-        const rows = await tx(db => GenreAffinityDAO.findByUsername(db, "oscar"));
+        const rows = await tx(t => GenreAffinityDAO.findByUsername(t, "oscar"));
         expect(rows.map(row => row.genre)).toEqual([...GENRES].sort());
         expectWeights(await readWeights("oscar"), initial());
         expect(OTHER_GENRE_WEIGHT).toBeCloseTo(25 / 19, 10);
@@ -78,7 +78,7 @@ describe("insertInitial", () => {
 
     it("finds no rows for a user without them", async () => {
         await givenUsers(oscar);
-        expect(await tx(db => GenreAffinityDAO.findByUsername(db, "oscar"))).toEqual([]);
+        expect(await tx(t => GenreAffinityDAO.findByUsername(t, "oscar"))).toEqual([]);
     });
 });
 
@@ -86,7 +86,7 @@ describe("triggers", () => {
 
     it("raise the genre of a liked post and lower the others proportionally, keeping the sum at 100", async () => {
         const post = await givenWorld();
-        await tx(db => LikeDAO.insert(db, "oscar", post));
+        await tx(t => LikeDAO.insert(t, "oscar", post));
         const weights = await readWeights("oscar");
         expectWeights(weights, adjusted(initial(), "Rock", 1));
         expect(weights.Rock).toBeGreaterThan(initial().Rock);
@@ -97,30 +97,30 @@ describe("triggers", () => {
 
     it("leave the initial weights when liking and unliking right after", async () => {
         const post = await givenWorld();
-        await tx(db => LikeDAO.insert(db, "oscar", post));
-        await tx(db => LikeDAO.delete(db, "oscar", post));
+        await tx(t => LikeDAO.insert(t, "oscar", post));
+        await tx(t => LikeDAO.delete(t, "oscar", post));
         expectWeights(await readWeights("oscar"), initial());
     });
 
     it("change the genre by 2 when wanting to go, and undo it when not", async () => {
         const concert = await givenWorld();
-        await tx(db => WannaGoDAO.insert(db, "oscar", concert));
+        await tx(t => WannaGoDAO.insert(t, "oscar", concert));
         expectWeights(await readWeights("oscar"), adjusted(initial(), "Rock", 2));
-        await tx(db => WannaGoDAO.delete(db, "oscar", concert));
+        await tx(t => WannaGoDAO.delete(t, "oscar", concert));
         expectWeights(await readWeights("oscar"), initial());
     });
 
     it("change the genre by 3 when having been, whatever the rating, and undo it when not", async () => {
         const concert = await givenWorld();
-        await tx(db => BeenDAO.insert(db, { username: "oscar", concert, rating: 1 }));
+        await tx(t => BeenDAO.insert(t, { username: "oscar", concert, rating: 1 }));
         expectWeights(await readWeights("oscar"), adjusted(initial(), "Rock", 3));
-        await tx(db => BeenDAO.delete(db, "oscar", concert));
+        await tx(t => BeenDAO.delete(t, "oscar", concert));
         expectWeights(await readWeights("oscar"), initial());
     });
 
     it("don't change the weights when the rating of a been changes", async () => {
         const concert = await givenWorld();
-        await tx(db => BeenDAO.insert(db, { username: "oscar", concert, rating: null }));
+        await tx(t => BeenDAO.insert(t, { username: "oscar", concert, rating: null }));
         const before = await readWeights("oscar");
         await testDb.admin.query(`UPDATE been SET rating = 5 WHERE username = 'oscar' AND concert = $1`, [concert]);
         expectWeights(await readWeights("oscar"), before);
@@ -128,36 +128,36 @@ describe("triggers", () => {
 
     it("change nothing for a post without genre", async () => {
         const post = await givenWorld(null);
-        await tx(db => LikeDAO.insert(db, "oscar", post));
-        await tx(db => WannaGoDAO.insert(db, "oscar", post));
-        await tx(db => BeenDAO.insert(db, { username: "oscar", concert: post, rating: null }));
+        await tx(t => LikeDAO.insert(t, "oscar", post));
+        await tx(t => WannaGoDAO.insert(t, "oscar", post));
+        await tx(t => BeenDAO.insert(t, { username: "oscar", concert: post, rating: null }));
         expectWeights(await readWeights("oscar"), initial());
     });
 
     it("change nothing for a user without a genre map", async () => {
         const post = await givenWorld();
-        await tx(db => LikeDAO.insert(db, "marco", post));
-        expect(await tx(db => GenreAffinityDAO.findByUsername(db, "marco"))).toEqual([]);
+        await tx(t => LikeDAO.insert(t, "marco", post));
+        expect(await tx(t => GenreAffinityDAO.findByUsername(t, "marco"))).toEqual([]);
     });
 
     it("leave the weights as they were when a liked post is deleted", async () => {
         const post = await givenWorld();
-        await tx(db => LikeDAO.insert(db, "oscar", post));
-        await tx(db => WannaGoDAO.insert(db, "oscar", post));
+        await tx(t => LikeDAO.insert(t, "oscar", post));
+        await tx(t => WannaGoDAO.insert(t, "oscar", post));
         const before = await readWeights("oscar");
-        await tx(db => PostDAO.delete(db, post));
+        await tx(t => PostDAO.delete(t, post));
         expectWeights(await readWeights("oscar"), before);
     });
 
     it("keep every weight at 0 or more, summing 100, when unliking an old like after many others", async () => {
         const rock = await givenWorld();
-        await tx(db => LikeDAO.insert(db, "oscar", rock));
+        await tx(t => LikeDAO.insert(t, "oscar", rock));
         // 100 jazz posts liked after it, which shrink rock below the 1 that unliking subtracts
         await testDb.admin.query(
             `INSERT INTO posts (title, owner, genre) SELECT 'Jazz ' || i, 'hugo', 'Jazz' FROM generate_series(1, 100) AS i`
         );
         await testDb.admin.query(`INSERT INTO likes (username, post) SELECT 'oscar', id FROM posts WHERE genre = 'Jazz'`);
-        await tx(db => LikeDAO.delete(db, "oscar", rock));
+        await tx(t => LikeDAO.delete(t, "oscar", rock));
 
         const weights = await readWeights("oscar");
         for (const genre of GENRES) expect(weights[genre], genre).toBeGreaterThanOrEqual(0);
@@ -167,9 +167,9 @@ describe("triggers", () => {
 
     it("let deleting the user delete its rows", async () => {
         const post = await givenWorld();
-        await tx(db => LikeDAO.insert(db, "oscar", post));
-        await tx(db => BeenDAO.insert(db, { username: "oscar", concert: post, rating: 4 }));
-        expect(await tx(db => UserDAO.delete(db, "oscar"))).toBe(true);
-        expect(await tx(db => GenreAffinityDAO.findByUsername(db, "oscar"))).toEqual([]);
+        await tx(t => LikeDAO.insert(t, "oscar", post));
+        await tx(t => BeenDAO.insert(t, { username: "oscar", concert: post, rating: 4 }));
+        expect(await tx(t => UserDAO.delete(t, "oscar"))).toBe(true);
+        expect(await tx(t => GenreAffinityDAO.findByUsername(t, "oscar"))).toEqual([]);
     });
 });

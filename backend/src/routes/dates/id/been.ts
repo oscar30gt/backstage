@@ -2,9 +2,9 @@
 // Requires authentication (datesRouter). The dates of the artists that block the user are not found.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { BAD_REQUEST_400, CONFLICT_409, HttpError, NO_CONTENT_204 } from "../../../middleware/errors.ts";
-import { BeenDAO } from "../../../tables/been.ts";
+import { BeenDAO } from "../../../persistence/tables/been.ts";
 import { findDate } from "../helpers.ts";
 
 /**
@@ -12,9 +12,9 @@ import { findDate } from "../helpers.ts";
  */
 export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    const been = await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, me);
-        return BeenDAO.find(db, me, date.id);
+    const been = await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, me);
+        return BeenDAO.find(t, me, date.id);
     });
     res.json({ been: been !== null, rating: been?.rating ?? null });
 };
@@ -28,9 +28,9 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, me);
-        if (!await BeenDAO.insert(db, { username: me, concert: date.id, rating })) throw new HttpError(CONFLICT_409, "You have already marked this date as been");
+    await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, me);
+        if (!await BeenDAO.insert(t, { username: me, concert: date.id, rating })) throw new HttpError(CONFLICT_409, "You have already marked this date as been");
     });
     res.status(NO_CONTENT_204).end();
 };
@@ -40,9 +40,9 @@ export const POST: RequestHandler<{ id: string }> = async (req, res) => {
  */
 export const DELETE: RequestHandler<{ id: string }> = async (req, res) => {
     const me: string = res.locals.username;
-    await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, me);
-        if (!await BeenDAO.delete(db, me, date.id)) throw new HttpError(CONFLICT_409, "You have not marked this date as been");
+    await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, me);
+        if (!await BeenDAO.delete(t, me, date.id)) throw new HttpError(CONFLICT_409, "You have not marked this date as been");
     });
     res.status(NO_CONTENT_204).end();
 };

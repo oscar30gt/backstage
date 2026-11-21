@@ -1,12 +1,12 @@
 // Helpers shared by the routes under /api/users. Not a route: it only converts, validates and finds users.
 
-import type { Database } from "../../lib/database.ts";
+import type { Transaction } from "../../persistence/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { UserDAO, type FoundUserVO, type UserFilter, type UserVO, type ViewedUserVO } from "../../tables/users.ts";
+import { UserDAO, type FoundUserVO, type UserFilter, type UserVO, type ViewedUserVO } from "../../persistence/tables/users.ts";
 import { toPage } from "../pagination.ts";
 
 
-// -------- Responses ------------------------------------------------------------------
+// -------- Responses --------------------------------------------------------------------
 
 
 /**
@@ -129,7 +129,9 @@ export function toArtistRequest(
     return { creationDate: artistRequestDate, status: artistRequestPending ? "pending" : "rejected" };
 }
 
-// -------- Lists ----------------------------------------------------------------------
+
+// -------- Lists ------------------------------------------------------------------------
+
 
 /**
  * One page of the artists a user follows, as public profiles sorted by username, and how many it follows on every page.
@@ -140,17 +142,19 @@ export function toArtistRequest(
  * @param viewer username of the user making the request, or null if anonymous
  */
 export async function listFollowing(
-    db: Database, username: string, pageSize: number, after: string | null, includeTimestamps: boolean, viewer: string | null
+    t: Transaction, username: string, pageSize: number, after: string | null, includeTimestamps: boolean, viewer: string | null
 ): Promise<{ following: UserRes[]; total: number; nextCursor: string | null }> {
     const filter: UserFilter = { query: null, followedBy: username };
     // One artist more than asked tells whether there is a next page
-    const users = await UserDAO.search(db, { ...filter, limit: pageSize + 1, after, viewer });
+    const users = await UserDAO.search(t, { ...filter, limit: pageSize + 1, after, viewer });
     const page = toPage(users, pageSize, "username");
     const following = page.rows.map(user => toRelatedProfile(user, includeTimestamps ? "followedAt" : null));
-    return { following, total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
+    return { following, total: await UserDAO.count(t, filter), nextCursor: page.nextCursor };
 }
 
-// -------- Validation -----------------------------------------------------------------
+
+// -------- Validation -------------------------------------------------------------------
+
 
 /**
  * Whether the value is a string with something other than whitespace.
@@ -163,7 +167,9 @@ export const isNonemptyString = (value: unknown): value is string => typeof valu
 export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
-// -------- Users of the request -------------------------------------------------------
+
+// -------- Users of the request ---------------------------------------------------------
+
 
 /**
  * The whole row of the user making the request, for the routes (behind `requireAuth`) that need more than its username.
@@ -171,8 +177,8 @@ export const isPlainObject = (value: unknown): value is Record<string, unknown> 
  * @param username the username set by `requireAuth`
  * @throws HttpError 404 if the user was deleted after `requireAuth` found it
  */
-export async function findMe(db: Database, username: string): Promise<UserVO> {
-    const user = await UserDAO.findByUsername(db, username, true);
+export async function findMe(t: Transaction, username: string): Promise<UserVO> {
+    const user = await UserDAO.findByUsername(t, username, true);
     if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
     return user;
 }
@@ -183,8 +189,8 @@ export async function findMe(db: Database, username: string): Promise<UserVO> {
  * @param viewer username of the user making the request, to tell whether the user blocks it. Null if anonymous
  * @throws HttpError 404 if there is no such user
  */
-export async function findUser(db: Database, username: string, includeBanned = true, viewer: string | null = null): Promise<ViewedUserVO> {
-    const user = await UserDAO.findByUsername(db, username, includeBanned, viewer);
+export async function findUser(t: Transaction, username: string, includeBanned = true, viewer: string | null = null): Promise<ViewedUserVO> {
+    const user = await UserDAO.findByUsername(t, username, includeBanned, viewer);
     if (!user) throw new HttpError(NOT_FOUND_404, "User not found");
     return user;
 }

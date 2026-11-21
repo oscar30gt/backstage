@@ -6,15 +6,15 @@ import { startApi } from "./utils/api.ts";
 import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, givenComment, givenHugoPost, givenPost, givenUsers, hugoPost,
 } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database } from "../src/persistence/database.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
 useTestDatabase(import.meta.url);
 const request = startApi();
 
-const ban = (username: string) => Database.transaction(db => UserDAO.setBanned(db, username, true));
+const ban = (username: string) => Database.transaction(t => UserDAO.setBanned(t, username, true));
 
 /** Authors of the sample comments that are artists (see givenHugoPost) */
 const ARTISTS = ["hugo", "marco"];

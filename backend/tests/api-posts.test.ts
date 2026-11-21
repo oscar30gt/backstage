@@ -7,8 +7,8 @@ import {
     HUGO, MARCO, NEWCOMER, OSCAR, admin, alto, ebroConcert, givenArtists, givenPost, givenUsers,
     hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar,
 } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database } from "../src/persistence/database.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
@@ -59,7 +59,7 @@ describe("GET /posts", () => {
         expect(await likes(OSCAR)).toEqual([false, true]);
         expect(await likes(MARCO)).toEqual([false, false]);
         expect(await likes()).toEqual([false, false]);
-        await Database.transaction(db => UserDAO.setBanned(db, "oscar", true));
+        await Database.transaction(t => UserDAO.setBanned(t, "oscar", true));
         expect(await likes(OSCAR)).toEqual([false, false]);
     });
 

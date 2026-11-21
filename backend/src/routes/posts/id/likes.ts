@@ -2,8 +2,8 @@
 // Only the artist of the post sees who they are: everyone else, admins included, only gets how many.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
-import { UserDAO, type UserFilter } from "../../../tables/users.ts";
+import { Database } from "../../../persistence/database.ts";
+import { UserDAO, type UserFilter } from "../../../persistence/tables/users.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery, toPage } from "../../pagination.ts";
 import { toRelatedProfile } from "../../users/helpers.ts";
 import { findPost } from "../helpers.ts";
@@ -21,15 +21,15 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
 
     const viewer: string | null = res.locals.username;
 
-    const body = await Database.transaction(async db => {
-        const post = await findPost(db, req.params.id, false, viewer);
+    const body = await Database.transaction(async t => {
+        const post = await findPost(t, req.params.id, false, viewer);
 
         const filter: UserFilter = { query: null, likes: post.id };
-        const total = await UserDAO.count(db, filter);
+        const total = await UserDAO.count(t, filter);
         if (viewer !== post.owner) return { total };
 
         const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer };
-        const page = toPage(await UserDAO.search(db, search), pageSize, "username");
+        const page = toPage(await UserDAO.search(t, search), pageSize, "username");
         return { likes: page.rows.map(user => toRelatedProfile(user, timestamp)), total, nextCursor: page.nextCursor };
     });
     res.json(body);

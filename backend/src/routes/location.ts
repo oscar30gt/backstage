@@ -2,10 +2,10 @@
 // A point is shown and taken as { lat, lng } in bodies, and as lat,lng in queries.
 
 import { BAD_REQUEST_400, HttpError } from "../middleware/errors.ts";
-import type { Coordinates } from "../tables/concerts.ts";
+import type { Coordinates } from "../persistence/tables/concerts.ts";
 
 
-// -------- Responses ------------------------------------------------------------------
+// -------- Responses --------------------------------------------------------------------
 
 
 /**
@@ -23,7 +23,9 @@ export function toLocationRes({ latitude, longitude }: Coordinates): LocationRes
     return { lat: latitude, lng: longitude };
 }
 
-// -------- Validation -----------------------------------------------------------------
+
+// -------- Validation -------------------------------------------------------------------
+
 
 /**
  * Whether the latitude and the longitude are numbers in range.

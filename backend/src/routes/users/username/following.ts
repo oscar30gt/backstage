@@ -2,7 +2,7 @@
 // Their artist profiles are read from /api/artists/:username.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
 import { findUser, listFollowing } from "../helpers.ts";
 
@@ -21,10 +21,10 @@ export const GET: RequestHandler<{ username: string }> = async (req, res) => {
 
     const isAdmin: boolean = res.locals.isAdmin;
 
-    const page = await Database.transaction(async db => {
-        const user = await findUser(db, req.params.username, isAdmin, viewer);
+    const page = await Database.transaction(async t => {
+        const user = await findUser(t, req.params.username, isAdmin, viewer);
         if (user.blocksViewer) return { following: [], total: 0, nextCursor: null };
-        return listFollowing(db, user.username, pageSize, after?.trim() ?? null, withTimestamps, viewer);
+        return listFollowing(t, user.username, pageSize, after?.trim() ?? null, withTimestamps, viewer);
     });
     res.json(page);
 };

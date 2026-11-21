@@ -2,8 +2,8 @@
 // Only the artist of the post sees who they are: everyone else, admins included, only gets how many.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
-import { WannaGoDAO } from "../../../tables/wanna_go.ts";
+import { Database } from "../../../persistence/database.ts";
+import { WannaGoDAO } from "../../../persistence/tables/wanna_go.ts";
 import { parseLimit, readQuery, toPage } from "../../pagination.ts";
 import { findDate, viewerOwnsDate } from "../helpers.ts";
 
@@ -18,12 +18,12 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
 
     const viewer: string | null = res.locals.username;
 
-    const body = await Database.transaction(async db => {
-        const date = await findDate(db, req.params.id, false, viewer);
-        const total = await WannaGoDAO.count(db, date.id);
-        if (!await viewerOwnsDate(db, viewer, date)) return { total };
+    const body = await Database.transaction(async t => {
+        const date = await findDate(t, req.params.id, false, viewer);
+        const total = await WannaGoDAO.count(t, date.id);
+        if (!await viewerOwnsDate(t, viewer, date)) return { total };
 
-        const marks = await WannaGoDAO.search(db, { concert: date.id, limit: pageSize + 1, after: after?.trim() ?? null });
+        const marks = await WannaGoDAO.search(t, { concert: date.id, limit: pageSize + 1, after: after?.trim() ?? null });
         const page = toPage(marks, pageSize, "username");
         return { wannagos: page.rows.map(mark => mark.username), total, nextCursor: page.nextCursor };
     });

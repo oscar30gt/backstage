@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, inject } from "vitest";
 import { Client, type QueryResult } from "pg";
-import { Database } from "../../src/lib/database.ts";
+import { Database } from "../../src/persistence/database.ts";
 import { adminUrl, quote, sqlScript, testDatabaseName, withAdmin } from "./admin.ts";
 
 export type Schema = "sisinf_dev" | "sisinf_app";

@@ -2,12 +2,12 @@
 // Every route under /me requires authentication (requireAuth), which rejects banned users and those that have not signed up.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { deleteSupabaseFolder, deleteSupabaseUser } from "../../../lib/supabase.ts";
 import { requireAuth } from "../../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404, NO_CONTENT_204 } from "../../../middleware/errors.ts";
-import { ArtistDAO } from "../../../tables/artists.ts";
-import { UserDAO } from "../../../tables/users.ts";
+import { ArtistDAO } from "../../../persistence/tables/artists.ts";
+import { UserDAO } from "../../../persistence/tables/users.ts";
 import { findMe, isNonemptyString, toAccount } from "../helpers.ts";
 import * as artistRequest from "./artist-request.ts";
 import * as beens from "./beens.ts";
@@ -22,9 +22,9 @@ import * as wannagos from "./wannagos.ts";
  * Profile of the user making the request, with its roles and its settings.
  */
 export const GET: RequestHandler = async (req, res) => {
-    const account = await Database.transaction(async db => {
-        const user = await findMe(db, res.locals.username);
-        return toAccount(user, await ArtistDAO.exists(db, user.username));
+    const account = await Database.transaction(async t => {
+        const user = await findMe(t, res.locals.username);
+        return toAccount(user, await ArtistDAO.exists(t, user.username));
     });
     res.json({ user: account });
 };
@@ -39,10 +39,10 @@ export const PATCH: RequestHandler = async (req, res) => {
     if (name !== undefined && !isNonemptyString(name)) throw new HttpError(BAD_REQUEST_400, "name must be non-empty text");
     if (avatarUrl !== undefined && avatarUrl !== null && !isNonemptyString(avatarUrl)) throw new HttpError(BAD_REQUEST_400, "avatarUrl must be non-empty text or null");
 
-    const account = await Database.transaction(async db => {
-        const user = await UserDAO.update(db, res.locals.username, { name, avatarUrl });
+    const account = await Database.transaction(async t => {
+        const user = await UserDAO.update(t, res.locals.username, { name, avatarUrl });
         if (!user) throw new HttpError(NOT_FOUND_404, "You have not signed up yet");
-        return toAccount(user, await ArtistDAO.exists(db, user.username));
+        return toAccount(user, await ArtistDAO.exists(t, user.username));
     });
     res.json({ user: account });
 };
@@ -54,10 +54,10 @@ export const PATCH: RequestHandler = async (req, res) => {
  */
 export const DELETE: RequestHandler = async (req, res) => {
     const username: string = res.locals.username;
-    await Database.transaction(async db => {
+    await Database.transaction(async t => {
         // Read for its auth id, which names its Supabase account and its pictures folder
-        const { authId } = await findMe(db, username);
-        await UserDAO.delete(db, username);
+        const { authId } = await findMe(t, username);
+        await UserDAO.delete(t, username);
         // Supabase Auth refuses to delete accounts that own Storage objects
         await deleteSupabaseFolder(authId);
         await deleteSupabaseUser(authId);
@@ -65,7 +65,9 @@ export const DELETE: RequestHandler = async (req, res) => {
     res.status(NO_CONTENT_204).end();
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const meRouter = Router();
 

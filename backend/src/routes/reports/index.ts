@@ -3,10 +3,10 @@
 // Its router mounts every route under /api/reports.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { requireAdmin } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
-import { ReportDAO, type ReportFilter } from "../../tables/reports.ts";
+import { ReportDAO, type ReportFilter } from "../../persistence/tables/reports.ts";
 import { parseAfterId, parseId, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { TARGET_COLUMNS, toReportRes, type TargetType } from "./helpers.ts";
 import * as id from "./id/index.ts";
@@ -28,16 +28,18 @@ export const GET: RequestHandler = async (req, res) => {
     const filter: ReportFilter = { type: type === undefined ? null : TARGET_COLUMNS[type], target: target ?? null };
 
     // One report more than asked tells whether there is a next page
-    const [reports, total] = await Database.transaction(async db => {
-        const reports = await ReportDAO.search(db, { ...filter, limit: pageSize + 1, after });
-        return [reports, await ReportDAO.count(db, filter)] as const;
+    const [reports, total] = await Database.transaction(async t => {
+        const reports = await ReportDAO.search(t, { ...filter, limit: pageSize + 1, after });
+        return [reports, await ReportDAO.count(t, filter)] as const;
     });
 
     const page = toPage(reports, pageSize, "id");
     res.json({ reports: page.rows.map(toReportRes), total, nextCursor: page.nextCursor });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const reportsRouter = Router();
 

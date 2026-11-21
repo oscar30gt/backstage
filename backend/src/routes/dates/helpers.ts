@@ -1,15 +1,15 @@
 // Helpers shared by the routes that read dates (concerts). Not a route: it only converts, reads and finds dates.
 // Dates are created with their post (POST /api/posts) and deleted with it: they are never changed on their own.
 
-import type { Database } from "../../lib/database.ts";
+import type { Transaction } from "../../persistence/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
-import { ConcertDAO, type ConcertVO, type VenueInfo } from "../../tables/concerts.ts";
-import { PostDAO } from "../../tables/posts.ts";
+import { ConcertDAO, type ConcertVO, type VenueInfo } from "../../persistence/tables/concerts.ts";
+import { PostDAO } from "../../persistence/tables/posts.ts";
 import { toLocationRes, type LocationRes } from "../location.ts";
 import { parseId } from "../pagination.ts";
 
 
-// -------- Responses ------------------------------------------------------------------
+// -------- Responses --------------------------------------------------------------------
 
 
 /**
@@ -52,7 +52,9 @@ export function toDateRes(date: ConcertVO): DateRes {
     };
 }
 
-// -------- Dates of the request -------------------------------------------------------
+
+// -------- Dates of the request ---------------------------------------------------------
+
 
 /**
  * The date in the path. Used by the routes under /api/dates/:id.
@@ -60,9 +62,9 @@ export function toDateRes(date: ConcertVO): DateRes {
  * @param viewer username of the user making the request, or null. The dates of the artists that block it are not found
  * @throws HttpError 404 if there is no such date, or the id is not a positive integer
  */
-export async function findDate(db: Database, id: string, includeBanned = false, viewer: string | null = null): Promise<ConcertVO> {
+export async function findDate(t: Transaction, id: string, includeBanned = false, viewer: string | null = null): Promise<ConcertVO> {
     const dateId = parseId(id);
-    const date = dateId === null ? null : await ConcertDAO.findById(db, dateId, includeBanned, viewer);
+    const date = dateId === null ? null : await ConcertDAO.findById(t, dateId, includeBanned, viewer);
     if (!date) throw new HttpError(NOT_FOUND_404, "Date not found");
     return date;
 }
@@ -71,8 +73,8 @@ export async function findDate(db: Database, id: string, includeBanned = false, 
  * Whether the user making the request is the artist of the post of the date, for the routes that show more to it.
  * @param viewer username of the user making the request, or null if anonymous (no query then)
  */
-export async function viewerOwnsDate(db: Database, viewer: string | null, date: ConcertVO): Promise<boolean> {
+export async function viewerOwnsDate(t: Transaction, viewer: string | null, date: ConcertVO): Promise<boolean> {
     if (viewer === null) return false;
-    const post = await PostDAO.findById(db, date.post);
+    const post = await PostDAO.findById(t, date.post);
     return post?.owner === viewer;
 }

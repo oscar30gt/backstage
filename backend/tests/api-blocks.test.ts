@@ -58,7 +58,7 @@ describe("GET, POST and DELETE /users/:username/block", () => {
         expect(await request("POST", "/users/hugo/block", { token: OSCAR })).toEqual({ status: 204, body: null });
         expect((await request("GET", "/users/hugo/block", { token: OSCAR })).body).toEqual({ blocked: true });
         expect((await request("GET", "/users/oscar/block", { token: HUGO })).body).toEqual({ blocked: false });
-        expect(await request("POST", "/users/hugo/block", { token: OSCAR })).toEqual({ status: 409, body: { error: `"oscar" already blocks "hugo"` } });
+        expect(await request("POST", "/users/hugo/block", { token: OSCAR })).toEqual({ status: 409, body: { error: "You already block this user" } });
         expect(await request("DELETE", "/users/hugo/block", { token: OSCAR })).toEqual({ status: 204, body: null });
         expect(await request("DELETE", "/users/hugo/block", { token: OSCAR })).toEqual({ status: 409, body: { error: "You do not block this user" } });
     });

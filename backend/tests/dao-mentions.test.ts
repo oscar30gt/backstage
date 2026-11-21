@@ -4,13 +4,13 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenArtists, givenPost, givenUsers, hugo, hugoArtist, hugoPost, marco, marcoArtist, oscar } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { PostDAO } from "../src/tables/posts.ts";
-import { MentionDAO } from "../src/tables/mentions.ts";
+import { Database, type Transaction } from "../src/persistence/database.ts";
+import { PostDAO } from "../src/persistence/tables/posts.ts";
+import { MentionDAO } from "../src/persistence/tables/mentions.ts";
 
 useTestDatabase(import.meta.url);
 
-const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
+const tx = <T>(work: (t: Transaction) => Promise<T>): Promise<T> => Database.transaction(work);
 
 describe("writes", () => {
 
@@ -19,9 +19,9 @@ describe("writes", () => {
         await givenArtists(hugoArtist, marcoArtist, { ...marcoArtist, username: "ana" });
         const post = await givenPost(hugoPost);
 
-        const mentioned = await tx(db => MentionDAO.insertAll(db, post, ["hugo", "oscar", "marco", "ana", "nobody", "ana"]));
+        const mentioned = await tx(t => MentionDAO.insertAll(t, post, ["hugo", "oscar", "marco", "ana", "nobody", "ana"]));
         expect(mentioned).toEqual(["ana", "hugo"]);
-        expect((await tx(db => PostDAO.findById(db, post)))?.mentions).toEqual(["ana", "hugo"]);
-        expect(await tx(db => MentionDAO.insertAll(db, post, ["ana"]))).toEqual([]);
+        expect((await tx(t => PostDAO.findById(t, post)))?.mentions).toEqual(["ana", "hugo"]);
+        expect(await tx(t => MentionDAO.insertAll(t, post, ["ana"]))).toEqual([]);
     });
 });

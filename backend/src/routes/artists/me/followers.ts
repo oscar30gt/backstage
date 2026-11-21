@@ -3,10 +3,10 @@
 // Requires authentication (artistsRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../../middleware/errors.ts";
-import { ArtistDAO } from "../../../tables/artists.ts";
-import { UserDAO, type UserFilter } from "../../../tables/users.ts";
+import { ArtistDAO } from "../../../persistence/tables/artists.ts";
+import { UserDAO, type UserFilter } from "../../../persistence/tables/users.ts";
 import { parseIncludeTimestamps, parseLimit, readQuery, toPage } from "../../pagination.ts";
 import { toRelatedProfile } from "../../users/helpers.ts";
 import { NOT_AN_ARTIST } from "./index.ts";
@@ -22,14 +22,14 @@ export const GET: RequestHandler = async (req, res) => {
     const timestamp = parseIncludeTimestamps(includeTimestamps) ? "followedAt" : null;
 
     const me: string = res.locals.username;
-    const body = await Database.transaction(async db => {
-        if (!await ArtistDAO.exists(db, me)) throw new HttpError(NOT_FOUND_404, NOT_AN_ARTIST);
+    const body = await Database.transaction(async t => {
+        if (!await ArtistDAO.exists(t, me)) throw new HttpError(NOT_FOUND_404, NOT_AN_ARTIST);
 
         // One follower more than asked tells whether there is a next page
         const filter: UserFilter = { query: null, follows: me };
         const search = { ...filter, limit: pageSize + 1, after: after?.trim() ?? null, viewer: me };
-        const page = toPage(await UserDAO.search(db, search), pageSize, "username");
-        return { followers: page.rows.map(user => toRelatedProfile(user, timestamp)), total: await UserDAO.count(db, filter), nextCursor: page.nextCursor };
+        const page = toPage(await UserDAO.search(t, search), pageSize, "username");
+        return { followers: page.rows.map(user => toRelatedProfile(user, timestamp)), total: await UserDAO.count(t, filter), nextCursor: page.nextCursor };
     });
     res.json(body);
 };

@@ -1,8 +1,8 @@
 // /api/posts/:id/dates — the dates (concerts) of a post. Read only: they are created with the post.
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
-import { ConcertDAO } from "../../../tables/concerts.ts";
+import { Database } from "../../../persistence/database.ts";
+import { ConcertDAO } from "../../../persistence/tables/concerts.ts";
 import { toDateRes } from "../../dates/helpers.ts";
 import { parseAfterId, parseLimit, readQuery, toPage } from "../../pagination.ts";
 import { findPost } from "../helpers.ts";
@@ -17,10 +17,10 @@ export const GET: RequestHandler<{ id: string }> = async (req, res) => {
     const afterId = parseAfterId(after);
 
     // The post already counts its dates, so total needs no query of its own
-    const [dates, total] = await Database.transaction(async db => {
-        const post = await findPost(db, req.params.id, false, res.locals.username);
+    const [dates, total] = await Database.transaction(async t => {
+        const post = await findPost(t, req.params.id, false, res.locals.username);
         const filter = { post: post.id, near: null, startsFrom: null, startsUntil: null };
-        return [await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after: afterId }), post.concerts.length] as const;
+        return [await ConcertDAO.search(t, { ...filter, limit: pageSize + 1, after: afterId }), post.concerts.length] as const;
     });
 
     const page = toPage(dates, pageSize, "id");

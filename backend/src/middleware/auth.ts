@@ -1,10 +1,12 @@
 import type { RequestHandler } from "express";
-import { Database } from "../lib/database.ts";
+import { Database } from "../persistence/database.ts";
 import { getSupabaseUser } from "../lib/supabase.ts";
-import { UserDAO, type UserVO } from "../tables/users.ts";
+import { UserDAO, type UserVO } from "../persistence/tables/users.ts";
 import { FORBIDDEN_403, HttpError, NOT_FOUND_404, UNAUTHORIZED_401 } from "./errors.ts";
 
-// -------- Helpers ---------------------------------------------------------------------
+
+// -------- Helpers ----------------------------------------------------------------------
+
 
 /**
  * Checks the `"authorization"` header for a Supabase session token.
@@ -27,7 +29,7 @@ async function authenticate(header: string | undefined): Promise<string> {
  */
 async function findAccount(header: string | undefined, includeBanned: boolean): Promise<UserVO | null> {
     const authId = await authenticate(header);
-    return Database.transaction(db => UserDAO.findByAuthId(db, authId, includeBanned));
+    return Database.transaction(t => UserDAO.findByAuthId(t, authId, includeBanned));
 }
 
 /**
@@ -38,7 +40,9 @@ function assertNotBanned(user: UserVO): void {
     if (user.isBanned) throw new HttpError(FORBIDDEN_403, "Your account is banned");
 }
 
-// ------- Middlewares ------------------------------------------------------------------
+
+// -------- Middlewares ------------------------------------------------------------------
+
 
 /**
  * Token middleware, for the sign up: the only route used by accounts that have no user yet.

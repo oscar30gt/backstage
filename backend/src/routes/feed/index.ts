@@ -1,10 +1,10 @@
 // /api/feed — the personalized feed of posts. Its router mounts every route under /api/feed.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { optionalAuth } from "../../middleware/auth.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
-import { PostDAO } from "../../tables/posts.ts";
+import { PostDAO } from "../../persistence/tables/posts.ts";
 import { parseId, parseLimit, readQuery } from "../pagination.ts";
 import { toPostRes } from "../posts/helpers.ts";
 
@@ -39,11 +39,13 @@ export const GET: RequestHandler = async (req, res) => {
 
     const viewer: string | null = res.locals.username;
 
-    const posts = await Database.transaction(db => PostDAO.feed(db, { seen, limit }, viewer));
+    const posts = await Database.transaction(t => PostDAO.feed(t, { seen, limit }, viewer));
     res.json({ posts: posts.map(toPostRes) });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const feedRouter = Router();
 

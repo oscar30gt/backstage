@@ -3,7 +3,7 @@
 // Requires authentication (meRouter).
 
 import type { RequestHandler } from "express";
-import { Database } from "../../../lib/database.ts";
+import { Database } from "../../../persistence/database.ts";
 import { parseAfterId, parseIncludeTimestamps, parseLimit, readQuery } from "../../pagination.ts";
 import { listLikedPosts } from "../../posts/helpers.ts";
 
@@ -20,8 +20,8 @@ export const GET: RequestHandler = async (req, res) => {
 
     const me: string = res.locals.username;
 
-    const page = await Database.transaction(async db => {
-        return listLikedPosts(db, me, pageSize, afterId, me, withTimestamps);
+    const page = await Database.transaction(async t => {
+        return listLikedPosts(t, me, pageSize, afterId, me, withTimestamps);
     });
     res.json(page);
 };

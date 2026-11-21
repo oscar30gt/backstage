@@ -3,15 +3,13 @@
 import { describe, expect, it } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { givenComment, givenHugoPost } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { ReportDAO, type NewReport, type ReportSearch } from "../src/tables/reports.ts";
+import { Database, type Transaction } from "../src/persistence/database.ts";
+import { InvalidValueError } from "../src/persistence/errors.ts";
+import { ReportDAO, type NewReport, type ReportSearch } from "../src/persistence/tables/reports.ts";
 
 useTestDatabase(import.meta.url);
 
-/** PostgreSQL error code (SQLSTATE) of a check violation */
-const CHECK_VIOLATION = "23514";
-
-const tx = <T>(work: (db: Database) => Promise<T>): Promise<T> => Database.transaction(work);
+const tx = <T>(work: (t: Transaction) => Promise<T>): Promise<T> => Database.transaction(work);
 
 /** A report of oscar, with no target yet */
 const report: NewReport = { reporter: "oscar", reportedUser: null, post: null, comment: null, concert: null, reason: "Spam" };
@@ -20,17 +18,17 @@ const report: NewReport = { reporter: "oscar", reportedUser: null, post: null, c
 async function givenReports(): Promise<void> {
     const post = await givenHugoPost();
     await givenComment("hugo", post);
-    await tx(async db => {
-        await ReportDAO.insert(db, { ...report, reportedUser: "marco" });
-        await ReportDAO.insert(db, { ...report, post });
-        await ReportDAO.insert(db, { ...report, comment: 1 });
-        await ReportDAO.insert(db, { ...report, concert: 1 });
+    await tx(async t => {
+        await ReportDAO.insert(t, { ...report, reportedUser: "marco" });
+        await ReportDAO.insert(t, { ...report, post });
+        await ReportDAO.insert(t, { ...report, comment: 1 });
+        await ReportDAO.insert(t, { ...report, concert: 1 });
     });
 }
 
 /** The ids of the reports that match the search, in a page of 10 */
 const search = (filter: Partial<ReportSearch>): Promise<number[]> =>
-    tx(async db => (await ReportDAO.search(db, { type: null, target: null, limit: 10, after: null, ...filter })).map(r => r.id));
+    tx(async t => (await ReportDAO.search(t, { type: null, target: null, limit: 10, after: null, ...filter })).map(r => r.id));
 
 describe("reads", () => {
 
@@ -52,9 +50,9 @@ describe("reads", () => {
 
     it("counts the reports that match the filter, on every page", async () => {
         await givenReports();
-        await tx(async db => {
-            expect(await ReportDAO.count(db, { type: null, target: null })).toBe(4);
-            expect(await ReportDAO.count(db, { type: "comment", target: "1" })).toBe(1);
+        await tx(async t => {
+            expect(await ReportDAO.count(t, { type: null, target: null })).toBe(4);
+            expect(await ReportDAO.count(t, { type: "comment", target: "1" })).toBe(1);
         });
     });
 });
@@ -63,23 +61,23 @@ describe("writes", () => {
 
     it("inserts a report, and returns it with its id and date", async () => {
         await givenHugoPost();
-        expect(await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo" })))
+        expect(await tx(t => ReportDAO.insert(t, { ...report, reportedUser: "hugo" })))
             .toEqual({ ...report, reportedUser: "hugo", id: 1, creationDate: expect.any(Date) });
     });
 
     it("does not repeat a report, and rejects one without target or with two, and reporting oneself", async () => {
         await givenHugoPost();
-        await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo" }));
-        expect(await tx(db => ReportDAO.insert(db, { ...report, reportedUser: "hugo", reason: "Other" }))).toBeNull();
+        await tx(t => ReportDAO.insert(t, { ...report, reportedUser: "hugo" }));
+        expect(await tx(t => ReportDAO.insert(t, { ...report, reportedUser: "hugo", reason: "Other" }))).toBeNull();
         for (const target of [{}, { reportedUser: "marco", post: 1 }, { reportedUser: "oscar" }]) {
-            await expect(tx(db => ReportDAO.insert(db, { ...report, ...target }))).rejects.toMatchObject({ code: CHECK_VIOLATION });
+            await expect(tx(t => ReportDAO.insert(t, { ...report, ...target }))).rejects.toBeInstanceOf(InvalidValueError);
         }
     });
 
     it("deletes a report, saying whether it existed", async () => {
         await givenReports();
-        expect(await tx(db => ReportDAO.delete(db, 1))).toBe(true);
-        expect(await tx(db => ReportDAO.delete(db, 1))).toBe(false);
+        expect(await tx(t => ReportDAO.delete(t, 1))).toBe(true);
+        expect(await tx(t => ReportDAO.delete(t, 1))).toBe(false);
         expect(await search({})).toEqual([4, 3, 2]);
     });
 });

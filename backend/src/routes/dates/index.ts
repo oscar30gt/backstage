@@ -2,9 +2,9 @@
 // Dates are created with their post and deleted with it: here they are only read, marked (been, wannago) and reported.
 
 import { Router, type RequestHandler } from "express";
-import { Database } from "../../lib/database.ts";
+import { Database } from "../../persistence/database.ts";
 import { optionalAuth, requireAuth } from "../../middleware/auth.ts";
-import { ConcertDAO, type ConcertFilter } from "../../tables/concerts.ts";
+import { ConcertDAO, type ConcertFilter } from "../../persistence/tables/concerts.ts";
 import { parseAfterId, parseDay, parseLimit, readQuery, toPage } from "../pagination.ts";
 import { parseNear } from "../location.ts";
 import { toDateRes } from "./helpers.ts";
@@ -36,16 +36,18 @@ export const GET: RequestHandler = async (req, res) => {
     const viewer: string | null = res.locals.username;
 
     // One date more than asked tells whether there is a next page
-    const [dates, total] = await Database.transaction(async db => {
-        const dates = await ConcertDAO.search(db, { ...filter, limit: pageSize + 1, after }, viewer);
-        return [dates, await ConcertDAO.count(db, filter, viewer)] as const;
+    const [dates, total] = await Database.transaction(async t => {
+        const dates = await ConcertDAO.search(t, { ...filter, limit: pageSize + 1, after }, viewer);
+        return [dates, await ConcertDAO.count(t, filter, viewer)] as const;
     });
 
     const page = toPage(dates, pageSize, "id");
     res.json({ dates: page.rows.map(toDateRes), total, nextCursor: page.nextCursor });
 };
 
-// -------- Router ---------------------------------------------------------------------
+
+// -------- Router -----------------------------------------------------------------------
+
 
 export const datesRouter = Router();
 

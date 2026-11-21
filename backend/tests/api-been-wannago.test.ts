@@ -4,15 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { useTestDatabase } from "./utils/test-database.ts";
 import { ISO_DATE, startApi } from "./utils/api.ts";
 import { HUGO, MARCO, NEWCOMER, OSCAR, admin, givenHugoPost, givenPost, givenUsers, hugoPost } from "./utils/sample-data.ts";
-import { Database } from "../src/lib/database.ts";
-import { UserDAO } from "../src/tables/users.ts";
+import { Database } from "../src/persistence/database.ts";
+import { UserDAO } from "../src/persistence/tables/users.ts";
 
 vi.mock("../src/lib/supabase.ts", () => import("./utils/supabase-mock.ts"));
 
 useTestDatabase(import.meta.url);
 const request = startApi();
 
-const ban = (username: string) => Database.transaction(db => UserDAO.setBanned(db, username, true));
+const ban = (username: string) => Database.transaction(t => UserDAO.setBanned(t, username, true));
 
 describe("GET, POST and DELETE /dates/:id/been", () => {
 
