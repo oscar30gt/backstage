@@ -154,11 +154,11 @@ export interface UserDAO {
     findByUsername(t: Transaction, username: string, includeBanned?: boolean, viewer?: string | null): Promise<ViewedUserVO | null>;
 
     /**
-     * Finds the user of a Supabase Auth account, or null if there is none.
+     * Finds the user of a Supabase Auth account, or null if there is none. Banned users are found too.
      * Only used by the auth middlewares: the routes identify users by username.
      * @returns the user, or null if there is no such user
      */
-    findByAuthId(t: Transaction, authId: string, includeBanned?: boolean): Promise<UserVO | null>;
+    findByAuthId(t: Transaction, authId: string): Promise<UserVO | null>;
 
     /**
      * Finds the users with the given usernames, in no particular order. Those that don't exist,

@@ -175,12 +175,11 @@ describe("GET /users/:username/liked-posts", () => {
         expect([liked(next), next.body.nextCursor]).toEqual([[[first, false]], null]);
     });
 
-    it("hides the posts of banned artists, and the banned user making the request likes none", async () => {
+    it("hides the posts of banned artists, and rejects banned users with 403", async () => {
         const post = await givenHugoPost();
         await like(post, MARCO);
-        await like(post, OSCAR);
         await ban("oscar");
-        expect(liked(await request("GET", "/users/marco/liked-posts", { token: OSCAR }))).toEqual([[post, false]]);
+        expect(await request("GET", "/users/marco/liked-posts", { token: OSCAR })).toEqual({ status: 403, body: { error: "Your account is banned" } });
         await ban("hugo");
         expect((await request("GET", "/users/marco/liked-posts")).body).toEqual({ posts: [], total: 0, nextCursor: null });
     });

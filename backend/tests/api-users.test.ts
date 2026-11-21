@@ -124,9 +124,9 @@ describe("GET /users/:username", () => {
         expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 200, body: { user: { ...moderated(banned), settings: {} } } });
     });
 
-    it("treats banned admins as anyone", async () => {
+    it("rejects banned admins with 403", async () => {
         await givenUsers({ ...admin, isBanned: true }, hugo);
-        expect((await request("GET", "/users/hugo", { token: OSCAR })).body).toEqual({ user: { ...profile(hugo), settings: {} } });
+        expect(await request("GET", "/users/hugo", { token: OSCAR })).toEqual({ status: 403, body: { error: "Your account is banned" } });
     });
 
     it("answers 401 with an invalid token", async () => {

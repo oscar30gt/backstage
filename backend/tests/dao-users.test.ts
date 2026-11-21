@@ -89,13 +89,16 @@ describe("reads", () => {
         await givenUsers(oscar, { ...hugo, isBanned: true });
         await tx(async t => {
             expect(await UserDAO.findByUsername(t, "hugo")).toBeNull();
-            expect(await UserDAO.findByAuthId(t, HUGO)).toBeNull();
             expect(usernames(await everyone(t))).toEqual(["oscar"]);
 
             expect(await UserDAO.findByUsername(t, "hugo", true)).toEqual({ ...hugo, isBanned: true, blocksViewer: false });
-            expect(await UserDAO.findByAuthId(t, HUGO, true)).not.toBeNull();
             expect(usernames(await everyone(t, true))).toEqual(["hugo", "oscar"]);
         });
+    });
+
+    it("finds banned users by auth id", async () => {
+        await givenUsers({ ...hugo, isBanned: true });
+        expect(await tx(t => UserDAO.findByAuthId(t, HUGO))).toEqual({ ...hugo, isBanned: true });
     });
 
     it("lists only the followers of an artist", async () => {

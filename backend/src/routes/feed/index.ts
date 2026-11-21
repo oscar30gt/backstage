@@ -30,7 +30,7 @@ function parseSeen(seen: string | undefined): number[] {
  * Draws posts with upcoming concerts for the user making the request (limit of them), at random but weighted
  * by the genres it likes and the artists it follows, leaving out those already shown (seen).
  * Each request draws again: there are no pages. The posts of banned artists and the user's own posts are left out.
- * Banned users and users that have not signed up are anonymous: every post has the same chance.
+ * Users that have not signed up are anonymous: every post has the same chance.
  */
 export const GET: RequestHandler = async (req, res) => {
     const query = readQuery(req.query, "limit", "seen");

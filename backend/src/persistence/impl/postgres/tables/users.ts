@@ -56,9 +56,9 @@ export class PgUserDAO implements UserDAO {
         );
     }
 
-    async findByAuthId(t: PgTransaction, authId: string, includeBanned = false): Promise<UserVO | null> {
+    async findByAuthId(t: PgTransaction, authId: string): Promise<UserVO | null> {
         return t.queryOne<UserVO>(
-            `SELECT ${COLS} FROM users WHERE auth_id = $1 AND ${visible(includeBanned)}`,
+            `SELECT ${COLS} FROM users WHERE auth_id = $1`,
             [authId]
         );
     }

@@ -50,7 +50,7 @@ describe("GET /posts", () => {
         expect([ids(second), second.body.total, second.body.nextCursor]).toEqual([[1], 2, null]);
     });
 
-    it("tells whether the user making the request likes each post, and not to banned users", async () => {
+    it("tells whether the user making the request likes each post, and rejects banned users with 403", async () => {
         await givenWorld();
         const liked = await givenPost(hugoPost);
         await givenPost(hugoPost);
@@ -60,7 +60,7 @@ describe("GET /posts", () => {
         expect(await likes(MARCO)).toEqual([false, false]);
         expect(await likes()).toEqual([false, false]);
         await Database.transaction(t => UserDAO.setBanned(t, "oscar", true));
-        expect(await likes(OSCAR)).toEqual([false, false]);
+        expect((await request("GET", "/posts", { token: OSCAR })).status).toBe(403);
     });
 
     it("filters by artists, creation days, age rating, genres and type", async () => {

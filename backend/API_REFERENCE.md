@@ -8,9 +8,9 @@ Users log in with Supabase in the frontend, which gets them a session token. End
 
 - 🔑 The endpoint requires a token. Without one, or with an invalid one, it answers `401`.
 - 🛡️ The endpoint is for admins only. It answers `401` like when a token is missing or invalid, and `403` if the user is not an admin.
-- Unmarked endpoints are public. Some of them show more to admins, or tell whether the user making the request likes each post: those read the token if one is sent, and answer `401` if it is invalid.
+- Unmarked endpoints are public. Some of them show more to admins, or tell whether the user making the request likes each post: those read the token if one is sent, and answer `401` if it is invalid, and `403` if its user is banned.
 
-Banned users act as if they were not logged in: endpoints that require authorization answer `403`. Public endpoints can still be used.
+Banned users cannot use the API logged in: every endpoint that reads the token answers them `403`. Without a token, the public endpoints can still be used.
 
 Public endpoints also read the token to hide what the users that block the user making the request have (see [Blocks](#blocks)).
 
@@ -123,6 +123,7 @@ For admins, the user also has `"isAdmin"` and `"isBanned"`, both `true` or `fals
 
 - `200`: the user was found. Returns its public profile and public settings, plus its moderation flags for admins.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no such user, or it is banned and the user making the request is not an admin.
 
 </details>
@@ -342,7 +343,7 @@ Lists users sorted by username, one page at a time, optionally filtered. Banned 
 - `200`: returns one page of users, how many match in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `banned` or `pending_request` is not `true` or `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
-- `403`: `pending_request` is sent and the user making the request is not an admin.
+- `403`: the user making the request is banned, or `pending_request` is sent and it is not an admin.
 
 </details>
 
@@ -374,7 +375,7 @@ Whether a username can be used to sign up, e.g. while it is being typed. The use
 
 ### Moderation
 
-Admins ban users and give or remove the admin role. Banned users and their content are hidden from everyone but admins, and the API answers them as if they were not logged in.
+Admins ban users and give or remove the admin role. Banned users and their content are hidden from everyone but admins, and the API answers `403` to their requests that send a token.
 
 <details>
 <summary><h4>Check a ban — <code>GET /api/users/:username/ban</code> 🛡️</h4></summary>
@@ -735,6 +736,7 @@ The artist profile of a user. Banned artists are only found by admins. The artis
 
 - `200`: the artist was found. Returns its artist profile.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no such user, it is not an artist, or it is banned and the user making the request is not an admin, or it blocks the user making the request.
 
 </details>
@@ -867,6 +869,7 @@ Lists artist profiles sorted by username, one page at a time, optionally filtere
 - `200`: returns one page of artists, how many match in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `banned` is not `true` or `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 
 </details>
 
@@ -974,6 +977,7 @@ Each artist is given as its public user profile. Its artist profile is read with
 - `200`: the user was found. Returns one page of the artists it follows, how many it follows in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no user with that username, or it is banned and the user making the request is not an admin.
 
 </details>
@@ -1337,6 +1341,7 @@ The filters of the dates (`location` and `max_distance`, `starts_after`, `starts
 - `200`: returns one page of posts, how many match in total, and the cursor of the next page.
 - `400`: `limit` or `max_age_rating` is not an integer, `after` is not a positive integer, a date is not valid, `type` is not `tour` or `single`, a genre is not of the app, `min_price` or `max_price` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 
 </details>
 
@@ -1483,6 +1488,7 @@ The post with the given id, the same for everyone except for `liked`. The posts 
 
 - `200`: the post was found. Returns it.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no post with that id, or its artist is banned and the user making the request is not an admin, or its artist blocks the user making the request.
 
 </details>
@@ -1578,6 +1584,8 @@ Lists the dates of every post by start time, one page at a time, optionally filt
 
 - `200`: returns one page of dates, how many match in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, `location`, `max_distance` or a date is not valid, only one of `location` and `max_distance` is sent, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 
 </details>
 
@@ -1621,6 +1629,7 @@ The date with the given id. The dates of the posts of banned artists are only fo
 
 - `200`: the date was found. Returns it.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no date with that id, or the artist of its post is banned and the user making the request is not an admin, or its artist blocks the user making the request.
 
 </details>
@@ -1687,6 +1696,8 @@ Lists the dates of a post by start time, one page at a time. The posts of banned
 
 - `200`: the post was found. Returns one page of its dates, how many it has in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
@@ -1831,6 +1842,7 @@ Each user is given as its public profile. `likedAt` is when the user liked the p
 - `200`: the post was found. Returns how many users like it, plus one page of them and the cursor of the next page if the user making the request is its artist.
 - `400`: `limit` is not an integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
@@ -1947,6 +1959,7 @@ Each post is given as in `GET /api/posts`. `bannerUrl` is the URL of the banner 
 - `200`: the user was found. Returns one page of the posts it likes, how many it likes in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, `includeTimestamps` is neither `true` nor `false`, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no user with that username, or it is banned and the user making the request is not an admin.
 
 </details>
@@ -2054,6 +2067,8 @@ Lists the comments on a post that reply to no other comment, oldest first, one p
 
 - `200`: the post was found. Returns one page of its comments, how many it has in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no post with that id, or its artist is banned, or its artist blocks the user making the request.
 
 </details>
@@ -2094,6 +2109,7 @@ The comment with the given id. The comments of banned users, and those on the po
 
 - `200`: the comment was found. Returns it.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no comment with that id, or its author or the artist of its post is banned and the user making the request is not an admin, or its author blocks the user making the request.
 
 </details>
@@ -2142,6 +2158,8 @@ Lists the replies to a comment, oldest first, one page at a time. The replies of
 
 - `200`: the comment was found. Returns one page of its replies, how many it has in total, and the cursor of the next page.
 - `400`: `limit` is not an integer, `after` is not a positive integer, or a parameter is sent more than once.
+- `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no comment with that id, its author is banned, or the artist of its post is banned, or its author blocks the user making the request.
 
 </details>
@@ -2441,6 +2459,7 @@ For anyone else, admins included:
 - `200`: the date was found. Returns how many users have been to it and their average rating, plus one page of them and the cursor of the next page if the user making the request is the artist of its post.
 - `400`: `limit` is not an integer, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 
 </details>
@@ -2487,6 +2506,7 @@ For anyone else, admins included:
 - `200`: the date was found. Returns how many users want to go to it, plus one page of their usernames and the cursor of the next page if the user making the request is the artist of its post.
 - `400`: `limit` is not an integer, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 - `404`: there is no date with that id, or the artist of its post is banned, or its artist blocks the user making the request.
 
 </details>
@@ -2967,6 +2987,7 @@ Each result has a `type` and the thing found, as the other endpoints show it. `u
 - `200`: returns one page of results, how many there are in total, and the cursor of the next page.
 - `400`: `q` is missing, empty or longer than 100 characters, `limit` is not an integer, `after` is not a non-negative integer, `location` or `max_distance` is not valid or only one of them is sent, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 
 </details>
 
@@ -3021,6 +3042,7 @@ The weights of the genres of a user always sum 100. At sign up its 3 favorite ge
 - `200`: returns the posts drawn.
 - `400`: `limit` is not an integer, `seen` has something that is not a positive integer or more than 500 ids, or a parameter is sent more than once.
 - `401`: the token sent is invalid.
+- `403`: the user making the request is banned.
 
 </details>
 
