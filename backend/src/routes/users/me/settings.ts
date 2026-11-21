@@ -5,7 +5,7 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../../middleware/errors.ts";
 import { UserDAO } from "../../../persistence/tables/users.ts";
-import { findMe, isPlainObject } from "../helpers.ts";
+import { findMe } from "../helpers.ts";
 
 /**
  * All the settings of the user.
@@ -20,7 +20,8 @@ export const GET: RequestHandler = async (_, res) => {
  */
 export const PATCH: RequestHandler = async (req, res) => {
     const settings = req.body;
-    if (!isPlainObject(settings)) throw new HttpError(BAD_REQUEST_400, "Send an object with the settings to change");
+    // A JSON object: not null, nor an array
+    if (typeof settings !== "object" || settings === null || Array.isArray(settings)) throw new HttpError(BAD_REQUEST_400, "Send an object with the settings to change");
     if (Object.keys(settings).length === 0) throw new HttpError(BAD_REQUEST_400, "Send at least one setting");
 
     const user = await Database.transaction(t => UserDAO.update(t, res.locals.username, { settings }));

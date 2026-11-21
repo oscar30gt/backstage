@@ -5,7 +5,7 @@ import type { RequestHandler } from "express";
 import { Database } from "../../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../../middleware/errors.ts";
 import { ArtistDAO } from "../../../persistence/tables/artists.ts";
-import { isNonemptyString } from "../../users/helpers.ts";
+import { isNonemptyString } from "../../validation.ts";
 
 /** Message for a user that has no artist profile */
 export const NOT_AN_ARTIST = "You are not an artist";

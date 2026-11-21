@@ -8,7 +8,8 @@ import { BAD_REQUEST_400, CONFLICT_409, CREATED_201, FORBIDDEN_403, HttpError } 
 import { FAVORITE_GENRES, GenreAffinityDAO } from "../../persistence/tables/genre_affinity.ts";
 import { UserDAO, type FoundUserVO, type UserFilter, type UserVO } from "../../persistence/tables/users.ts";
 import { parseBanned, parseBoolean, parseLimit, readQuery, toPage } from "../pagination.ts";
-import { isNonemptyString, toModerated, toProfile } from "./helpers.ts";
+import { isNonemptyString } from "../validation.ts";
+import { toModerated, toProfile } from "./helpers.ts";
 import { meRouter } from "./me/index.ts";
 import { usernameRouter } from "./username/index.ts";
 

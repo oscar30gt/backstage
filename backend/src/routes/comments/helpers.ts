@@ -4,7 +4,7 @@ import type { Transaction } from "../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
 import { CommentDAO, type CommentDetails } from "../../persistence/tables/comments.ts";
 import { parseId } from "../pagination.ts";
-import { isNonemptyString } from "../users/helpers.ts";
+import { isNonemptyString } from "../validation.ts";
 
 
 // -------- Responses --------------------------------------------------------------------

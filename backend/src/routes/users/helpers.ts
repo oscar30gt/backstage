@@ -1,4 +1,4 @@
-// Helpers shared by the routes under /api/users. Not a route: it only converts, validates and finds users.
+// Helpers shared by the routes under /api/users. Not a route: it only converts and finds users.
 
 import type { Transaction } from "../../persistence/database.ts";
 import { HttpError, NOT_FOUND_404 } from "../../middleware/errors.ts";
@@ -151,21 +151,6 @@ export async function listFollowing(
     const following = page.rows.map(user => toRelatedProfile(user, includeTimestamps ? "followedAt" : null));
     return { following, total: await UserDAO.count(t, filter), nextCursor: page.nextCursor };
 }
-
-
-// -------- Validation -------------------------------------------------------------------
-
-
-/**
- * Whether the value is a string with something other than whitespace.
- */
-export const isNonemptyString = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
-
-/**
- * Whether the value is a JSON object: not null, nor an array.
- */
-export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
 
 
 // -------- Users of the request ---------------------------------------------------------

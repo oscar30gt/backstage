@@ -4,7 +4,7 @@
 import type { Transaction } from "../../persistence/database.ts";
 import { BAD_REQUEST_400, HttpError } from "../../middleware/errors.ts";
 import { ReportDAO, type NewReport, type ReportTarget, type ReportVO } from "../../persistence/tables/reports.ts";
-import { isNonemptyString } from "../users/helpers.ts";
+import { isNonemptyString } from "../validation.ts";
 
 
 // -------- Responses --------------------------------------------------------------------

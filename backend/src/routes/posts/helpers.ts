@@ -8,7 +8,7 @@ import type { NewConcert, VenueInfo } from "../../persistence/tables/concerts.ts
 import { PostDAO, type NewPost, type PostDetails } from "../../persistence/tables/posts.ts";
 import { readLocation } from "../location.ts";
 import { parseId, toPage } from "../pagination.ts";
-import { isNonemptyString } from "../users/helpers.ts";
+import { isNonemptyString } from "../validation.ts";
 
 
 // -------- Responses --------------------------------------------------------------------
