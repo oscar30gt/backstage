@@ -9,6 +9,7 @@
         padding-inline: var(--backstage-page-gutter);
     }
 
+    /* The screen fills what's left, so it can pin its buttons to the bottom */
     > .backstage-slide-stage {
         flex: 1;
         display: flex;
@@ -33,6 +34,11 @@
         line-height: 0.9;
         margin: 3rem 0;
         width: 90%;
+
+        /* Unwritten letters still take their space, so the text doesn't reflow while typing */
+        .typewriter-ghost {
+            visibility: hidden;
+        }
     }
 
     /* Form of each screen: its fields on top, its buttons pinned to the bottom */
@@ -53,5 +59,19 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
+    }
+
+    /* Genres screen, see `GenresPage` */
+    .genres-page {
+
+        .genres-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .genres-counter {
+            display: inline-block;
+        }
     }
 }

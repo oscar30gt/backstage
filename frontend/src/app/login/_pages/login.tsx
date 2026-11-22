@@ -4,23 +4,25 @@ import { SlideItem } from "@/components/animation";
 import { Button, ProviderButton } from "@/components/buttons";
 import { FormError, Textfield } from "@/components/forms";
 import { BottomActions } from "@/components/layout";
+import { useProviderLogIn } from "@/hooks/useProviderLogIn";
 import { Account } from "@/lib/account";
 import { type UserRes } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { Authentication, type AuthUser } from "@/lib/supabase/authentication";
+import { Format } from "@/lib/format";
+import { Authentication } from "@/lib/supabase/authentication";
 
-import { useProviderLogIn } from "../_hooks/useProviderLogIn";
+import { type ProfileFormProps, useOpen } from "../flow";
+
+/** Greeting of the last screen for someone who logged in with a profile. */
+export function greetingOf(profile: UserRes) {
+    const name = Format.firstName(profile.name);
+    return name ? `Good to see you again, ${name}` : "Good to see you again";
+}
 
 /**
- * Props for the `LogInStep` component.
+ * Props for the `LogInPage` component.
  */
-export interface LogInStepProps {
-
-    /**
-     * Called after logging in with email and password. `profile` is `null` when the account
-     * has none yet (`/me` gave 404), e.g. someone who left after the first sign up screen.
-     */
-    onLoggedIn: (user: AuthUser, profile: UserRes | null) => void;
+export interface LogInPageProps extends Pick<ProfileFormProps, "update"> {
 
     /**
      * Error from a failed log in with Google or Spotify, shown under the form.
@@ -29,12 +31,14 @@ export interface LogInStepProps {
 }
 
 /**
- * "Welcome back": email and password, then logs in. Google and Spotify are offered below,
- * they come back to the page, which takes it from there.
+ * "Welcome back": email and password, then logs in and goes to the last screen. An account
+ * without a profile (someone who left halfway through signing up) goes on to the profile
+ * screens instead. Google and Spotify are offered below, they come back to the page, which
+ * takes it from there.
  */
-export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
+export function LogInPage({ externalError, update }: LogInPageProps) {
 
-    // Only needed here, so they aren't shared with the rest of the flow
+    const open = useOpen();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -45,10 +49,12 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
         e.preventDefault();
         setLoading(true);
         setError("");
-
         try {
             const user = await Authentication.logIn({ provider: "password", email, password });
-            onLoggedIn(user, await Account.load());
+            const profile = await Account.load();
+            if (profile) return open("done", { replace: true, title: greetingOf(profile) });
+            update({ name: user.name ?? "", avatarUrl: user.picture });
+            open("profile", { replace: true });
         } catch (e) {
             setError(errorMessage(e));
         } finally {
@@ -76,12 +82,7 @@ export function LogInStep({ onLoggedIn, externalError }: LogInStepProps) {
 
             <BottomActions>
                 <SlideItem index={4}>
-                    <Button
-                        label={loading ? "Logging in..." : "Next"}
-                        type="submit"
-                        fill
-                        disabled={loading || !email || !password}
-                    />
+                    <Button label={loading ? "Logging in..." : "Next"} type="submit" fill disabled={loading || !email || !password} />
                 </SlideItem>
             </BottomActions>
         </form>

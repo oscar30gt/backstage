@@ -80,6 +80,13 @@ export class Format {
     }
 
     /**
+     * First word of a name, e.g. to greet the user. Empty if there is none.
+     */
+    static firstName(name: string) {
+        return name.trim().split(/\s+/)[0] ?? "";
+    }
+
+    /**
      * How long ago something happened, e.g. `"Just now"`, `"5m ago"`, `"19h ago"`, `"3d ago"`,
      * `"Last week"` or `"3w ago"`. Older than that, its day (`"August 21"`), with the year when
      * it isn't this one. It depends on the time it's called: only for what's shown on the device.

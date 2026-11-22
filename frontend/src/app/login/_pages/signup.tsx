@@ -4,25 +4,16 @@ import { SlideItem } from "@/components/animation";
 import { Button, ProviderButton } from "@/components/buttons";
 import { FormError, Textfield } from "@/components/forms";
 import { BottomActions } from "@/components/layout";
+import { useProviderLogIn } from "@/hooks/useProviderLogIn";
 import { errorMessage } from "@/lib/errors";
 import { Authentication } from "@/lib/supabase/authentication";
 
-import { useProviderLogIn } from "../_hooks/useProviderLogIn";
+import { useOpen } from "../flow";
 
 /**
- * Props for the `SignUpCredentialsStep` component.
+ * Props for the `SignUpPage` component.
  */
-export interface SignUpCredentialsStepProps {
-
-    /**
-     * Called once the account is created and the user is logged in with it.
-     */
-    onSignedUp: () => void;
-
-    /**
-     * Called once the account is created, if the email must be confirmed before logging in.
-     */
-    onNeedsConfirmation: () => void;
+export interface SignUpPageProps {
 
     /**
      * Error from a failed sign up with Google or Spotify, shown under the form.
@@ -35,9 +26,9 @@ export interface SignUpCredentialsStepProps {
  * right away; the profile is asked for in the next screens.
  * Google and Spotify are offered below, they come back to the page, which takes it from there.
  */
-export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation, externalError }: SignUpCredentialsStepProps) {
+export function SignUpPage({ externalError }: SignUpPageProps) {
 
-    // Only needed here, so they aren't shared with the rest of the flow
+    const open = useOpen();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -48,20 +39,16 @@ export function SignUpCredentialsStep({ onSignedUp, onNeedsConfirmation, externa
     async function submit(e: SubmitEvent) {
         e.preventDefault();
         if (password.length < Authentication.MIN_PASSWORD_LENGTH) {
-            setError(`Password must be at least ${Authentication.MIN_PASSWORD_LENGTH} characters`);
-            return;
+            return setError(`Password must be at least ${Authentication.MIN_PASSWORD_LENGTH} characters`);
         }
-        if (password !== confirmPassword) {
-            setError("Passwords don't match");
-            return;
-        }
+        if (password !== confirmPassword) return setError("Passwords don't match");
 
         setLoading(true);
         setError("");
         try {
             const { needsConfirmation } = await Authentication.signUp(email, password);
-            if (needsConfirmation) onNeedsConfirmation();
-            else onSignedUp();
+            if (needsConfirmation) open("done", { title: "Check your inbox to confirm your email" });
+            else open("profile", { replace: true });
         } catch (e) {
             setError(errorMessage(e));
         } finally {

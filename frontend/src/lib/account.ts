@@ -1,6 +1,7 @@
 import { API, ApiError } from "./api/endpoints";
 import { type AccountRes, type SignUpBody, type UserRes } from "./api/types";
-import { Authentication } from "./supabase/authentication";
+import { errorMessage } from "./errors";
+import { Authentication, type AuthUser, type OAuthProvider } from "./supabase/authentication";
 import { ImageStorage } from "./supabase/images";
 import { ImageError, toWebp } from "./webp";
 
@@ -49,6 +50,51 @@ async function uploadAvatar(picture: string): Promise<string> {
 async function removeQuietly(url: string | null) {
     if (!url) return;
     await ImageStorage.remove(url).catch((e) => console.error("A picture no longer used couldn't be deleted:", e));
+}
+
+// ---- Google and Spotify ----
+
+/**
+ * What a log in with Google or Spotify is for: only `"signup"` may create an account.
+ */
+export type ProviderIntent = "login" | "signup";
+
+/**
+ * How a page that offers Google and Spotify was opened, see `Account.finishProviderLogIn`.
+ * - `"visit"`: not coming back from anywhere, and not logged in.
+ * - `"authenticated"`: not coming back from anywhere, already logged in with `profile`.
+ * - `"logged-in"`: came back logged in, from the provider or a confirmation email. `profile` is
+ *   `null` when the account has none yet (`/me` gave 404).
+ * - `"error"`: coming back failed (e.g. the user cancelled, the account is already in use, or
+ *   there's no account to log in to), or the profile couldn't be checked. `intent` is what the
+ *   log in was for.
+ */
+export type ProviderReturn =
+    | { kind: "visit" }
+    | { kind: "authenticated"; profile: AccountRes }
+    | { kind: "logged-in"; user: AuthUser; profile: AccountRes | null }
+    | { kind: "error"; message: string; intent: ProviderIntent };
+
+/** Names of the providers, for messages. */
+const PROVIDER_NAMES: Record<string, string> = { google: "Google", spotify: "Spotify" };
+
+/** Where `Account.logInWith` keeps the intent while the browser is on the provider's page. */
+const PROVIDER_INTENT_KEY = "backstage-provider-step";
+
+/** Name of the provider the user logged in with, for messages. */
+const providerName = (user: AuthUser) => PROVIDER_NAMES[user.providers[0]] ?? "external";
+
+/**
+ * The intent saved by `Account.logInWith`, forgetting it. `null` if there is none, e.g. when
+ * coming back from a confirmation email, or storage isn't available.
+ */
+function takeProviderIntent(): ProviderIntent | null {
+    try {
+        const intent = sessionStorage.getItem(PROVIDER_INTENT_KEY);
+        sessionStorage.removeItem(PROVIDER_INTENT_KEY);
+        if (intent === "login" || intent === "signup") return intent;
+    } catch { }
+    return null;
 }
 
 // ---- Account ----
@@ -106,6 +152,74 @@ export class Account {
             // load() already closed the session of a banned account
             if (e.status === 401) await Authentication.logOut();
             return null;
+        }
+    }
+
+    /**
+     * Starts a log in with Google or Spotify. The browser leaves for the provider's page, which
+     * sends the user back to the page it started on, where `finishProviderLogIn` takes it from
+     * there. `intent` is kept for this tab only (skipped if storage isn't available).
+     * @throws {AuthenticationError} if it couldn't start (see `Authentication.logIn`).
+     */
+    static async logInWith(provider: OAuthProvider, intent: ProviderIntent): Promise<void> {
+        try {
+            sessionStorage.setItem(PROVIDER_INTENT_KEY, intent);
+        } catch { }
+        await Authentication.logIn({ provider });
+    }
+
+    /**
+     * Finds out how a page that offers Google and Spotify was opened. Coming back from them or
+     * from a confirmation email, it finishes the log in and asks `/me` for the profile. A normal
+     * visit asks for it only if there's a session (see `current`, which closes it if it has no
+     * profile). Call it once per page load.
+     *
+     * Only `"signup"` creates accounts, but Supabase creates one when an unknown Google or
+     * Spotify account logs in. So when the intent was `"login"` and this log in created the
+     * account, it logs out and fails with "no account"; the Supabase account is left as it is.
+     * The other way round, signing up with an account that already existed fails with "already
+     * in use" and closes the session: logging in is the way (which goes on without a profile).
+     *
+     * @param resumeSignUp whether a normal visit goes on with signing up, e.g. after reloading on
+     * the profile screens. Then a session without a profile is kept (`"logged-in"` with `null`)
+     * instead of closed.
+     */
+    static async finishProviderLogIn({ resumeSignUp }: { resumeSignUp: boolean }): Promise<ProviderReturn> {
+        // Read even on a normal visit, so it doesn't linger for the next one
+        const intent = takeProviderIntent();
+
+        let user: AuthUser | null;
+        try {
+            user = await Authentication.finishExternalLogIn();
+        } catch (e) {
+            return { kind: "error", message: errorMessage(e), intent: intent ?? "login" };
+        }
+
+        // Reloaded halfway through signing up: goes on with the session as it is, below
+        if (!user && resumeSignUp) user = await Authentication.getCurrentUser();
+
+        if (!user) {
+            // Can't be checked (e.g. backend down): show the page anyway
+            const profile = await Account.current().catch(() => null);
+            return profile ? { kind: "authenticated", profile } : { kind: "visit" };
+        }
+
+        if (!user.isNew && intent === "signup") {
+            await logOutQuietly();
+            const message = `This ${providerName(user)} account is already in use. Log in with it instead`;
+            return { kind: "error", message, intent: "signup" };
+        }
+
+        try {
+            const profile = await Account.load();
+            if (!profile && user.isNew && intent === "login") {
+                await logOutQuietly();
+                const message = `There's no account for this ${providerName(user)} account yet. Sign up first`;
+                return { kind: "error", message, intent: "login" };
+            }
+            return { kind: "logged-in", user, profile };
+        } catch (e) {
+            return { kind: "error", message: errorMessage(e), intent: intent ?? "login" };
         }
     }
 

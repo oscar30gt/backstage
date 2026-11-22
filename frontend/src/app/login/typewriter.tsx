@@ -1,7 +1,5 @@
 "use client";
 
-import "./typewriter.css";
-
 import { useEffect, useState } from "react";
 
 /** Time, in milliseconds, to write each letter. */

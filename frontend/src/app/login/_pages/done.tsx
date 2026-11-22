@@ -8,7 +8,7 @@ import { BottomActions } from "@/components/layout";
  * Last screen, after logging in or signing up. Its greeting is the page title,
  * so it only holds the button that goes to the home page.
  */
-export function DoneStep() {
+export function DonePage() {
 
     const router = useRouter();
 

@@ -9,3 +9,6 @@ export const GENRES = [
     "Electronic", "Techno", "House", "Jazz", "Blues", "Soul", "Funk", "Metal",
     "Punk", "Folk", "Country", "Classical", "Flamenco", "K-Pop",
 ];
+
+/** Exact number of favorite genres a user picks while signing up. */
+export const FAVORITE_GENRES = 3;

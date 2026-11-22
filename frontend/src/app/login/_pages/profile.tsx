@@ -5,9 +5,9 @@ import { SlideItem } from "@/components/animation";
 import { Button } from "@/components/buttons";
 import { ImagePicker, Textfield, type TextfieldHint } from "@/components/forms";
 import { BottomActions } from "@/components/layout";
+import { type UsernameAvailability, useUsernameAvailability } from "@/hooks/useUsernameAvailability";
 
-import { type UsernameAvailability, useUsernameAvailability } from "../_hooks/useUsernameAvailability";
-import { type FormStepProps } from "../_utils/flow";
+import { type ProfileFormProps, useOpen } from "../flow";
 
 /** Icon and message shown at the end of the username field for each availability. */
 const USERNAME_HINTS: Partial<Record<UsernameAvailability, TextfieldHint>> = {
@@ -19,31 +19,21 @@ const USERNAME_HINTS: Partial<Record<UsernameAvailability, TextfieldHint>> = {
 };
 
 /**
- * Props for the `SignUpProfileStep` component.
- */
-export interface SignUpProfileStepProps extends FormStepProps {
-
-    /**
-     * Called once the username is valid and not taken.
-     */
-    onNext: () => void;
-}
-
-/**
  * Second sign up screen, "How should we call you?": username, checked while typing,
  * an optional full name that defaults to the username, and an optional picture.
  * The picture starts as the one from Google or Spotify, if any. A picked one is uploaded
  * on the last screen, when the profile is created.
  */
-export function SignUpProfileStep({ form, update, onNext }: SignUpProfileStepProps) {
+export function ProfilePage({ form, update }: ProfileFormProps) {
 
+    const open = useOpen();
     const availability = useUsernameAvailability(form.username);
     // If it couldn't be checked, let the user go on: creating the profile checks it again
     const canContinue = availability === "available" || availability === "unknown";
 
     function submit(e: SubmitEvent) {
         e.preventDefault();
-        if (canContinue) onNext();
+        if (canContinue) open("genres");
     }
 
     return (
@@ -70,7 +60,7 @@ export function SignUpProfileStep({ form, update, onNext }: SignUpProfileStepPro
             <SlideItem index={2}>
                 <ImagePicker
                     label={form.avatarUrl ? "Change picture" : "Profile Picture (optional)"}
-                    value={form.avatarUrl}
+                    value={form.avatarUrl ?? null}
                     onPick={(avatarUrl) => update({ avatarUrl })}
                     onClear={() => update({ avatarUrl: null })}
                     round

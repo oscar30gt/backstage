@@ -20,7 +20,7 @@ const CHECK_DELAY_MS = 400;
  * without asking the backend.
  *
  * @example
- * const availability = useUsernameAvailability(form.username);
+ * const availability = useUsernameAvailability(username);
  */
 export function useUsernameAvailability(username: string): UsernameAvailability {
     const [availability, setAvailability] = useState<UsernameAvailability>("empty");
