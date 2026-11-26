@@ -1,0 +1,40 @@
+# Runs Backstage locally: `docker compose up --build`, then open http://localhost:3001.
+# Auth and Storage stay in Supabase (backend/.env and frontend/.env); the database is local.
+
+services:
+  # PostgreSQL + PostGIS. database/docker-setup.sh builds it the first time the volume is created
+  # (`docker compose down -v` to start again).
+  db:
+    image: postgis/postgis:17-3.5-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./database/src:/sql:ro
+      - ./database/data:/data:ro
+      - ./database/docker-setup.sh:/docker-entrypoint-initdb.d/20-backstage.sh:ro
+
+  # API on http://localhost:3000, working as backstage_dev on sisinf_dev
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql://backstage_dev:backstage@db:5432/backstage
+      CORS_ORIGINS: http://localhost:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+
+  # Web app on http://localhost:3001
+  web:
+    build: ./frontend
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

@@ -47,6 +47,7 @@ Blocks are rows of `blocked` (`username` blocks `blocked`). They are not enforce
 2. Run `ddl.sql`.
 3. Run `genre_affinity.sql`: the functions and triggers of the recommendations.
 4. Optionally, run `seed.sql` on the dev schema to test that everything works. It refuses to run on production.
+5. Optionally, run `data.sql` with `psql` from `data/` (instead of `seed.sql`): it fills the tables with the CSV files of that folder.
 
 ### Pictures (src/storage.sql)
 

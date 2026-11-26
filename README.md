@@ -17,6 +17,21 @@ Each folder has its own `README.md` with setup instructions.
 - `database/`: schemas, tables, roles and seed data.
 - `docs/`: images and prototypes of how the application is expected to look.
 
+## Run with Docker
+
+Runs the whole application locally. Authentication and pictures stay in _Supabase_, but the database runs in Docker so it can be inspected.
+
+1. Put the given `.env` files in `backend/.env` and `frontend/.env`.
+2. Run `docker compose up --build` and open http://localhost:3001.
+
+The first start builds the database with `database/docker-setup.sh`: the `sisinf_dev` schema, filled with the CSV files of `database/data` (`database/src/data.sql`). To inspect it:
+
+```sh
+docker compose exec db psql -U postgres -d backstage
+```
+
+Or with any client on `localhost:5433` (user `postgres`, password `postgres`, database `backstage`). `docker compose down -v` deletes it, so the next start builds it again.
+
 ## Stack
 
 | Layer          | Technology                         | Description                                                                 |
