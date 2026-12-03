@@ -42,7 +42,7 @@ export interface ComboboxProps {
     /**
      * Options offered. Without `onSearch`, they're filtered by what's typed. With it, they're
      * shown as they are: the parent gives the ones matching the search. The picked one must
-     * stay among them, its label is what the field shows.
+     * stay among them, its label is what the field shows, unless `valueLabel` gives it.
      */
     options: FieldOption[];
 
@@ -50,6 +50,12 @@ export interface ComboboxProps {
      * `value` of the picked option, or `null` for none.
      */
     value: string | null;
+
+    /**
+     * Label of the picked option, for when it may not be among `options` (e.g. once something
+     * else is searched).
+     */
+    valueLabel?: string;
 
     /**
      * Called with the picked option's `value`.
@@ -99,6 +105,7 @@ export function Combobox({
     disabled = false,
     options,
     value,
+    valueLabel,
     onChange,
     onSearch,
     loading = false,
@@ -118,7 +125,7 @@ export function Combobox({
 
     // Filtered by what's typed, unless the parent already did
     const shown = text === null || onSearch ? options : options.filter((option) => matches(option.label, text));
-    const inputText = text ?? selected?.label ?? "";
+    const inputText = text ?? selected?.label ?? valueLabel ?? "";
     // Only while something is typed
     const expanded = open && !disabled && !!text?.trim();
 

@@ -37,8 +37,14 @@
         }
     }
 
+    /* Its box and (unseen) title are over the results: only its controls can be pressed */
     header[data-searching] {
         background: none;
+        pointer-events: none;
+
+        :is(a, button, input) {
+            pointer-events: auto;
+        }
 
         .top {
             grid-template-rows: 0fr;

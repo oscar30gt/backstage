@@ -35,7 +35,7 @@
     }
 }
 
-/* Underlined text with the pin button at its end */
+/* Search with the pin button at its end */
 .location-field {
     display: flex;
     flex-direction: column;
@@ -43,33 +43,18 @@
 
     .location-field-row {
         align-items: center;
-        border-bottom: 1px solid var(--backstage-textfield-border);
         display: flex;
-        gap: 0.5rem;
-        padding-bottom: 0.5rem;
-        transition: border-color 300ms ease;
+        gap: 0.75rem;
 
-        &:focus-within {
-            border-bottom-color: var(--backstage-primary);
+        /* The row's own room under it is enough */
+        > .backstage-combobox {
+            flex: 1;
+            margin-bottom: 0;
+            min-width: 0;
         }
 
         &[aria-busy] {
             opacity: 0.6;
-        }
-    }
-
-    input {
-        background: none;
-        border: none;
-        color: var(--backstage-textfield-color);
-        flex: 1;
-        font-size: 1.1rem;
-        min-width: 0;
-        outline: none;
-        padding: 0.5rem 0.25rem;
-
-        &::placeholder {
-            color: var(--backstage-textfield-placeholder);
         }
     }
 
