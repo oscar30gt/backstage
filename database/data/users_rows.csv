@@ -1,4 +1,6 @@
 username,name,avatar_url,auth_id,settings,artist_request_date,artist_request_pending,is_admin,is_banned
+fan,Fan,,dd567abb-8db4-4071-b62c-ede918022865,"{""showFollowing"":true,""showLikedPosts"":true}",,false,false,false
+admin,Admin,,6630f39d-1492-4d34-95ad-f395f67b1d13,"{""showFollowing"":true,""showLikedPosts"":true}",,false,true,false
 al_santiago,Alicia,,00000000-0000-0000-0000-100000000001,"{""showFollowing"":true,""showLikedPosts"":true}",,false,false,false
 go_lozano,Gonzalo Lozano,,00000000-0000-0000-0000-100000000002,"{""showFollowing"":true,""showLikedPosts"":false}",,false,false,false
 maria_isabel_santana,María Isabel Santana,,00000000-0000-0000-0000-100000000003,"{""showFollowing"":true,""showLikedPosts"":false}",,false,false,false
