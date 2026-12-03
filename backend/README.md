@@ -13,9 +13,7 @@ See the [API Reference](./API_REFERENCE.md) to learn more about the endpoints.
 | `src/routes/`                    | API endpoints, structured the same way as the API paths: `/api/users/me` is `users/me/index.ts`.                    |
 | `src/middleware/`                | Code around endpoints: auth, admin check, CORS, error-to-HTTP translation.                                          |
 | `src/persistence/database.ts`    | `Database` and `Transaction`: the database that runs the transactions given to the DAOs.                            |
-| `src/persistence/errors.ts`      | `DatabaseError`s: data that cannot be stored (missing reference, missing value, invalid value).                     |
 | `src/persistence/tables/`        | One file per table: its VO, the DAO interface and the exported DAO.                                                 |
-| `src/persistence/impl/postgres/` | PostgreSQL implementations: `database.ts`, `errors.ts`, the DAOs (`tables/`) and their SQL helpers (`utils/`).      |
 | `src/lib/`                       | Shared infrastructure: _Supabase_ client, list of genres.                                                           |
 | `tests/`                         | _Vitest_ tests: database setup, DAOs, seed and one file per API section.                                            |
 
@@ -33,7 +31,7 @@ The database you are going to connect to must have been set up following the fol
 
 ## Tests
 
-Tests run on a local PostgreSQL with PostGIS, connected as the superuser. Put its password in `tests/.env`, then run `pnpm test`:
+Tests run on a local PostgreSQL with PostGIS (required to be installed in your computer), connected as the superuser. Put its password in `tests/.env`, then run `pnpm test`:
 
 ```
 LOCAL_POSTGRES_SUPERUSER_PASSWORD=my_password

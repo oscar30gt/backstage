@@ -6,7 +6,7 @@ import { type KeyboardEvent, useState } from "react";
 import { FormError } from "@/components/forms";
 import { Icon } from "@/components/icon";
 import { errorMessage } from "@/lib/errors";
-import { currentPosition, findPlace, type GeoPoint } from "@/lib/geocoding";
+import { currentPosition, findPlace, type GeoPoint } from "@/lib/geo";
 
 /**
  * Props for the `LocationField` component.

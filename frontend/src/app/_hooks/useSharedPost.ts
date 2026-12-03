@@ -2,8 +2,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { SHARED_POST_PARAM } from "@/components/post";
+import { usePostCache } from "@/contexts/post-cache-context";
 import { type PostRes } from "@/lib/api/types";
-import { PostCache } from "@/lib/postCache";
 
 /**
  * Hook that opens the post of a shared link, `/?post=id` (see `usePostShare`): a concert goes to
@@ -20,6 +20,7 @@ import { PostCache } from "@/lib/postCache";
 export function useSharedPost() {
 
     const router = useRouter();
+    const { load } = usePostCache();
     const [post, setPost] = useState<PostRes | null>();
 
     useEffect(() => {
@@ -31,7 +32,7 @@ export function useSharedPost() {
         }
 
         let current = true;
-        PostCache.load(id).then((shared) => {
+        load(id).then((shared) => {
             if (!current) return;
             if (shared?.dates.length === 1) {
                 router.replace(`/concert/${shared.dates[0]}`);
@@ -42,7 +43,7 @@ export function useSharedPost() {
             setPost(shared);
         });
         return () => { current = false; };
-    }, [router]);
+    }, [router, load]);
 
     return post;
 }

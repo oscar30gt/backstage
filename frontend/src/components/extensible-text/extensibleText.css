@@ -1,0 +1,27 @@
+/* Cut to whole lines, about 200px */
+.backstage-extensible-text {
+    max-height: calc(9 * 1.45 * var(--backstage-font-size-body));
+    overflow: hidden;
+    position: relative;
+
+    /* On the last line, the words under it fading into it. The page's tint when it has one */
+    .extensible-text-more {
+        background: linear-gradient(to right, #0000, var(--backstage-page-background, var(--backstage-background)) 2rem);
+        border: none;
+        bottom: 0;
+        color: var(--backstage-text-secondary);
+        cursor: pointer;
+        font: inherit;
+        line-height: 1.45;
+        padding: 0 0 0 2.5rem;
+        position: absolute;
+        right: 0;
+    }
+}
+
+/* Also inside the sheet, which isn't in `.backstage-extensible-text` */
+.extensible-text-content {
+    color: var(--backstage-text-soft);
+    line-height: 1.45;
+    white-space: pre-line;
+}

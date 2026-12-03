@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { Comment } from "@/components/comment";
 import { Typography } from "@/components/typography";
+import { useProfile } from "@/contexts/user-cache-context";
 import { usePagedList } from "@/hooks/usePagedList";
-import { useProfile } from "@/hooks/useProfile";
 import { API } from "@/lib/api/endpoints";
 import { type CommentRes } from "@/lib/api/types";
 

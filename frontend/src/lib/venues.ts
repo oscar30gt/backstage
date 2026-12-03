@@ -1,5 +1,5 @@
 import { type CreateVenueBody } from "./api/types";
-import { PHOTON_URL } from "./geocoding";
+import { PHOTON_URL } from "./geo";
 
 /**
  * A place found by the search.

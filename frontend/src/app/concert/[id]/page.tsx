@@ -5,10 +5,11 @@ import "./page.css";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { AboutArtist } from "@/components/about-artist";
 import { Button } from "@/components/buttons";
+import { ExtensibleText } from "@/components/extensible-text";
 import { BottomActions, Header, HeaderLogo } from "@/components/layout";
 import { Typography } from "@/components/typography";
+import { Format } from "@/lib/format";
 
 import { ConcertActions } from "./_components/concert-actions/ConcertActions";
 import { ConcertDetails } from "./_components/concert-details/ConcertDetails";
@@ -72,7 +73,10 @@ function ConcertPage({ concert }: ConcertPageProps) {
                     </ul>}
                 </section>
 
-                <AboutArtist name={concert.artistName} biography={concert.artistBiography} className="concert-section" />
+                <section className="concert-section">
+                    <Typography variant="title">{`About ${concert.artistName}`}</Typography>
+                    <ExtensibleText title={`About ${concert.artistName}`} text={Format.biography(concert.artistBiography)} />
+                </section>
 
                 {/* Custom venues have no location, so no map */}
                 {concert.location && <section className="concert-section">

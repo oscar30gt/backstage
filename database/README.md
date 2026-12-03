@@ -14,10 +14,10 @@ _Backstage_ uses a PostgreSQL database hosted on Supabase. The database is struc
 
 ### Schemas and Roles
 
-| Schema       | Role            | Tables Owner | Can do                  |
-| ------------ | --------------- | ------------ | ----------------------- |
-| `sisinf_app` | `backstage_app` | `postgres`   | Production. Rows only.  |
-| `sisinf_dev` | `backstage_dev` | `postgres`   | Development. Rows only. |
+| Schema       | Role            | Tables Owner |
+| ------------ | --------------- | ------------ |
+| `sisinf_app` | `backstage_app` | `postgres`   |
+| `sisinf_dev` | `backstage_dev` | `postgres`   |
 
 `postgres` owns the schemas and is the only one that changes their structure.
 

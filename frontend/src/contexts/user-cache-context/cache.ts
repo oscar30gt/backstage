@@ -1,10 +1,10 @@
-import { API, ApiError } from "./api/endpoints";
-import { type UserRes } from "./api/types";
+import { API, ApiError } from "@/lib/api/endpoints";
+import { type UserRes } from "@/lib/api/types";
 
 /**
- * Public profiles of other users, each loaded once and shared by every page (see
- * `useProfile`), so a list showing the same user many times (e.g. the authors of
- * comments) asks for it only once. Static only.
+ * Where the public profiles of `UserCacheProvider` are kept, each loaded once and shared by
+ * every page. Static only. Don't import it from outside this folder: it's used through
+ * `useUserCache` and the other hooks.
  *
  * Browser only.
  */
@@ -15,11 +15,7 @@ export class UserCache {
 
     private constructor() { }
 
-    /**
-     * The profile of a user, loaded the first time it's asked for. A failure other than a
-     * missing user isn't kept, so the next call tries again.
-     * @returns the profile, or `null` if there's no such user or it couldn't be loaded.
-     */
+    /** See `load` in `UserCacheValue`. */
     static load(username: string): Promise<UserRes | null> {
         const cached = UserCache.profiles.get(username);
         if (cached) return cached;
@@ -36,7 +32,7 @@ export class UserCache {
         return loading;
     }
 
-    /** Keeps a profile the backend just gave, e.g. after it was changed. */
+    /** See `store` in `UserCacheValue`. */
     static store(user: UserRes) {
         UserCache.profiles.set(user.username, Promise.resolve(user));
     }

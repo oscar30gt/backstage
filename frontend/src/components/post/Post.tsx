@@ -5,7 +5,7 @@ import "./post.css";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
-import { useUserNames } from "@/hooks/useUserNames";
+import { useUserNames } from "@/contexts/user-cache-context";
 import { Format } from "@/lib/format";
 
 import { CommentsSheet } from "./comments-sheet/CommentsSheet";

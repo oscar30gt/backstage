@@ -6,8 +6,8 @@ import { Cancel01Icon } from "@hugeicons/core-free-icons";
 
 import { Icon } from "@/components/icon";
 import { Typography } from "@/components/typography";
+import { useUserNames } from "@/contexts/user-cache-context";
 import { useArtistSearch } from "@/hooks/useArtistSearch";
-import { useUserNames } from "@/hooks/useUserNames";
 
 import { Combobox } from "../combobox/Combobox";
 import { FormError } from "../form-error/FormError";

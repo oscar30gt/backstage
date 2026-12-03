@@ -3,11 +3,11 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useUserCache } from "@/contexts/user-cache-context";
 import { Account } from "@/lib/account";
 import { API } from "@/lib/api/endpoints";
 import { type AccountRes } from "@/lib/api/types";
 import { Authentication } from "@/lib/supabase/authentication";
-import { UserCache } from "@/lib/userCache";
 
 import { SessionContext } from "./context";
 import { type Session, type SessionProviderProps } from "./types";
@@ -18,7 +18,7 @@ const isLoginPage = (pathname: string) => pathname === "/login" || pathname.star
 /**
  * Loads the logged in user's account once and shares it with every page, so moving between them
  * doesn't load it again. When the session's user changes (logging in or out, also from another
- * tab), it's dropped and loaded again. Used once, in the root layout.
+ * tab), it's dropped and loaded again. Used once, in the root layout, inside `UserCacheProvider`.
  *
  * Login pages don't load it: `Account.current()` closes a session without profile, which is
  * what signing up has on purpose. It's loaded once the user leaves them.
@@ -30,6 +30,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
 
     const pathname = usePathname();
     const loginPage = isLoginPage(pathname);
+    const { store: storeProfile } = useUserCache();
 
     const [account, setAccount] = useState<AccountRes | null | undefined>(undefined);
     // Same value, for the setters to read the latest one, like a useState updater gets it
@@ -98,10 +99,10 @@ export function SessionProvider({ children }: SessionProviderProps) {
         store({ ...latest.current, ...changes });
     }, [store]);
 
-    /** Keeps the new public profile for whoever shows it by username, see `UserCache`. */
+    /** Keeps the new public profile for whoever shows it by username, see `useProfile`. */
     const share = useCallback((saved: AccountRes) => {
-        UserCache.store({ username: saved.username, name: saved.name, avatarUrl: saved.avatarUrl });
-    }, []);
+        storeProfile({ username: saved.username, name: saved.name, avatarUrl: saved.avatarUrl });
+    }, [storeProfile]);
 
     const setDisplayName = useCallback(async (name: string) => {
         const prev = current();

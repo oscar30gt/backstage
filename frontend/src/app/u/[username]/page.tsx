@@ -2,19 +2,21 @@
 
 import "./page.css";
 
-import { Add01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Location01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
 
-import { AboutArtist } from "@/components/about-artist";
 import { IconButton } from "@/components/buttons";
+import { ExtensibleText } from "@/components/extensible-text";
 import { FormError } from "@/components/forms";
+import { Icon } from "@/components/icon";
 import { Header, HeaderLogo, HeaderSpacer } from "@/components/layout";
 import { TabView } from "@/components/tab-view";
 import { Typography } from "@/components/typography";
 import { useLoggedUsername } from "@/contexts/session-context";
-import { useProfile } from "@/hooks/useProfile";
+import { useProfile } from "@/contexts/user-cache-context";
 import { type ArtistRes, type UserRes } from "@/lib/api/types";
+import { Format } from "@/lib/format";
 
 import { ArtistPosts } from "./_components/artist-posts/ArtistPosts";
 import { FollowButton } from "./_components/FollowButton";
@@ -206,7 +208,14 @@ function ArtistProfile({ profile, artist, loggedIn }: ArtistProfileProps) {
                 <ProfileIdentity user={profile} followers={follow.followers} />
                 <FormError message={follow.error} className="artist-follow-error" />
                 <NextDates dates={dates} />
-                <AboutArtist name={profile.name} city={artist.city} biography={artist.biography} className="artist-section" />
+                <section className="artist-section">
+                    <Typography variant="title">{`About ${profile.name}`}</Typography>
+                    {artist.city && <div className="artist-city">
+                        <Icon icon={Location01Icon} size="s" />
+                        <Typography variant="caption" as="span">{artist.city}</Typography>
+                    </div>}
+                    <ExtensibleText title={`About ${profile.name}`} text={Format.biography(artist.biography)} />
+                </section>
                 <section className="artist-section" aria-labelledby="latest-posts-heading">
                     <Typography variant="title" id="latest-posts-heading">Latest Posts</Typography>
                     <ArtistPosts posts={posts} username={profile.username} viewer={loggedIn ? "user" : "guest"} />

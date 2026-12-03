@@ -2,16 +2,16 @@
 
 import { Calendar03Icon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { Typography } from "@/components/typography";
-import { useUserNames } from "@/hooks/useUserNames";
+import { usePost } from "@/contexts/post-cache-context";
+import { useUserNames } from "@/contexts/user-cache-context";
 import { type DateRes, type PostRes, type SearchResult, type UserRes } from "@/lib/api/types";
 import { Format } from "@/lib/format";
-import { PostCache } from "@/lib/postCache";
 
 // ---- Row ----
 
@@ -96,14 +96,9 @@ function PostResult({ post, onOpen }: { post: PostRes; onOpen: () => void }) {
 /** A date: the title of its post, its day and its venue, leading to its concert. */
 function DateResult({ date, onOpen }: { date: DateRes; onOpen: () => void }) {
 
-    // Of its post, which comes as an id, `undefined` while it loads
-    const [title, setTitle] = useState<string>();
-
-    useEffect(() => {
-        let current = true;
-        PostCache.load(date.post).then((post) => { if (current) setTitle(post?.title ?? "Concert"); });
-        return () => { current = false; };
-    }, [date.post]);
+    // It comes as an id. The title is `undefined` while it loads
+    const post = usePost(date.post);
+    const title = post === undefined ? undefined : post?.title ?? "Concert";
 
     const day = Format.day(date.startTime);
     return <ResultRow

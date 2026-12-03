@@ -1,5 +1,5 @@
 import { type ListPostsQuery } from "@/lib/api/types";
-import { type GeoPoint, toCoordinates } from "@/lib/geocoding";
+import { type GeoPoint, toCoordinates } from "@/lib/geo";
 
 import { DEFAULT_DISTANCE_KM } from "./distance";
 

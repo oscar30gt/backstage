@@ -37,6 +37,25 @@
         }
     }
 
+    /* Where they're based, a line of its own before the biography */
+    .artist-city {
+        align-items: center;
+        display: flex;
+        gap: 0.375rem;
+        margin-bottom: 0.75rem;
+        margin-left: -2px; /* Visual alignment */
+
+        /* Faded like the caption next to it */
+        .backstage-icon {
+            color: color-mix(in srgb, currentColor 47%, transparent);
+        }
+
+        .backstage-typography {
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
     /* Titles of the sections while the profile loads, with the room under them that the titles have */
     .profile-skeleton-heading {
         margin-bottom: calc((var(--skeleton-line-height) - 0.8) * 0.5em + 0.75rem);

@@ -1,9 +1,10 @@
-import { API, ApiError } from "./api/endpoints";
-import { type PostRes } from "./api/types";
+import { API, ApiError } from "@/lib/api/endpoints";
+import { type PostRes } from "@/lib/api/types";
 
 /**
- * Posts, each loaded once and shared by every page, so a list showing the same post many
- * times (e.g. the dates of a tour in the search) asks for it only once. Static only.
+ * Where the posts of `PostCacheProvider` are kept, each loaded once and shared by every page.
+ * Static only. Don't import it from outside this folder: it's used through `usePostCache` and
+ * the other hooks.
  *
  * Browser only.
  */
@@ -14,11 +15,7 @@ export class PostCache {
 
     private constructor() { }
 
-    /**
-     * A post, loaded the first time it's asked for. A failure other than a missing post isn't
-     * kept, so the next call tries again.
-     * @returns the post, or `null` if there's no such post or it couldn't be loaded.
-     */
+    /** See `load` in `PostCacheValue`. */
     static load(id: number): Promise<PostRes | null> {
         const cached = PostCache.posts.get(id);
         if (cached) return cached;
@@ -35,7 +32,7 @@ export class PostCache {
         return loading;
     }
 
-    /** Keeps a post the backend just gave, e.g. in a search. */
+    /** See `store` in `PostCacheValue`. */
     static store(post: PostRes) {
         PostCache.posts.set(post.id, Promise.resolve(post));
     }

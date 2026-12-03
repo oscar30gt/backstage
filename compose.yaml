@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./database/src:/sql:ro
@@ -20,7 +20,7 @@ services:
   api:
     build: ./backend
     env_file: ./backend/.env
-    environment:
+    environment: # Override some .env values for local deployment
       DATABASE_URL: postgresql://backstage_dev:backstage@db:5432/backstage
       CORS_ORIGINS: http://localhost:3001
     ports:

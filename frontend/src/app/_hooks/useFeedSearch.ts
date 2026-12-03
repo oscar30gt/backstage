@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
+import { usePostCache } from "@/contexts/post-cache-context";
 import { usePagedList } from "@/hooks/usePagedList";
 import { API } from "@/lib/api/endpoints";
 import { type SearchResult } from "@/lib/api/types";
-import { findPlace, type GeoPoint, toCoordinates } from "@/lib/geocoding";
-import { PostCache } from "@/lib/postCache";
+import { findPlace, type GeoPoint, toCoordinates } from "@/lib/geo";
 
 import { DEFAULT_DISTANCE_KM } from "../_utils/distance";
 
@@ -34,6 +34,7 @@ const PAGE_SIZE = 20;
  */
 export function useFeedSearch(text: string) {
 
+    const postCache = usePostCache();
     const [query, setQuery] = useState("");
     // The place of `query`, once looked up
     const [found, setFound] = useState<{ query: string; place: GeoPoint | null }>({ query: "", place: null });
@@ -72,7 +73,7 @@ export function useFeedSearch(text: string) {
             after,
         });
         // Their dates in the results show their titles without asking for them again
-        for (const result of page.results) if (result.type === "post") PostCache.store(result.post);
+        for (const result of page.results) if (result.type === "post") postCache.store(result.post);
         return { items: page.results, nextCursor: page.nextCursor };
     }, "Couldn't search");
 
