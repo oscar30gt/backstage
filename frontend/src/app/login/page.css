@@ -60,18 +60,4 @@
         flex-direction: column;
         gap: 0.5rem;
     }
-
-    /* Genres screen, see `GenresPage` */
-    .genres-page {
-
-        .genres-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-        }
-
-        .genres-counter {
-            display: inline-block;
-        }
-    }
 }

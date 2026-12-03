@@ -2,10 +2,8 @@ import { type SubmitEvent, useState } from "react";
 
 import { SlideItem } from "@/components/animation";
 import { Button } from "@/components/buttons";
-import { FormError } from "@/components/forms";
-import { GenreBubble } from "@/components/genre-bubble";
+import { BubblePicker, FormError } from "@/components/forms";
 import { BottomActions } from "@/components/layout";
-import { Typography } from "@/components/typography";
 import { Account } from "@/lib/account";
 import { errorMessage } from "@/lib/errors";
 import { Format } from "@/lib/format";
@@ -30,13 +28,6 @@ export function GenresPage({ form, update }: ProfileFormProps) {
     const [error, setError] = useState("");
 
     const { genres } = form;
-    const full = genres.length >= FAVORITE_GENRES;
-
-    // Deselects a picked genre, or picks it if there is room left
-    const toggle = (genre: string) => {
-        if (genres.includes(genre)) update({ genres: genres.filter((g) => g !== genre) });
-        else if (!full) update({ genres: [...genres, genre] });
-    };
 
     async function submit(e: SubmitEvent) {
         e.preventDefault();
@@ -53,25 +44,15 @@ export function GenresPage({ form, update }: ProfileFormProps) {
     }
 
     return (
-        <form className="genres-page" onSubmit={submit}>
-            <div className="genres-list">
-                {GENRES.map((genre, i) => {
-                    const selected = genres.includes(genre);
-                    return <SlideItem key={genre} index={i * BUBBLE_STAGGER}>
-                        <GenreBubble 
-                            name={genre} 
-                            selected={selected} 
-                            disabled={!selected && full} 
-                            onToggle={() => toggle(genre)} 
-                        />
-                    </SlideItem>;
-                })}
-            </div>
-            <SlideItem index={AFTER_BUBBLES}>
-                <Typography variant="label" bold className="genres-counter">
-                    {`${genres.length}/${FAVORITE_GENRES}`}
-                </Typography>
-            </SlideItem>
+        <form onSubmit={submit}>
+            <BubblePicker
+                label="Genres"
+                options={GENRES}
+                values={genres}
+                onChange={(genres) => update({ genres })}
+                max={FAVORITE_GENRES}
+                stagger={BUBBLE_STAGGER}
+            />
             <FormError message={error} />
 
             <BottomActions>
@@ -79,7 +60,7 @@ export function GenresPage({ form, update }: ProfileFormProps) {
                     <Button 
                     label={loading ? "Creating account..." : "Create Account"} 
                     type="submit" 
-                    disabled={loading || !full} 
+                    disabled={loading || genres.length < FAVORITE_GENRES} 
                     fill
                 />
                 </SlideItem>

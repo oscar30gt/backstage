@@ -1,0 +1,84 @@
+/* The bubbles, with the counter below */
+.backstage-bubble-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    .bubble-picker-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+
+        /* As tall as its bubble, without the room of a line of text */
+        > .backstage-slide-item {
+            display: flex;
+        }
+    }
+
+    /* Outlined in the accent color, selected ones swap accent and background */
+    .bubble-picker-bubble {
+        border-radius: 12px;
+        corner-shape: var(--backstage-corner-shape);
+        margin: 0;
+        padding: 0.45rem 0.7rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        background-color: transparent;
+        border: 1px solid var(--backstage-primary);
+        color: var(--backstage-primary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+            background-color 250ms ease,
+            color 250ms ease,
+            opacity 250ms ease,
+            transform 150ms ease;
+
+        /* The text keeps the bubble's size */
+        > .backstage-typography {
+            font-size: inherit;
+        }
+
+        /* Bounces when picked */
+        &[aria-pressed="true"] {
+            background-color: var(--backstage-primary);
+            color: var(--backstage-background);
+            animation: bubble-picker-bounce 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        &:active {
+            transform: scale(0.93);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--backstage-primary);
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.3;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backstage-bubble-picker .bubble-picker-bubble[aria-pressed="true"] {
+        animation: none;
+    }
+}
+
+/* Pop: shrinks a bit, grows past its size and settles */
+@keyframes bubble-picker-bounce {
+    0% {
+        transform: scale(0.88);
+    }
+
+    55% {
+        transform: scale(1.1);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}

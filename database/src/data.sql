@@ -3,10 +3,6 @@
 -- from the database/data folder (\copy reads the files from there):
 --   cd database/data
 --   psql -c "SET search_path TO sisinf_{dev|app}, extensions" -f ../src/data.sql
---
--- The files keep the ids of the rows, so the identity sequences are moved past them at the end.
--- Only some users have genre_affinity (drake, taylor swift, fan and admin), with their initial weights: the triggers
--- of likes, wanna_go and been update them as those files are loaded, and change nothing for the rest.
 
 \set ON_ERROR_STOP on
 

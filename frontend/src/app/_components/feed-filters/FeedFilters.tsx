@@ -6,8 +6,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/buttons";
 import { Collapsible } from "@/components/collapsible";
-import { ArtistsField, Slider, Textfield, Toggle } from "@/components/forms";
-import { GenreBubble } from "@/components/genre-bubble";
+import { ArtistsField, BubblePicker, Slider, Textfield, Toggle } from "@/components/forms";
 import { Sheet, useSheet } from "@/components/sheet";
 import { MAX_AGE_RATING_OPTIONS } from "@/lib/ageRatings";
 import { Format } from "@/lib/format";
@@ -77,31 +76,17 @@ function FiltersForm({ filters, onApply }: FiltersFormProps) {
                 </Collapsible>
 
                 <Collapsible title="Genre" summary={genres.length ? `${genres.length} picked` : ""} {...section("genre")}>
-                    <div className="feed-filters-genres">
-                        {GENRES.map((genre) => {
-                            const selected = genres.includes(genre);
-                            return <GenreBubble
-                                key={genre}
-                                name={genre}
-                                selected={selected}
-                                onToggle={() => change({ genres: selected ? genres.filter((other) => other !== genre) : [...genres, genre] })}
-                            />;
-                        })}
-                    </div>
+                    <BubblePicker label="Genres" options={GENRES} values={genres} onChange={(genres) => change({ genres })} />
                 </Collapsible>
 
                 <Collapsible title="Age rating" summary={ageSummary} {...section("age")}>
-                    <div className="feed-filters-genres">
-                        {MAX_AGE_RATING_OPTIONS.map(({ value, label }) => {
-                            const selected = maxAgeRating === value;
-                            return <GenreBubble
-                                key={value}
-                                name={label}
-                                selected={selected}
-                                onToggle={() => change({ maxAgeRating: selected ? null : value })}
-                            />;
-                        })}
-                    </div>
+                    <BubblePicker
+                        label="Highest age rating"
+                        options={MAX_AGE_RATING_OPTIONS.map((option) => option.label)}
+                        values={ageSummary ? [ageSummary] : []}
+                        onChange={([label]) => change({ maxAgeRating: MAX_AGE_RATING_OPTIONS.find((option) => option.label === label)?.value ?? null })}
+                        max={1}
+                    />
                 </Collapsible>
 
                 <Collapsible title="Location" summary={place ? `${formatDistance(distanceKm)} from ${place.label}` : ""} {...section("location")}>

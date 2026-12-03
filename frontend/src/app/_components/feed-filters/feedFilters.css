@@ -10,17 +10,6 @@
         flex-direction: column;
     }
 
-    .feed-filters-genres {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-
-        /* On the sheet's color, not the page's */
-        .genre-bubble:not([aria-pressed="true"]) {
-            background-color: transparent;
-        }
-    }
-
     /* Kept in sight at the bottom while the sections scroll under them */
     .feed-filters-actions {
         background: linear-gradient(to bottom, transparent, var(--backstage-sheet-background) 1.25rem);

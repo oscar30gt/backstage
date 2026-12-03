@@ -89,7 +89,7 @@ function ConcertPage({ concert }: ConcertPageProps) {
                 </section>}
 
                 {!past && concert.ticketsUrl && <BottomActions>
-                    <Button label="Buy Tickets" href={concert.ticketsUrl} target="_blank" className="concert-buy-button" fill />
+                    <Button label="Buy Tickets" href={concert.ticketsUrl} target="_blank" fill />
                 </BottomActions>}
             </main>
 

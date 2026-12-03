@@ -60,9 +60,4 @@
     > main:has(> .backstage-bottom-actions) {
         padding-bottom: 0;
     }
-
-    .concert-buy-button {
-        --button-background: var(--backstage-concert-buy-bg);
-        --button-color: var(--backstage-on-accent);
-    }
 }

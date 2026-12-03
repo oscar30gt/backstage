@@ -46,7 +46,7 @@ export interface CollapsibleProps {
  *
  * @example
  * <Collapsible title="Genre" open={open === "genre"} onToggle={() => toggle("genre")}>
- *     <GenreBubbles ... />
+ *     <BubblePicker ... />
  * </Collapsible>
  */
 export function Collapsible({ title, summary = "", open, onToggle, children }: CollapsibleProps) {

@@ -125,9 +125,6 @@
     }
 
     .backstage-button {
-        --backstage-button-primary-bg: var(--backstage-floating-post-buy-bg);
-        --backstage-button-primary-fg: var(--backstage-on-accent);
-
         flex: 0 0 auto;
     }
 }

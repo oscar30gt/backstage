@@ -1,4 +1,5 @@
 export { ArtistsField } from "./artists-field/ArtistsField";
+export { BubblePicker } from "./bubble-picker/BubblePicker";
 export { Combobox } from "./combobox/Combobox";
 export { FormError } from "./form-error/FormError";
 export { ImagePicker } from "./image-picker/ImagePicker";

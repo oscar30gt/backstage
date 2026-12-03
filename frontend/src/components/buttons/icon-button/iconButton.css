@@ -40,7 +40,7 @@
         background-color: var(--backstage-pressed);
     }
 
-    /* Shrinks while pressed, like the genre bubbles */
+    /* Shrinks while pressed, like the bubbles of a `BubblePicker` */
     &:active {
         transform: scale(0.93);
         transition-duration: 0.2s, 0.2s, 0.2s, 150ms;
